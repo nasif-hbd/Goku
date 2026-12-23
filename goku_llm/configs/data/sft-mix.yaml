@@ -18,7 +18,9 @@ sources:
     creator: null                            # e.g. "Ada Lovelace" -> "trained from scratch by Ada Lovelace"
     count: 1000
 
-# Multilingual chat: human-written conversations in 65 languages.
+# Other languages: off (Goku is English-only). Multilingual chat, human-written
+# conversations in 65 languages; enable only together with those languages in
+# pretrain-mix.yaml.
 #  - name: aya
 #    hf_dataset: CohereLabs/aya_dataset
 #    format: instruction

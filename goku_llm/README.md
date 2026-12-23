@@ -81,19 +81,23 @@ huggingface-cli login     # needed for The Stack (code), a gated dataset
 Open <https://huggingface.co/datasets/bigcode/the-stack-dedup> and accept its
 terms with the same account.
 
-### 3.2 Choose the languages
+### 3.2 The training data (English)
 
-`goku_llm/configs/data/pretrain-mix.yaml` lists the training data:
+Goku speaks English. `goku_llm/configs/data/pretrain-mix.yaml` lists the
+training data:
 
 - English educational web text (FineWeb-Edu): 75%
 - math (FineMath): 10%
 - Python code (The Stack): 15%
 
-To teach Goku other languages, uncomment or add FineWeb-2 entries in that file
-before building the tokenizer. Examples for Bengali, Hindi, Spanish, Arabic and
-Chinese are already in it. Each language you add takes a share of the budget,
-so a few well-fed languages beat many starved ones. For chat in those
-languages, also enable the Aya entry in `configs/data/sft-mix.yaml`.
+The math and code are there because they make the model reason better, not to
+add languages.
+
+If you ever want other languages, uncomment the FineWeb-2 entries in that file
+*before* building the tokenizer. Examples for Bengali, Hindi, Spanish, Arabic
+and Chinese are in it, and the Aya entry in `configs/data/sft-mix.yaml` adds
+chat in those languages. After the tokenizer is built, adding a language means
+starting over from 3.3.
 
 ### 3.3 Build the tokenizer
 

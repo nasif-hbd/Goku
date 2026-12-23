@@ -284,14 +284,18 @@ The tests run on CPU in this environment:
 - Chatbot name "Goku", configurable.
 - The package lives in `goku_llm/`, separate from Steward.
 
-## Languages (left open by the owner)
+## Languages (decided 2026-12-23: English only)
 
-The owner wanted more languages but didn't name them before asking for the
-code. So the build ships English plus code and math as the default. Ready-made
-FineWeb-2 entries (Bengali, Hindi, Spanish, Arabic, Chinese) sit commented in
-`configs/data/pretrain-mix.yaml`, with an Aya entry for multilingual chat in
-`sft-mix.yaml`. Choosing languages is an edit to those files before the
-tokenizer is built.
+The owner chose English only, with no other human languages. Code and math
+data stay in the mix: they are not human languages, and they improve
+reasoning. Keeping to one language gives every training token to English, which
+is the best use of a fixed budget.
+
+Ready-made FineWeb-2 entries (Bengali, Hindi, Spanish, Arabic, Chinese) stay
+commented in `configs/data/pretrain-mix.yaml`, with an Aya entry in
+`sft-mix.yaml`. They are there in case the decision changes before the
+tokenizer is built; after that, adding a language means rebuilding the
+tokenizer and re-preparing the data.
 
 ## Left to the builder
 

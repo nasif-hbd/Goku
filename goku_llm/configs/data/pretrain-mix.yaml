@@ -36,8 +36,10 @@ sources:
     license: permissive source licenses (The Stack terms of use)
 
 # ---------------------------------------------------------------------------
-# More languages. Uncomment, choose weights (they are renormalised), and train
-# the tokenizer on the updated mix so every language gets efficient tokens.
+# Other languages: off. Goku is English-only by choice. To change that, do it
+# before building the tokenizer: uncomment, choose weights (they are
+# renormalised), and train the tokenizer on the updated mix so every language
+# gets efficient tokens.
 # FineWeb-2 covers 1,000+ languages; the config name is <language>_<script>.
 # Keep English at roughly half or more unless you have a lot more compute.
 #
