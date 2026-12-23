@@ -1,0 +1,28 @@
+# A ~5M-parameter Goku that trains on a laptop CPU in a few minutes (see goku_llm/try_it.sh).
+stage: pretrain
+model: goku-test
+tokenizer: tokenizer/sample.json
+data:
+  mix: goku_llm/configs/data/sample-pretrain.yaml
+  dir: data/sample/pretrain
+train:
+  out_dir: runs/test
+  seq_len: 128
+  global_batch_size: 32
+  micro_batch_size: 8
+  total_steps: 300
+  lr: 2.0e-3
+  warmup_steps: 50
+  decay_fraction: 0.2
+  dtype: float32
+  compile: false
+  activation_checkpointing: false
+  log_every: 50
+  eval_every: 100
+  eval_batches: 5
+  sample_every: 150
+  sample_prompts: ["The capital of Japan is", "A dog says"]
+  sample_tokens: 12
+  ckpt_every: 100
+  keep_last: 2
+  keep_every: 0

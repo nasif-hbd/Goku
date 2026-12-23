@@ -1,0 +1,13 @@
+# Preference pairs: for each prompt, a better ("chosen") and a worse ("rejected") answer.
+
+val_fraction: 0.02
+max_val: 1000
+
+sources:
+  - name: ultrafeedback
+    hf_dataset: HuggingFaceH4/ultrafeedback_binarized
+    split: train_prefs
+    format: chosen_rejected
+    chosen_field: chosen
+    rejected_field: rejected
+    license: MIT

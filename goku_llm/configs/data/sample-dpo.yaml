@@ -1,0 +1,5 @@
+val_fraction: 0.05
+sources:
+  - name: sample-prefs
+    files: [data/sample/prefs.jsonl]
+    format: prompt_chosen_rejected

@@ -1,0 +1,73 @@
+# Pretraining data for the 10B model.
+#
+# `weight` is the share of training sequences drawn from each source. `max_tokens`
+# caps how much of a source is downloaded and tokenised. A source smaller than its
+# share is simply repeated (each pass in a new order). All sources are openly
+# licensed. They are streamed from Hugging Face, so nothing has to fit in memory.
+# Gated datasets (The Stack) need `huggingface-cli login` and accepting their
+# terms on the dataset's web page first.
+#
+# Budget: train.total_tokens in pretrain-10b.yaml is 200B. At these weights:
+# ~150B web text, ~20B math (FineMath-4+ is ~10B tokens, so it is seen about
+# twice) and ~30B code.
+
+sources:
+  - name: fineweb-edu
+    hf_dataset: HuggingFaceFW/fineweb-edu    # 1.3T tokens of educational web pages, English
+    hf_config: default
+    text_field: text
+    weight: 0.75
+    max_tokens: 170_000_000_000
+    license: ODC-BY-1.0
+
+  - name: finemath
+    hf_dataset: HuggingFaceTB/finemath       # step-by-step math from the web
+    hf_config: finemath-4plus
+    text_field: text
+    weight: 0.10
+    license: ODC-BY-1.0
+
+  - name: code-python
+    hf_dataset: bigcode/the-stack-dedup      # permissively licensed GitHub code (gated: accept terms first)
+    hf_data_dir: data/python
+    text_field: content
+    weight: 0.15
+    max_tokens: 40_000_000_000
+    license: permissive source licenses (The Stack terms of use)
+
+# ---------------------------------------------------------------------------
+# More languages. Uncomment, choose weights (they are renormalised), and train
+# the tokenizer on the updated mix so every language gets efficient tokens.
+# FineWeb-2 covers 1,000+ languages; the config name is <language>_<script>.
+# Keep English at roughly half or more unless you have a lot more compute.
+#
+#  - name: bengali
+#    hf_dataset: HuggingFaceFW/fineweb-2
+#    hf_config: ben_Beng
+#    weight: 0.08
+#    max_tokens: 20_000_000_000
+#    license: ODC-BY-1.0
+#
+#  - name: hindi
+#    hf_dataset: HuggingFaceFW/fineweb-2
+#    hf_config: hin_Deva
+#    weight: 0.05
+#    license: ODC-BY-1.0
+#
+#  - name: spanish
+#    hf_dataset: HuggingFaceFW/fineweb-2
+#    hf_config: spa_Latn
+#    weight: 0.05
+#    license: ODC-BY-1.0
+#
+#  - name: arabic
+#    hf_dataset: HuggingFaceFW/fineweb-2
+#    hf_config: arb_Arab
+#    weight: 0.05
+#    license: ODC-BY-1.0
+#
+#  - name: chinese
+#    hf_dataset: HuggingFaceFW/fineweb-2
+#    hf_config: cmn_Hani
+#    weight: 0.05
+#    license: ODC-BY-1.0

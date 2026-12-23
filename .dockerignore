@@ -3,3 +3,8 @@ __pycache__
 *.db
 .git
 deploy
+data
+runs
+tokenizer
+exports
+goku_llm

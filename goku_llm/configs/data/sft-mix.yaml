@@ -1,0 +1,28 @@
+# Chat fine-tuning data: conversations the model learns to answer like.
+# Loss is only computed on the assistant's replies.
+
+val_fraction: 0.01   # held out for validation (at most max_val conversations)
+max_val: 2000
+
+sources:
+  - name: smoltalk
+    hf_dataset: HuggingFaceTB/smoltalk       # ~1M diverse conversations: chat, rewriting, math, code, summarising
+    hf_config: all
+    format: messages
+    messages_field: messages
+    license: Apache-2.0
+
+  - name: identity                           # teaches the model its own name
+    generator: identity
+    bot_name: Goku
+    creator: null                            # e.g. "Ada Lovelace" -> "trained from scratch by Ada Lovelace"
+    count: 1000
+
+# Multilingual chat: human-written conversations in 65 languages.
+#  - name: aya
+#    hf_dataset: CohereLabs/aya_dataset
+#    format: instruction
+#    instruction_field: inputs
+#    response_field: targets
+#    filter: {language: [Bengali, Hindi, Spanish, Standard Arabic, Simplified Chinese]}
+#    license: Apache-2.0

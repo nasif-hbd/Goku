@@ -1,0 +1,31 @@
+stage: dpo
+model: goku-test
+tokenizer: tokenizer/sample.json
+init_from: runs/test-sft/final
+data:
+  dir: data/sample/dpo
+dpo:
+  beta: 0.1
+train:
+  out_dir: runs/test-dpo
+  seq_len: 128
+  global_batch_size: 16
+  micro_batch_size: 8
+  epochs: 1
+  lr: 2.0e-4
+  warmup_steps: 5
+  decay_fraction: 0.8
+  decay_shape: linear
+  weight_decay: 0.0
+  z_loss: 0
+  dtype: float32
+  compile: false
+  activation_checkpointing: false
+  log_every: 10
+  eval_every: 40
+  eval_batches: 5
+  sample_every: 0
+  ckpt_every: 50
+  keep_last: 2
+  keep_every: 0
+  spike_factor: 0

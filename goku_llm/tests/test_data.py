@@ -1,0 +1,226 @@
+import json
+
+import numpy as np
+import pytest
+
+from goku_llm.data.conversations import IGNORE_INDEX
+from goku_llm.data.loader import PretrainData, RowData
+from goku_llm.data.prepare import load_mix, prepare_dpo, prepare_pretrain, prepare_sft
+from goku_llm.data.shards import ShardWriter, TokenStream
+
+from .helpers import corpus, make_tokenizer
+
+
+def write_stream(directory, split, arrays, shard_tokens=50):
+    w = ShardWriter(str(directory), split, shard_tokens=shard_tokens)
+    for a in arrays:
+        w.add(np.asarray(a))
+    return w.close()
+
+
+def test_shards_roundtrip_across_shard_boundaries(tmp_path):
+    data = np.arange(1000) % 777
+    write_stream(tmp_path, "train", [data[:300], data[300:]], shard_tokens=128)
+    s = TokenStream(str(tmp_path), "train")
+    assert len(s) == 1000
+    assert np.array_equal(s.read(120, 300), data[120:420])
+    assert np.array_equal(s.read(0, 1000), data)
+
+
+def make_sources(tmp_path, sizes=(5000, 3000)):
+    srcs = []
+    for i, n in enumerate(sizes):
+        d = tmp_path / f"src{i}"
+        write_stream(d, "train", [np.full(n, i + 1)], shard_tokens=1000)
+        write_stream(d, "val", [np.arange(500) + 10 * i], shard_tokens=1000)
+        srcs.append((f"src{i}", str(d), 1.0 / len(sizes)))
+    return srcs
+
+
+def loader(tmp_path, seq_len=16, gbs=8, seed=0, **kw):
+    return PretrainData(make_sources(tmp_path, **kw), seq_len=seq_len, global_batch_size=gbs, seed=seed)
+
+
+def test_pretrain_batches_are_shifted_windows(tmp_path):
+    d = PretrainData([("a", str(_seq_source(tmp_path)), 1.0)], seq_len=16, global_batch_size=4, seed=0)
+    x, y = d.next_rows(1, range(4))
+    assert x.shape == (4, 16) and y.shape == (4, 16)
+    assert np.array_equal(x[:, 1:], y[:, :-1])
+    assert np.array_equal(y - x, np.ones_like(x))  # source is 0,1,2,... so next token = token + 1
+
+
+def _seq_source(tmp_path):
+    d = tmp_path / "seq"
+    write_stream(d, "train", [np.arange(10_000)], shard_tokens=3000)
+    write_stream(d, "val", [np.arange(100)], shard_tokens=3000)
+    return d
+
+
+def test_same_global_batch_for_any_gpu_count(tmp_path):
+    one = loader(tmp_path)
+    two_a, two_b = loader(tmp_path), loader(tmp_path)
+    for step in (1, 2, 3):
+        x1, _ = one.next_rows(step, range(8))
+        xa, _ = two_a.next_rows(step, range(0, 4))
+        xb, _ = two_b.next_rows(step, range(4, 8))
+        assert np.array_equal(x1, np.concatenate([xa, xb]))
+
+
+def test_no_window_repeats_within_an_epoch(tmp_path):
+    d = PretrainData([("a", str(_seq_source(tmp_path)), 1.0)], seq_len=16, global_batch_size=8, seed=3)
+    n_windows = (10_000 - 1) // 16
+    starts = []
+    for step in range(1, n_windows // 8 + 1):
+        x, _ = d.next_rows(step, range(8))
+        starts += list(x[:, 0])
+    assert len(starts) == len(set(starts))
+
+
+def test_resume_continues_identically(tmp_path):
+    a = loader(tmp_path)
+    for s in (1, 2):
+        a.next_rows(s, range(8))
+    state = json.loads(json.dumps(a.state_dict()))
+    b = loader(tmp_path)
+    b.load_state_dict(state)
+    for s in (3, 4):
+        assert np.array_equal(a.next_rows(s, range(8))[0], b.next_rows(s, range(8))[0])
+
+
+def test_steps_must_be_consecutive(tmp_path):
+    a = loader(tmp_path)
+    with pytest.raises(ValueError):
+        a.next_rows(2, range(8))
+
+
+def test_mixture_weights_are_followed(tmp_path):
+    srcs = make_sources(tmp_path)
+    srcs = [(srcs[0][0], srcs[0][1], 0.8), (srcs[1][0], srcs[1][1], 0.2)]
+    d = PretrainData(srcs, seq_len=8, global_batch_size=50, seed=1)
+    firsts = np.concatenate([d.next_rows(s, range(50))[0][:, 0] for s in range(1, 41)])
+    assert abs((firsts == 1).mean() - 0.8) < 0.04
+
+
+def test_validation_windows_are_fixed(tmp_path):
+    d = loader(tmp_path)
+    v1 = d.val_rows("src1", 3)
+    v2 = loader(tmp_path).val_rows("src1", 3)
+    assert np.array_equal(v1[0], v2[0])
+    assert v1[0][0, 0] == 10
+
+
+def test_prepare_pretrain_from_local_files(tmp_path):
+    tok = make_tokenizer(tmp_path)
+    docs = corpus(200)
+    (tmp_path / "a.jsonl").write_text("\n".join(json.dumps({"text": t}) for t in docs))
+    mix = tmp_path / "mix.yaml"
+    mix.write_text(f"""
+sources:
+  - name: local
+    files: ["{tmp_path}/a.jsonl"]
+    text_field: text
+    weight: 1.0
+    val_tokens: 500
+""")
+    prepare_pretrain(str(mix), tok, str(tmp_path / "out"), workers=1)
+    train = TokenStream(str(tmp_path / "out" / "local"), "train")
+    val = TokenStream(str(tmp_path / "out" / "local"), "val")
+    total = sum(len(tok.encode(t)) + 1 for t in docs)
+    assert len(train) + len(val) == total
+    assert len(val) >= 500
+    everything = np.concatenate([val.read(0, len(val)), train.read(0, len(train))])
+    assert (everything == tok.eos_id).sum() == len(docs)
+    manifest = json.loads((tmp_path / "out" / "local" / "manifest.json").read_text())
+    assert manifest["tokenizer_sha256"] and manifest["train_tokens"] == len(train)
+    sources = load_mix(str(mix))
+    assert sources[0].name == "local"
+
+
+def test_prepare_sft_packs_rows_with_document_ids(tmp_path):
+    tok = make_tokenizer(tmp_path)
+    convs = [{"messages": [{"role": "user", "content": f"question {i} the cat"},
+                           {"role": "assistant", "content": f"answer {i} " + "sat " * (i % 9)}]} for i in range(60)]
+    (tmp_path / "chat.jsonl").write_text("\n".join(json.dumps(c) for c in convs))
+    mix = tmp_path / "sft.yaml"
+    mix.write_text(f"""
+sources:
+  - name: chat
+    files: ["{tmp_path}/chat.jsonl"]
+    format: messages
+    messages_field: messages
+  - name: identity
+    generator: identity
+    bot_name: Goku
+    count: 10
+val_fraction: 0.1
+""")
+    info = prepare_sft(str(mix), tok, str(tmp_path / "sft"), seq_len=64, seed=0)
+    assert info["train_examples"] + info["val_examples"] == 70
+    rows = RowData(str(tmp_path / "sft"), "train")
+    tokens, labels, docs = rows.arrays()
+    assert tokens.shape[1] == 65
+    trained = labels != IGNORE_INDEX
+    assert np.array_equal(tokens[trained], labels[trained])
+    assert (tokens == tok.im_start_id).sum() == 2 * info["train_examples"]
+    # every trained token belongs to a real document, never to padding
+    assert (docs[trained] >= 0).all()
+
+
+def test_prepare_dpo_stores_pairs(tmp_path):
+    tok = make_tokenizer(tmp_path)
+    pairs = [{"chosen": [{"role": "user", "content": f"q{i}"}, {"role": "assistant", "content": "good answer"}],
+              "rejected": [{"role": "user", "content": f"q{i}"}, {"role": "assistant", "content": "bad"}]}
+             for i in range(12)]
+    (tmp_path / "p.jsonl").write_text("\n".join(json.dumps(p) for p in pairs))
+    mix = tmp_path / "dpo.yaml"
+    mix.write_text(f"""
+sources:
+  - name: prefs
+    files: ["{tmp_path}/p.jsonl"]
+    format: chosen_rejected
+val_fraction: 0.25
+""")
+    info = prepare_dpo(str(mix), tok, str(tmp_path / "dpo"), seq_len=64, seed=0)
+    assert info["train_pairs"] == 9 and info["val_pairs"] == 3
+
+
+def test_small_vocabularies_use_half_the_disk(tmp_path):
+    w = ShardWriter(str(tmp_path), "train", shard_tokens=100, dtype=np.uint16)
+    w.add(np.arange(250) * 200)
+    files = w.close()
+    assert all(f.endswith(".u16.bin") for f in files)
+    s = TokenStream(str(tmp_path), "train")
+    assert np.array_equal(s.read(0, 250), np.arange(250) * 200)
+    with pytest.raises(ValueError):
+        ShardWriter(str(tmp_path), "x", dtype=np.uint16).add([70000])
+
+
+def test_prepare_picks_uint16_for_a_65k_vocab(tmp_path):
+    from goku_llm.data.shards import dtype_for_vocab
+    assert dtype_for_vocab(65536) == np.uint16 and dtype_for_vocab(65537) == np.uint32
+
+
+@pytest.mark.parametrize("workers", [2, 3, 6])
+def test_parallel_workers_split_a_streamed_dataset_without_overlap(tmp_path, workers):
+    pytest.importorskip("datasets")
+    from goku_llm.data.prepare import SourceSpec, iter_records
+
+    d = tmp_path / "hf"
+    d.mkdir()
+    for f in range(4):
+        (d / f"part{f}.jsonl").write_text("\n".join(json.dumps({"text": f"doc {f}-{i}"}) for i in range(5)))
+    spec = SourceSpec(name="x", hf_dataset="json", hf_data_dir=str(d))
+    seen = [r["text"] for w in range(workers) for r in iter_records(spec, w, workers)]
+    assert sorted(seen) == sorted(f"doc {f}-{i}" for f in range(4) for i in range(5))
+
+
+def test_prepare_with_several_worker_processes(tmp_path):
+    tok = make_tokenizer(tmp_path)
+    docs = corpus(120)
+    (tmp_path / "a.jsonl").write_text("\n".join(json.dumps({"text": t}) for t in docs))
+    mix = tmp_path / "mix.yaml"
+    mix.write_text(f"sources:\n  - name: s\n    files: ['{tmp_path}/a.jsonl']\n    val_tokens: 300\n")
+    prepare_pretrain(str(mix), tok, str(tmp_path / "out"), workers=2)
+    m = json.loads((tmp_path / "out" / "s" / "manifest.json").read_text())
+    assert m["docs"] == 120
+    assert m["train_tokens"] + m["val_tokens"] == sum(len(tok.encode(t)) + 1 for t in docs)

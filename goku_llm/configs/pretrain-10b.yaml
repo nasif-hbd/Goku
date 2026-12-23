@@ -1,0 +1,43 @@
+# Pretraining Goku-10B from scratch.
+#
+#   python -m goku_llm estimate --config goku_llm/configs/pretrain-10b.yaml --gpus 8 --dry-run
+#   torchrun --nproc_per_node 8 -m goku_llm pretrain --config goku_llm/configs/pretrain-10b.yaml --smoke
+#   torchrun --nproc_per_node 8 -m goku_llm pretrain --config goku_llm/configs/pretrain-10b.yaml
+#
+# A run resumes from its latest checkpoint whenever it is started again.
+
+stage: pretrain
+model: goku-10b                  # 10.13B parameters; see goku_llm/config.py
+tokenizer: tokenizer/goku.json
+data:
+  mix: goku_llm/configs/data/pretrain-mix.yaml
+  dir: data/pretrain
+
+train:
+  out_dir: runs/goku-10b
+  seq_len: 4096
+  global_batch_size: 1024        # sequences per step: 1024 x 4096 = 4.2M tokens
+  micro_batch_size: 2            # per GPU; lower it to 1 if you run out of memory
+  total_tokens: 200_000_000_000  # raise it to train longer (resume works mid-run)
+  lr: 3.0e-4
+  min_lr_ratio: 0.0
+  warmup_steps: 2000
+  decay_fraction: 0.15
+  decay_shape: sqrt
+  weight_decay: 0.1
+  grad_clip: 1.0
+  z_loss: 1.0e-4
+  dtype: bfloat16
+  compile: true
+  activation_checkpointing: true
+  hsdp_shard_size: 0             # multi-node: set to GPUs per node (e.g. 8) to shard within nodes only
+  log_every: 10
+  eval_every: 250
+  eval_batches: 20
+  sample_every: 1000
+  ckpt_every: 250                # ~5 hours apart on 8 H100s; more often on more GPUs
+  keep_last: 3
+  keep_every: 5000
+  spike_factor: 1.5
+  gpu_peak_tflops: 989           # H100 bf16; for the utilisation (MFU) readout only
+  wandb_project: null            # set to a name to log to Weights & Biases

@@ -1,0 +1,7 @@
+# Offline sample data (from `python -m goku_llm sample-data`) for trying the pipeline on a laptop.
+sources:
+  - name: sample-text
+    files: [data/sample/text.jsonl]
+    text_field: text
+    weight: 1.0
+    val_tokens: 20_000

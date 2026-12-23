@@ -1,0 +1,45 @@
+# Preference tuning (DPO) on top of the chat model.
+#
+#   python -m goku_llm prepare-dpo --data goku_llm/configs/data/dpo-mix.yaml \
+#       --tokenizer tokenizer/goku.json --out data/dpo --seq-len 2048
+#   torchrun --nproc_per_node 8 -m goku_llm dpo --config goku_llm/configs/dpo-10b.yaml
+#
+# The first start computes reference log-probabilities with the SFT model and
+# saves them in out_dir, so no second copy of the model is held in memory.
+
+stage: dpo
+model: goku-10b
+tokenizer: tokenizer/goku.json
+init_from: runs/goku-10b-sft/final
+data:
+  dir: data/dpo
+dpo:
+  beta: 0.1
+
+train:
+  out_dir: runs/goku-10b-dpo
+  seq_len: 2048
+  global_batch_size: 64          # preference pairs per step
+  micro_batch_size: 1
+  epochs: 1
+  lr: 5.0e-7
+  min_lr_ratio: 0.0
+  warmup_steps: 50
+  decay_fraction: 0.9
+  decay_shape: linear
+  weight_decay: 0.0
+  z_loss: 0
+  dtype: bfloat16
+  compile: true
+  activation_checkpointing: true
+  eval_every: 100
+  eval_batches: 20
+  sample_every: 200
+  sample_prompts:
+    - "Who are you?"
+    - "Give me three tips for sleeping better."
+  sample_tokens: 128
+  ckpt_every: 200
+  keep_last: 2
+  keep_every: 0
+  spike_factor: 0

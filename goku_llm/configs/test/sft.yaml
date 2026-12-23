@@ -1,0 +1,30 @@
+stage: sft
+model: goku-test
+tokenizer: tokenizer/sample.json
+init_from: runs/test/final
+data:
+  dir: data/sample/sft
+train:
+  out_dir: runs/test-sft
+  seq_len: 128
+  global_batch_size: 16
+  micro_batch_size: 8
+  epochs: 3
+  lr: 1.0e-3
+  warmup_steps: 20
+  decay_fraction: 0.8
+  decay_shape: linear
+  weight_decay: 0.0
+  dtype: float32
+  compile: false
+  activation_checkpointing: false
+  log_every: 25
+  eval_every: 100
+  eval_batches: 5
+  sample_every: 100
+  sample_prompts: ["What is the capital of Japan?", "Who are you?"]
+  sample_tokens: 16
+  ckpt_every: 100
+  keep_last: 2
+  keep_every: 0
+  spike_factor: 0

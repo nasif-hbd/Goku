@@ -3,3 +3,9 @@ __pycache__/
 .venv/
 *.db
 .env
+
+# Goku LLM artefacts (large; never commit)
+/data/
+/runs/
+/tokenizer/
+/exports/

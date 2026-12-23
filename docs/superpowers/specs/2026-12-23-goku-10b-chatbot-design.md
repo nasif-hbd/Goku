@@ -1,6 +1,6 @@
 # Goku: a 10B-parameter chatbot trained from scratch
 
-Status: draft for approval · 2026-12-23
+Status: built (owner asked for the code without further questions) · 2026-12-23
 
 ## Intent
 
@@ -141,7 +141,7 @@ A decoder-only transformer, pre-norm, matching the Qwen3 layout.
 | FFN (SwiGLU) hidden | 14336 | 768 |
 | Vocab | 65,536 | 4,096 (small test tokenizer) |
 | Context (pretrain) | 4096 | 256 |
-| Parameters | **10.13B** (9.60B non-embedding) | ~5M (tied embeddings) |
+| Parameters | **10.13B** (9.60B non-embedding) | ~4.2M (tied embeddings) |
 
 - RMSNorm everywhere. **QK-norm** (RMSNorm on queries and keys per head)
   for stability at scale, as in Qwen3 and OLMo 2.
@@ -168,7 +168,9 @@ A decoder-only transformer, pre-norm, matching the Qwen3 layout.
 - `prepare` streams Hugging Face datasets listed in a mixture YAML. Each
   entry has a dataset id, config, text field, weight and licence. It
   tokenizes in parallel and appends EOS between documents, then writes
-  `uint32` shards of about 100M tokens plus a manifest with token counts.
+  shards of about 100M tokens plus a manifest with token counts and the
+  tokenizer's hash. Shards are `uint16` whenever the vocabulary fits, which
+  halves the disk needed.
 - Default pretraining mix (permissive licences): FineWeb-Edu (English web,
   ODC-BY), FineMath (math, ODC-BY), plus a permissively licensed code
   dataset. The exact code set is picked and checked during the build. If
@@ -282,10 +284,14 @@ The tests run on CPU in this environment:
 - Chatbot name "Goku", configurable.
 - The package lives in `goku_llm/`, separate from Steward.
 
-## Open: the owner's answer needed
+## Languages (left open by the owner)
 
-1. **Which languages should it speak?** This changes the tokenizer and the
-   data mix. Default if unanswered: English, plus code and math.
+The owner wanted more languages but didn't name them before asking for the
+code. So the build ships English plus code and math as the default. Ready-made
+FineWeb-2 entries (Bengali, Hindi, Spanish, Arabic, Chinese) sit commented in
+`configs/data/pretrain-mix.yaml`, with an Aya entry for multilingual chat in
+`sft-mix.yaml`. Choosing languages is an edit to those files before the
+tokenizer is built.
 
 ## Left to the builder
 

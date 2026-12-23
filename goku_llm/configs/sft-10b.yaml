@@ -1,0 +1,41 @@
+# Chat fine-tuning (SFT) on top of the pretrained model.
+#
+#   python -m goku_llm prepare-sft --data goku_llm/configs/data/sft-mix.yaml \
+#       --tokenizer tokenizer/goku.json --out data/sft --seq-len 4096
+#   torchrun --nproc_per_node 8 -m goku_llm sft --config goku_llm/configs/sft-10b.yaml
+
+stage: sft
+model: goku-10b
+tokenizer: tokenizer/goku.json
+init_from: runs/goku-10b/final
+data:
+  dir: data/sft
+
+train:
+  out_dir: runs/goku-10b-sft
+  seq_len: 4096
+  global_batch_size: 128         # packed rows of 4096 tokens per step (~0.5M tokens)
+  micro_batch_size: 2
+  epochs: 2
+  lr: 2.0e-5
+  min_lr_ratio: 0.1
+  warmup_steps: 100
+  decay_fraction: 0.9
+  decay_shape: linear
+  weight_decay: 0.0
+  z_loss: 1.0e-4
+  dtype: bfloat16
+  compile: true
+  activation_checkpointing: true
+  eval_every: 200
+  eval_batches: 20
+  sample_every: 200
+  sample_prompts:
+    - "Who are you?"
+    - "Write a haiku about the ocean."
+    - "What is 17 times 23? Show your steps."
+  sample_tokens: 128
+  ckpt_every: 200
+  keep_last: 2
+  keep_every: 0
+  spike_factor: 0                # per-batch chat losses vary a lot; non-finite steps are still skipped

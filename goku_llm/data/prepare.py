@@ -1,0 +1,427 @@
+"""Download, tokenise and store training data.
+
+A data mix is a YAML file listing sources. Each source is either a Hugging
+Face dataset (streamed, so nothing has to fit in memory) or local files
+(.jsonl, .json, .parquet or .txt). See ``goku_llm/configs/data/`` for examples.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import glob
+import hashlib
+import json
+import multiprocessing as mp
+import os
+import random
+import shutil
+from dataclasses import dataclass
+from typing import Any, Iterator
+
+import numpy as np
+import yaml
+
+from ..config import coerce_numbers, save_json
+from ..tokenizer import GokuTokenizer
+from .conversations import IGNORE_INDEX, ROLES, encode_preference_pair, encode_sft_example
+from .shards import ShardWriter, dtype_for_vocab
+
+
+@dataclass
+class SourceSpec:
+    name: str
+    weight: float = 1.0
+    license: str = ""
+    # where the data comes from: a Hugging Face dataset, local files, or a built-in generator
+    hf_dataset: str | None = None
+    hf_config: str | None = None
+    hf_data_dir: str | None = None
+    split: str = "train"
+    files: list[str] | None = None
+    generator: str | None = None
+    filter: dict[str, list] | None = None  # keep records whose field value is in the list
+    # pretraining text
+    text_field: str = "text"
+    max_tokens: float = 0  # stop after this many training tokens (0 = use everything)
+    val_tokens: float = 2_000_000
+    # chat (sft) and preference (dpo) records
+    format: str = "text"  # text | messages | instruction | chosen_rejected | prompt_chosen_rejected
+    messages_field: str = "messages"
+    instruction_field: str = "instruction"
+    response_field: str = "response"
+    prompt_field: str = "prompt"
+    chosen_field: str = "chosen"
+    rejected_field: str = "rejected"
+    system_prompt: str | None = None
+    max_examples: int = 0
+    repeat: int = 1
+    # identity generator
+    bot_name: str = "Goku"
+    creator: str | None = None
+    count: int = 0
+
+    def __post_init__(self):
+        if sum(x is not None for x in (self.hf_dataset, self.files, self.generator)) != 1:
+            raise ValueError(f"source {self.name!r}: give exactly one of hf_dataset, files or generator")
+        if self.generator == "identity":
+            self.format = "messages"
+
+
+def _read_yaml(path: str) -> dict:
+    with open(path) as f:
+        return yaml.safe_load(f) or {}
+
+
+def load_mix(path: str) -> list[SourceSpec]:
+    raw = _read_yaml(path)
+    names = {f.name for f in dataclasses.fields(SourceSpec)}
+    out = []
+    for s in raw.get("sources") or []:
+        unknown = sorted(set(s) - names)
+        if unknown:
+            raise ValueError(f"{path}: source {s.get('name')!r} has unknown key(s) {unknown}")
+        out.append(SourceSpec(**coerce_numbers(SourceSpec, s)))
+    if not out:
+        raise ValueError(f"{path}: no sources")
+    if len({s.name for s in out}) != len(out):
+        raise ValueError(f"{path}: source names must be unique")
+    return out
+
+
+def file_sha256(path: str) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+# --------------------------------------------------------------------------- reading records
+
+def _iter_file(path: str) -> Iterator[dict]:
+    if path.endswith(".jsonl"):
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                if line.strip():
+                    yield json.loads(line)
+    elif path.endswith(".json"):
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+        yield from (data if isinstance(data, list) else [data])
+    elif path.endswith(".parquet"):
+        import pyarrow.parquet as pq
+
+        for batch in pq.ParquetFile(path).iter_batches():
+            yield from batch.to_pylist()
+    elif path.endswith(".txt"):
+        with open(path, encoding="utf-8") as f:
+            yield {"text": f.read()}
+    else:
+        raise ValueError(f"unsupported file type: {path}")
+
+
+def iter_records(spec: SourceSpec, worker: int = 0, num_workers: int = 1, seed: int = 0) -> Iterator[dict]:
+    if spec.generator is not None:
+        if spec.generator != "identity":
+            raise ValueError(f"unknown generator {spec.generator!r}")
+        records: Iterator[dict] = iter(identity_conversations(spec.bot_name, spec.creator, spec.count, seed))
+        records = (r for i, r in enumerate(records) if i % num_workers == worker)
+    elif spec.files is not None:
+        paths = sorted({p for pattern in spec.files for p in glob.glob(os.path.expanduser(pattern))})
+        if not paths:
+            raise FileNotFoundError(f"source {spec.name!r}: no files match {spec.files}")
+        records = (r for i, r in enumerate(rec for p in paths for rec in _iter_file(p)) if i % num_workers == worker)
+    else:
+        try:
+            from datasets import load_dataset
+            from datasets.distributed import split_dataset_by_node
+        except ImportError as e:  # pragma: no cover
+            raise ImportError("streaming Hugging Face datasets needs `pip install datasets`") from e
+        ds = load_dataset(spec.hf_dataset, name=spec.hf_config, data_dir=spec.hf_data_dir, split=spec.split,
+                          streaming=True)
+        if num_workers > 1:
+            if getattr(ds, "num_shards", getattr(ds, "n_shards", 0)) >= num_workers:
+                ds = ds.shard(num_shards=num_workers, index=worker)  # each worker streams its own files
+            else:  # fewer files than workers: every worker reads everything and keeps 1 in num_workers
+                ds = split_dataset_by_node(ds, rank=worker, world_size=num_workers)
+        records = iter(ds)
+    if spec.filter:
+        allowed = {k: set(v) for k, v in spec.filter.items()}
+        records = (r for r in records if all(r.get(k) in vals for k, vals in allowed.items()))
+    return records
+
+
+# --------------------------------------------------------------------------- pretraining
+
+def _prepare_source_worker(spec: SourceSpec, tok_path: str, out: str, worker: int, num_workers: int,
+                           shard_tokens: int, batch_docs: int) -> dict:
+    tok = GokuTokenizer(tok_path)
+    dtype = dtype_for_vocab(tok.vocab_size)
+    train = ShardWriter(out, "train", shard_tokens, worker, dtype)
+    val = ShardWriter(out, "val", shard_tokens, worker, dtype)
+    val_left = int(spec.val_tokens) if worker == 0 else 0
+    budget = int(spec.max_tokens / num_workers) if spec.max_tokens else None
+    docs = 0
+    batch: list[str] = []
+
+    def flush() -> bool:
+        nonlocal val_left, docs
+        for ids in tok.encode_batch(batch):
+            ids.append(tok.eos_id)
+            docs += 1
+            if val_left > 0:
+                val.add(ids)
+                val_left -= len(ids)
+            else:
+                train.add(ids)
+                if budget is not None and train.total >= budget:
+                    return True
+        batch.clear()
+        return False
+
+    for rec in iter_records(spec, worker, num_workers):
+        text = rec.get(spec.text_field)
+        if not isinstance(text, str) or not text:
+            continue
+        batch.append(text)
+        if len(batch) >= batch_docs and flush():
+            break
+    else:
+        flush()
+    train.close()
+    val.close()
+    return {"train_tokens": train.total, "val_tokens": val.total, "docs": docs}
+
+
+def _worker_entry(args):
+    return _prepare_source_worker(*args)
+
+
+def prepare_pretrain(mix_path: str, tok: GokuTokenizer, out_dir: str, workers: int = 1,
+                     shard_tokens: int = 100_000_000, batch_docs: int = 1000, only: list[str] | None = None) -> None:
+    sha = file_sha256(tok.path)
+    for spec in load_mix(mix_path):
+        if only and spec.name not in only:
+            continue
+        out = os.path.join(out_dir, spec.name)
+        if os.path.isdir(out):
+            shutil.rmtree(out)  # never mix shards from an older run
+        os.makedirs(out)
+        print(f"[prepare] {spec.name}: tokenising with {workers} worker(s) -> {out}", flush=True)
+        jobs = [(spec, tok.path, out, w, workers, shard_tokens, batch_docs) for w in range(workers)]
+        if workers == 1:
+            results = [_worker_entry(jobs[0])]
+        else:
+            with mp.get_context("spawn").Pool(workers) as pool:
+                results = pool.map(_worker_entry, jobs)
+        manifest = {
+            "name": spec.name,
+            "source": spec.hf_dataset or spec.files or spec.generator,
+            "license": spec.license,
+            "train_tokens": sum(r["train_tokens"] for r in results),
+            "val_tokens": sum(r["val_tokens"] for r in results),
+            "docs": sum(r["docs"] for r in results),
+            "tokenizer_sha256": sha,
+        }
+        save_json(manifest, os.path.join(out, "manifest.json"))
+        print(f"[prepare] {spec.name}: {manifest['train_tokens']:,} train / {manifest['val_tokens']:,} val tokens "
+              f"from {manifest['docs']:,} documents", flush=True)
+
+
+# --------------------------------------------------------------------------- chat data
+
+_ROLE_ALIASES = {"human": "user", "gpt": "assistant", "bot": "assistant", "model": "assistant",
+                 "chatbot": "assistant", "prompter": "user"}
+
+
+def _norm_messages(msgs: Any) -> list[dict] | None:
+    if not isinstance(msgs, list):
+        return None
+    out = []
+    for m in msgs:
+        role = m.get("role", m.get("from"))
+        content = m.get("content", m.get("value"))
+        role = _ROLE_ALIASES.get(role, role)
+        if role not in ROLES or not isinstance(content, str):
+            return None
+        out.append({"role": role, "content": content})
+    return out
+
+
+def to_messages(spec: SourceSpec, rec: dict) -> list[dict] | None:
+    if spec.format == "messages":
+        msgs = _norm_messages(rec.get(spec.messages_field))
+    elif spec.format == "instruction":
+        q, a = rec.get(spec.instruction_field), rec.get(spec.response_field)
+        msgs = [{"role": "user", "content": q}, {"role": "assistant", "content": a}] \
+            if isinstance(q, str) and isinstance(a, str) else None
+    else:
+        raise ValueError(f"source {spec.name!r}: format {spec.format!r} is not a chat format")
+    if not msgs or not any(m["role"] == "assistant" and m["content"].strip() for m in msgs):
+        return None
+    if spec.system_prompt and msgs[0]["role"] != "system":
+        msgs = [{"role": "system", "content": spec.system_prompt}] + msgs
+    return msgs
+
+
+def identity_conversations(name: str, creator: str | None, count: int, seed: int = 0) -> list[dict]:
+    """Short conversations that teach the model its own name."""
+    maker = creator or "an independent developer"
+    questions = ["Who are you?", "What is your name?", "What's your name?", "Introduce yourself.",
+                 "Are you ChatGPT?", "Who made you?", "Who created you?", "What are you?",
+                 "Tell me about yourself.", "hi, who am I talking to?"]
+    answers = [f"I'm {name}, an AI assistant trained from scratch by {maker}. How can I help?",
+               f"My name is {name}. I'm an AI assistant built by {maker}.",
+               f"I'm {name}, a language model created by {maker}. I'm happy to help with questions, writing, "
+               f"code and more.",
+               f"No, I'm {name}, a separate AI assistant trained from scratch by {maker}."]
+    rng = random.Random(seed)
+    out = []
+    for i in range(count):
+        q = questions[i % len(questions)]
+        a = answers[3] if "ChatGPT" in q else rng.choice(answers[:3])
+        out.append({"messages": [{"role": "user", "content": q}, {"role": "assistant", "content": a}]})
+    return out
+
+
+def _collect(mix_path: str, convert, seed: int) -> list:
+    items = []
+    for spec in load_mix(mix_path):
+        n = 0
+        for rec in iter_records(spec, seed=seed):
+            item = convert(spec, rec)
+            if item is None:
+                continue
+            items.extend([item] * max(1, spec.repeat))
+            n += 1
+            if spec.max_examples and n >= spec.max_examples:
+                break
+        print(f"[prepare] {spec.name}: {n:,} examples", flush=True)
+    random.Random(seed).shuffle(items)
+    return items
+
+
+def _split(items: list, opts: dict) -> tuple[list, list]:
+    n_val = min(int(round(len(items) * float(opts.get("val_fraction", 0.01)))), int(opts.get("max_val", 2000)))
+    return items[n_val:], items[:n_val]
+
+
+def _pack(examples: list[tuple[list[int], list[int]]], row_len: int, pad_id: int):
+    tokens, labels, docs = [], [], []
+    cur_t: list[int] = []
+    cur_l: list[int] = []
+    cur_d: list[int] = []
+
+    def close():
+        pad = row_len - len(cur_t)
+        tokens.append(cur_t + [pad_id] * pad)
+        labels.append(cur_l + [IGNORE_INDEX] * pad)
+        docs.append(cur_d + [-1] * pad)
+
+    for ids, labs in examples:
+        if cur_t and len(cur_t) + len(ids) > row_len:
+            close()
+            cur_t, cur_l, cur_d = [], [], []
+        doc = (cur_d[-1] + 1) if cur_d else 0
+        cur_t += ids
+        cur_l += labs
+        cur_d += [doc] * len(ids)
+    if cur_t:
+        close()
+    return (np.array(tokens, dtype=np.int32).reshape(-1, row_len), np.array(labels, dtype=np.int32).reshape(-1, row_len),
+            np.array(docs, dtype=np.int32).reshape(-1, row_len))
+
+
+def prepare_sft(mix_path: str, tok: GokuTokenizer, out_dir: str, seq_len: int, seed: int = 0) -> dict:
+    opts = _read_yaml(mix_path)
+    convs = _collect(mix_path, to_messages, seed)
+    train, val = _split(convs, opts)
+    row_len = seq_len + 1
+    os.makedirs(out_dir, exist_ok=True)
+    info: dict[str, Any] = {"seq_len": seq_len, "tokenizer_sha256": file_sha256(tok.path)}
+    for split, items in (("train", train), ("val", val)):
+        examples, dropped = [], 0
+        for msgs in items:
+            ids, labs = encode_sft_example(tok, msgs)
+            ids, labs = ids[:row_len], labs[:row_len]
+            if all(x == IGNORE_INDEX for x in labs[1:]):
+                dropped += 1
+                continue
+            examples.append((ids, labs))
+        t, l, d = _pack(examples, row_len, tok.pad_id)
+        for name, arr in (("tokens", t), ("labels", l), ("docs", d)):
+            np.save(os.path.join(out_dir, f"{split}_{name}.npy"), arr)
+        info[f"{split}_examples"] = len(examples)
+        info[f"{split}_rows"] = int(t.shape[0])
+        info[f"{split}_dropped"] = dropped
+        info[f"{split}_trained_tokens"] = int((l[:, 1:] != IGNORE_INDEX).sum())
+    save_json(info, os.path.join(out_dir, "info.json"))
+    print(f"[prepare] sft: {info['train_examples']:,} train / {info['val_examples']:,} val conversations, "
+          f"{info['train_rows']:,} packed rows", flush=True)
+    return info
+
+
+def to_pair(spec: SourceSpec, rec: dict):
+    if spec.format == "chosen_rejected":
+        c, r = _norm_messages(rec.get(spec.chosen_field)), _norm_messages(rec.get(spec.rejected_field))
+        if not c or not r or c[-1]["role"] != "assistant" or r[-1]["role"] != "assistant":
+            return None
+        prompt, chosen, rejected = c[:-1], c[-1]["content"], r[-1]["content"]
+    elif spec.format == "prompt_chosen_rejected":
+        p, chosen, rejected = rec.get(spec.prompt_field), rec.get(spec.chosen_field), rec.get(spec.rejected_field)
+        if not all(isinstance(x, str) for x in (p, chosen, rejected)):
+            return None
+        prompt = [{"role": "user", "content": p}]
+    else:
+        raise ValueError(f"source {spec.name!r}: format {spec.format!r} is not a preference format")
+    if not prompt or chosen.strip() == rejected.strip():
+        return None
+    if spec.system_prompt and prompt[0]["role"] != "system":
+        prompt = [{"role": "system", "content": spec.system_prompt}] + prompt
+    return prompt, chosen, rejected
+
+
+def prepare_dpo(mix_path: str, tok: GokuTokenizer, out_dir: str, seq_len: int, seed: int = 0) -> dict:
+    opts = _read_yaml(mix_path)
+    pairs = _collect(mix_path, to_pair, seed)
+    train, val = _split(pairs, opts)
+    os.makedirs(out_dir, exist_ok=True)
+    info: dict[str, Any] = {"seq_len": seq_len, "tokenizer_sha256": file_sha256(tok.path)}
+    for split, items in (("train", train), ("val", val)):
+        flat: list[np.ndarray] = []
+        index = []
+        off = dropped = 0
+        for prompt, chosen, rejected in items:
+            enc = encode_preference_pair(tok, prompt, chosen, rejected, max_len=seq_len + 1)
+            if enc is None:
+                dropped += 1
+                continue
+            c, cs, r, rs = enc
+            index.append((off, len(c), cs, off + len(c), len(r), rs))
+            flat += [np.asarray(c, dtype=np.int32), np.asarray(r, dtype=np.int32)]
+            off += len(c) + len(r)
+        np.save(os.path.join(out_dir, f"{split}_flat.npy"),
+                np.concatenate(flat) if flat else np.zeros(0, dtype=np.int32))
+        np.save(os.path.join(out_dir, f"{split}_index.npy"), np.asarray(index, dtype=np.int64).reshape(-1, 6))
+        info[f"{split}_pairs"] = len(index)
+        info[f"{split}_dropped"] = dropped
+    save_json(info, os.path.join(out_dir, "info.json"))
+    print(f"[prepare] dpo: {info['train_pairs']:,} train / {info['val_pairs']:,} val pairs", flush=True)
+    return info
+
+
+def iter_mixture_text(mix_path: str, n_docs: int, seed: int = 0) -> Iterator[str]:
+    """Documents for tokenizer training, drawn from each source in proportion to its weight."""
+    specs = load_mix(mix_path)
+    w = np.array([s.weight for s in specs], dtype=float)
+    quotas = np.floor(w / w.sum() * n_docs).astype(int)
+    for spec, quota in zip(specs, quotas):
+        n = 0
+        for rec in iter_records(spec, seed=seed):
+            if n >= quota:
+                break
+            text = rec.get(spec.text_field)
+            if isinstance(text, str) and text:
+                yield text
+                n += 1
+        print(f"[tokenizer] {spec.name}: {n:,} documents", flush=True)
