@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import argparse
 import dataclasses
+import os
 import sys
+import traceback
 
 USAGE = """usage: python -m goku_llm <command> [options]
 
@@ -152,6 +154,38 @@ COMMANDS = {
 }
 
 
+# Commands that stream data from Hugging Face. They end without Python's shutdown: see _run_then_leave.
+DATA_COMMANDS = {"make-datasets", "download", "tokenizer", "prepare", "prepare-sft", "prepare-dpo"}
+
+
+def _run_then_leave(cmd, argv: list[str]) -> None:
+    """Run a data command, then end the process at once, with the exit code Python would give.
+
+    The Hugging Face datasets library reads Parquet files through Arrow, which reads ahead on threads of its own.
+    Reads still in flight when a stream stops early outlive it, and on Python 3.13 waiting for them at exit
+    never ends (the command has finished, then hangs). By this point every file the command writes is closed.
+    """
+    code = 0
+    try:
+        cmd(argv)
+    except SystemExit as e:  # argparse: --help, or a usage error it has already printed
+        if isinstance(e.code, int) or e.code is None:
+            code = e.code or 0
+        else:
+            print(e.code, file=sys.stderr)
+            code = 1
+    except KeyboardInterrupt:
+        print("\nstopped (Ctrl-C). Run the same command again to go on: work already finished is kept.", file=sys.stderr)
+        code = 130
+    except BaseException:
+        traceback.print_exc()
+        code = 1
+    finally:
+        sys.stdout.flush()
+        sys.stderr.flush()
+        os._exit(code)
+
+
 def main(argv: list[str] | None = None) -> None:
     argv = sys.argv[1:] if argv is None else argv
     if not argv or argv[0] in ("-h", "--help", "help"):
@@ -161,6 +195,8 @@ def main(argv: list[str] | None = None) -> None:
     if cmd is None:
         print(f"unknown command {argv[0]!r}\n\n{USAGE}", file=sys.stderr)
         raise SystemExit(2)
+    if argv[0] in DATA_COMMANDS:
+        _run_then_leave(cmd, argv[1:])  # never returns
     cmd(argv[1:])
 
 

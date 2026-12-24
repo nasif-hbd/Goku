@@ -2,6 +2,8 @@ import json
 import os
 import subprocess
 import sys
+import textwrap
+import time
 
 import pytest
 import yaml
@@ -143,3 +145,30 @@ def test_estimate_refuses_to_guess_a_run_length(tmp_path):
 def test_estimate_explains_a_mix_that_is_not_downloaded_yet(tmp_path):
     r = cli("estimate", "--config", os.path.join(CONFIGS, "pretrain-10b-10gb.yaml"), cwd=str(tmp_path), check=False)
     assert r.returncode != 0 and "run `download` first" in r.stderr and "Traceback" not in r.stderr
+
+
+def test_a_data_command_ends_even_if_a_library_thread_is_still_busy(tmp_path):
+    # Arrow can still be reading a closed Hugging Face file on its own threads when a command ends, and on Python
+    # 3.13 waiting for those threads at exit never ends. A thread that never ends stands in for them here.
+    script = tmp_path / "busy.py"
+    script.write_text(textwrap.dedent("""
+        import threading, time
+        from goku_llm import __main__ as m
+
+        def download(argv):
+            threading.Thread(target=time.sleep, args=(600,)).start()
+            print("the data is saved", flush=True)
+
+        m.COMMANDS["download"] = download
+        m.main(["download"])
+    """))
+    t = time.time()
+    r = subprocess.run([sys.executable, str(script)], env=dict(os.environ, PYTHONPATH=ROOT), capture_output=True,
+                       text=True, timeout=120)
+    assert (r.returncode, r.stdout.strip()) == (0, "the data is saved") and time.time() - t < 60
+
+
+def test_a_data_command_that_fails_still_says_why_and_how_it_ended(tmp_path):
+    r = cli("download", "--data", str(tmp_path / "missing.yaml"), "--out", str(tmp_path / "raw"), check=False)
+    assert r.returncode == 1 and "missing.yaml" in r.stderr
+    assert cli("download", check=False).returncode == 2  # a usage mistake, as argparse reports it
