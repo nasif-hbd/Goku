@@ -180,6 +180,24 @@ A decoder-only transformer, pre-norm, matching the Qwen3 layout.
   plus attribution fields, and writes a mix file that reads them. It resumes
   after interruption and checks free disk first. Added at the owner's request
   for a 10 GB dataset (2026-12-24).
+- `make-datasets` runs the whole data side in one command (download, tokenizer,
+  pretraining tokens, SFT and DPO data) into the folders the 10B configs read.
+  Each step keeps finished work: a source or chat set already prepared from the
+  same inputs with the same tokenizer is skipped. Before downloading, it reads
+  one record from every source, so a missing login or a wrong field name stops
+  it at once. Added at the owner's request ("make the datasets", 2026-12-24).
+- Checked against the real Hub at a small size (2026-12-24). That check
+  settled four things:
+  - 4 files are read side by side, not 8: fineweb-edu took 0.9 GB of memory
+    with 1 file open, 2.1 GB with 4 and 6.6 GB with 8.
+  - Chat data is kept as flat token arrays (5 bytes a token) and packed
+    straight to disk. Python lists took about 92 bytes a token, about 90 GB
+    for SmolTalk.
+  - Validation takes one document in ten until it has its 2M tokens, so a
+    small source keeps most of its text for training.
+  - The data commands end the process themselves once their files are closed.
+    Arrow's read-ahead threads otherwise deadlock Python 3.13's shutdown
+    after a stream is closed early.
 - Default pretraining mix (permissive licences): FineWeb-Edu (English web,
   ODC-BY), FineMath (math, ODC-BY), plus a permissively licensed code
   dataset. The exact code set is picked and checked during the build. If

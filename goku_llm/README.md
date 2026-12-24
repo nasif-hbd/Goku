@@ -5,14 +5,14 @@ turn it into a chatbot:
 
 - the tokenizer;
 - data download (streamed, or a fixed amount such as 10 GB saved as files)
-  and preparation;
+  and preparation, or every dataset from one command (`make-datasets`);
 - pretraining on many GPUs;
 - chat fine-tuning (SFT) and preference tuning (DPO);
 - a terminal chat and a web chat;
 - evaluation;
 - export to the standard tools (Hugging Face Transformers, vLLM, llama.cpp).
 
-It is plain PyTorch, about 3,900 lines including comments, with no training framework to learn.
+It is plain PyTorch, about 4,200 lines including comments, with no training framework to learn.
 
 **What decides how good it gets.** At a fixed size, a model's quality comes
 from how much compute and how much good text go into training. The code's job
@@ -110,8 +110,9 @@ python -m goku_llm tokenizer --data goku_llm/configs/data/pretrain-mix.yaml \
     --vocab-size 65536 --docs 1000000 --out tokenizer/goku.json
 ```
 
-Tokenizer training holds word counts in memory: give it a machine with plenty
-of RAM, and lower `--docs` if it runs out. Once you start preparing data, keep this file: data and models are
+Tokenizer training holds word counts in memory: 150,000 web documents took a
+minute and 1.2 GB. Give it a machine with plenty of RAM, and lower `--docs` if
+it runs out. Once you start preparing data, keep this file: data and models are
 tied to it. Every stage checks that the tokenizer matches the one the data was
 prepared with.
 
@@ -240,42 +241,80 @@ python -m goku_llm eval --hf-dir exports/goku-10b --benchmarks hellaswag,arc_eas
 
 ## 4. The 10 GB dataset: the same model, a shorter run
 
-`download` saves a fixed amount of the training data as files on your machine:
+One command makes every dataset the training needs, on your machine:
 
 ```bash
-python -m goku_llm download --data goku_llm/configs/data/pretrain-mix.yaml --gb 10 --out data/raw
+hf auth login
 ```
 
-You get `data/raw/`: 10 GB of English web text, math and Python code (7.5, 1
-and 1.5 GB, by the mix's weights) as JSON Lines files you can open and read.
-It also holds `data/raw/mix.yaml`, which points the rest of the pipeline at
-those files.
+```bash
+python -m goku_llm make-datasets --gb 10
+```
+
+Log in once, and accept The Stack's terms (3.1) first: the code part of the
+data is gated. Then `make-datasets` runs five steps:
+
+1. **Downloads 10 GB of training text** into `data/raw/`: English web text,
+   math and Python code (7.5, 1 and 1.5 GB, by the mix's weights), as JSON
+   Lines files you can open and read.
+2. **Builds the tokenizer**, `tokenizer/goku.json`.
+3. **Tokenises the text** for pretraining into `data/pretrain-10gb/`, about
+   2.2B tokens.
+4. **Makes the chat data** for SFT in `data/sft/`: SmolTalk (about 1M
+   conversations) plus a small set that teaches the bot its name.
+5. **Makes the preference pairs** for DPO in `data/dpo/`: UltraFeedback,
+   about 61,000 pairs.
+
+At the end it prints what it made and the commands that train on it. The
+folders are the ones `pretrain-10b-10gb.yaml`, `sft-10b.yaml` and
+`dpo-10b.yaml` read, so no config needs editing.
 
 - **Spread over the whole dataset.** Datasets on Hugging Face list their files
   oldest crawl first. The downloader reads randomly chosen files side by side,
   so the 10 GB isn't all from one 2013 crawl.
 - **Traceable.** Every document keeps its URL; code keeps its repository and
   licence.
-- **Resumable.** If it stops, run the same command again and it carries on.
-  Ask for more later (`--gb 50`) and it adds to what is there.
-- **Checked first.** It refuses to start if the disk doesn't have room.
+- **Resumable.** Stop it at any time (Ctrl-C) and run the same command again:
+  the download carries on where it stopped, and finished steps are kept. Ask
+  for more later (`--gb 50`) and it adds to what is there.
+- **Checked first.** Before downloading anything it reads a record from every
+  dataset, so a missing login or a dataset that moved stops it in seconds, not
+  hours in. It also refuses to start if the disk doesn't have room for the
+  download.
 
-The Stack (the code part) is gated: log in and accept its terms first (3.1).
-A download needs a fast connection. On a GPU server it takes minutes; at home,
-10 GB can take an hour or more.
+**What it needs.**
 
-Then train as in section 3, pointed at the download:
+- About 30 GB of free disk: 10 GB of text, 5 GB of pretraining tokens, 13 GB
+  of chat data and under 1 GB of pairs.
+- Memory: about 5 GB for the chat data, the largest step, and 0.5 GB for
+  each worker that tokenises text (one per CPU core, up to 32). On a machine
+  with little memory, lower `--workers`.
+- A fast connection. On a server it took about 15 MB/s from Hugging Face, so
+  the download takes about 15 minutes; at home it can take an hour or more.
+  A Hugging Face login also raises the limit on how fast you may download.
+
+Then train on it:
 
 ```bash
-python -m goku_llm tokenizer --data data/raw/mix.yaml --vocab-size 65536 --docs 1000000 --out tokenizer/goku.json
-python -m goku_llm prepare --data data/raw/mix.yaml --tokenizer tokenizer/goku.json --out data/pretrain-10gb --workers 16
 python -m goku_llm estimate --config goku_llm/configs/pretrain-10b-10gb.yaml --gpus 8 --dry-run
 torchrun --nproc_per_node 8 -m goku_llm pretrain --config goku_llm/configs/pretrain-10b-10gb.yaml --smoke
 torchrun --nproc_per_node 8 -m goku_llm pretrain --config goku_llm/configs/pretrain-10b-10gb.yaml
 torchrun --nproc_per_node 8 -m goku_llm sft --config goku_llm/configs/sft-10b.yaml --set init_from=runs/goku-10b-10gb/final
+torchrun --nproc_per_node 8 -m goku_llm dpo --config goku_llm/configs/dpo-10b.yaml
 ```
 
-DPO and chat then follow 3.7 and 3.8 unchanged.
+Chat with it as in 3.8.
+
+The same steps can also be run one at a time, for example to download on one
+machine and prepare on another:
+
+```bash
+python -m goku_llm download --data goku_llm/configs/data/pretrain-mix.yaml --gb 10 --out data/raw
+python -m goku_llm tokenizer --data data/raw/mix.yaml --vocab-size 65536 --docs 1000000 --out tokenizer/goku.json
+python -m goku_llm prepare --data data/raw/mix.yaml --tokenizer tokenizer/goku.json --out data/pretrain-10gb --workers 16
+python -m goku_llm prepare-sft --data goku_llm/configs/data/sft-mix.yaml --tokenizer tokenizer/goku.json --out data/sft --seq-len 4096
+python -m goku_llm prepare-dpo --data goku_llm/configs/data/dpo-mix.yaml --tokenizer tokenizer/goku.json --out data/dpo --seq-len 2048
+```
 
 **What 10 GB can and can't do.** 10 GB is about 2.2B tokens, about 1% of the
 200B in the full run. Training takes about 12 hours on 8 H100s (~$250) instead
@@ -335,13 +374,26 @@ The test suite runs on CPU. It covers:
 - the downloader: splitting the size by weight, resuming after a crash or a
   full disk, and reading its files back (offline, using local files in
   Hugging Face's format);
+- `make-datasets`: every dataset from one command, keeping finished work on a
+  second run;
+- the chat data: packed exactly as before, in a few bytes of memory a token;
 - the whole command-line pipeline.
 
-It **cannot** exercise:
+Checked by hand against the real Hugging Face datasets, at a small size (30 MB
+of web and math text, 3,000 SmolTalk conversations, 2,000 UltraFeedback
+pairs):
+
+- every step of `make-datasets`, and reading back what it made;
+- that it stops in seconds, before downloading, when The Stack needs a login;
+- a 750 MB download, tokenizer and tokenising run, which gave the memory
+  figures in section 4.
+
+The full 10 GB run has not been done.
+
+The test suite **cannot** exercise:
 
 - GPU kernels, bf16 on GPU and `torch.compile`;
 - NCCL and multi-node networking;
-- real Hugging Face downloads;
 - 10B-scale memory.
 
 Your first `--smoke` run is the first real test of those. That's why it
@@ -357,5 +409,8 @@ exists. Run it before every big launch.
 | "tokenised with a different tokenizer" | re-run `prepare` with the tokenizer named in the config |
 | `per-GPU batch … not divisible` | make `global_batch_size` divisible by GPUs × `micro_batch_size` |
 | Gated dataset errors | `hf auth login` and accept the dataset's terms on its page |
+| "HTTP Error 429", "Rate limited" | Hugging Face is limiting your downloads. It waits and tries again by itself; if it gives up, run the same command again and it carries on. Logging in (`hf auth login`) raises the limit |
+| "Hugging Face could not be reached" | check the internet connection (and any proxy or firewall), then run the same command again |
+| A data step is "Killed" | the machine ran out of memory: lower `--workers` (tokenising) or `--docs` (tokenizer) |
 | "would read it about N times" | the run is longer than the data supports: download more (`--gb`), lower `train.total_tokens` or `train.epochs`, or raise `train.max_data_passes` for a deliberate experiment |
 | "not enough disk space" (download) | free space, or lower `--gb`; the download needs its size plus about 5% |

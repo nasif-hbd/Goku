@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Train a tiny Goku (~5M parameters) end to end on a laptop in a few minutes, using
+# Train a tiny Goku (~4M parameters) end to end on a laptop in a few minutes, using
 # synthetic sample data. It runs every stage the 10B model goes through, so you can
 # see the whole pipeline work before renting GPUs. Run from the repository root.
 set -euo pipefail
