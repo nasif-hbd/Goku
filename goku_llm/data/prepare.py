@@ -16,6 +16,7 @@ import multiprocessing as mp
 import os
 import random
 import shutil
+from array import array
 from dataclasses import dataclass
 from typing import Any, Iterator
 
@@ -431,8 +432,8 @@ def identity_conversations(name: str, creator: str | None, count: int, seed: int
     return out
 
 
-def _collect(mix_path: str, convert, seed: int) -> list:
-    items = []
+def _items(mix_path: str, convert, seed: int) -> Iterator[tuple[object, int]]:
+    """Each source's records, converted, in order, with how many times each is used (its source's repeat)."""
     for spec in load_mix(mix_path):
         n = 0
         records = iter_records(spec, seed=seed)
@@ -441,13 +442,19 @@ def _collect(mix_path: str, convert, seed: int) -> list:
                 item = convert(spec, rec)
                 if item is None:
                     continue
-                items.extend([item] * max(1, spec.repeat))
+                yield item, max(1, spec.repeat)
                 n += 1
+                if n % 100_000 == 0:
+                    print(f"[prepare] {spec.name}: {n:,} examples so far", flush=True)
                 if spec.max_examples and n >= spec.max_examples:
                     break
         finally:
             close_stream(records)
         print(f"[prepare] {spec.name}: {n:,} examples", flush=True)
+
+
+def _collect(mix_path: str, convert, seed: int) -> list:
+    items = [item for item, repeat in _items(mix_path, convert, seed) for _ in range(repeat)]
     random.Random(seed).shuffle(items)
     return items
 
@@ -457,30 +464,63 @@ def _split(items: list, opts: dict) -> tuple[list, list]:
     return items[n_val:], items[:n_val]
 
 
-def _pack(examples: list[tuple[list[int], list[int]]], row_len: int, pad_id: int):
-    tokens, labels, docs = [], [], []
-    cur_t: list[int] = []
-    cur_l: list[int] = []
-    cur_d: list[int] = []
+class _ChatTokens:
+    """Every conversation's tokens in two flat arrays, 5 bytes a token (Python lists of ints take about 90)."""
 
-    def close():
-        pad = row_len - len(cur_t)
-        tokens.append(cur_t + [pad_id] * pad)
-        labels.append(cur_l + [IGNORE_INDEX] * pad)
-        docs.append(cur_d + [-1] * pad)
+    def __init__(self):
+        self.ids, self.trained, self.starts = array("i"), array("b"), array("q", [0])
 
-    for ids, labs in examples:
-        if cur_t and len(cur_t) + len(ids) > row_len:
-            close()
-            cur_t, cur_l, cur_d = [], [], []
-        doc = (cur_d[-1] + 1) if cur_d else 0
-        cur_t += ids
-        cur_l += labs
-        cur_d += [doc] * len(ids)
-    if cur_t:
-        close()
-    return (np.array(tokens, dtype=np.int32).reshape(-1, row_len), np.array(labels, dtype=np.int32).reshape(-1, row_len),
-            np.array(docs, dtype=np.int32).reshape(-1, row_len))
+    def add(self, ids: list[int], labels: list[int]) -> int:
+        """Keep one conversation; return its number."""
+        self.ids.extend(ids)
+        self.trained.extend([x != IGNORE_INDEX for x in labels])
+        self.starts.append(len(self.ids))
+        return len(self.starts) - 2
+
+    def pack(self, order: list[int], row_len: int, pad_id: int, out_dir: str, split: str) -> dict:
+        """Save the conversations in ``order`` as rows of row_len tokens: {split}_tokens, _labels and _docs.npy.
+
+        Each row takes conversations until the next one does not fit, then padding. A conversation with nothing
+        to train on after its first token is left out. The rows go straight to disk, not through memory.
+        """
+        ids = np.frombuffer(self.ids, dtype=np.int32)
+        trained = np.frombuffer(self.trained, dtype=np.int8).view(bool)
+        starts = self.starts
+        kept, places, dropped = [], array("q"), 0  # places: row, column of each kept conversation
+        row = col = 0
+        for k in order:
+            s, e = starts[k], starts[k + 1]
+            if not trained[s + 1:e].any():
+                dropped += 1
+                continue
+            if kept and col + (e - s) > row_len:
+                row, col = row + 1, 0
+            kept.append(k)
+            places.extend((row, col))
+            col += e - s
+        rows = row + 1 if kept else 0
+        out = {}
+        for name, fill in (("tokens", pad_id), ("labels", IGNORE_INDEX), ("docs", -1)):
+            path = os.path.join(out_dir, f"{split}_{name}.npy")
+            if rows == 0:
+                np.save(path, np.zeros((0, row_len), np.int32))
+            else:
+                out[name] = np.lib.format.open_memmap(path, mode="w+", dtype=np.int32, shape=(rows, row_len))
+                out[name][:] = fill
+        trained_tokens, doc, last_row = 0, 0, -1
+        for i, k in enumerate(kept):
+            s, e = starts[k], starts[k + 1]
+            r, c = places[2 * i], places[2 * i + 1]
+            doc = doc + 1 if r == last_row else 0
+            last_row = r
+            t = trained[s:e]
+            out["tokens"][r, c:c + e - s] = ids[s:e]
+            out["labels"][r, c:c + e - s] = np.where(t, ids[s:e], IGNORE_INDEX)
+            out["docs"][r, c:c + e - s] = doc
+            trained_tokens += int(t[1:].sum()) if c == 0 else int(t.sum())  # a row's first label is never a target
+        for arr in out.values():
+            arr.flush()
+        return {"examples": len(kept), "rows": rows, "dropped": dropped, "trained_tokens": trained_tokens}
 
 
 def _chat_inputs(mix_path: str, seq_len: int, seed: int) -> dict:
@@ -508,26 +548,16 @@ def prepare_sft(mix_path: str, tok: GokuTokenizer, out_dir: str, seq_len: int, s
     info, done = _start_chat("sft", mix_path, tok, out_dir, seq_len, seed)
     if done:
         return done
-    opts = _read_yaml(mix_path)
-    convs = _collect(mix_path, to_messages, seed)
-    train, val = _split(convs, opts)
     row_len = seq_len + 1
-    for split, items in (("train", train), ("val", val)):
-        examples, dropped = [], 0
-        for msgs in items:
-            ids, labs = encode_sft_example(tok, msgs)
-            ids, labs = ids[:row_len], labs[:row_len]
-            if all(x == IGNORE_INDEX for x in labs[1:]):
-                dropped += 1
-                continue
-            examples.append((ids, labs))
-        t, l, d = _pack(examples, row_len, tok.pad_id)
-        for name, arr in (("tokens", t), ("labels", l), ("docs", d)):
-            np.save(os.path.join(out_dir, f"{split}_{name}.npy"), arr)
-        info[f"{split}_examples"] = len(examples)
-        info[f"{split}_rows"] = int(t.shape[0])
-        info[f"{split}_dropped"] = dropped
-        info[f"{split}_trained_tokens"] = int((l[:, 1:] != IGNORE_INDEX).sum())
+    chats, order = _ChatTokens(), []
+    for msgs, repeat in _items(mix_path, to_messages, seed):
+        ids, labels = encode_sft_example(tok, msgs)
+        order += [chats.add(ids[:row_len], labels[:row_len])] * repeat
+    random.Random(seed).shuffle(order)
+    train, val = _split(order, _read_yaml(mix_path))
+    for split, part in (("train", train), ("val", val)):
+        for key, value in chats.pack(part, row_len, tok.pad_id, out_dir, split).items():
+            info[f"{split}_{key}"] = value
     save_json(info, os.path.join(out_dir, "info.json"))
     print(f"[prepare] sft: {info['train_examples']:,} train / {info['val_examples']:,} val conversations, "
           f"{info['train_rows']:,} packed rows", flush=True)

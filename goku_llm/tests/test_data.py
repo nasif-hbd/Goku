@@ -368,6 +368,7 @@ def test_chat_data_that_fails_to_save_never_looks_finished(tmp_path, monkeypatch
         raise OSError(28, "No space left on device")
 
     monkeypatch.setattr(np, "save", disk_full)
+    monkeypatch.setattr(np.lib.format, "open_memmap", disk_full)  # chat rows are written straight to disk
     with pytest.raises(OSError):
         prepare(mix, tok, str(out), seq_len=48)
     monkeypatch.undo()
@@ -421,3 +422,105 @@ def test_every_stream_read_only_in_part_is_closed(tmp_path, monkeypatch):
         format="messages", max_examples=5)]}))
     p.prepare_sft(str(chat), tok, str(tmp_path / "sft"), seq_len=64)  # stops at max_examples
     assert len(streams) == 3 and all(closed for _, closed in streams)
+
+
+def _sft_fixture(tmp_path):
+    """Chat sources with everything packing must handle: repeats, conversations cut to fit, ones left out."""
+    def write(name, convs):
+        (tmp_path / f"{name}.jsonl").write_text("\n".join(json.dumps({"messages": m}) for m in convs))
+
+    write("chat", [[{"role": "user", "content": f"question {i} the cat"},
+                    {"role": "assistant", "content": f"answer {i} " + "sat on the mat " * (i % 13)}] for i in range(45)])
+    # a question too long for one row: cut to fit, nothing of the reply is left to train on
+    write("long", [[{"role": "user", "content": f"tell me {i} " + "the dog ran " * 40},
+                    {"role": "assistant", "content": "ok"}] for i in range(6)])
+    mix = tmp_path / "sft.yaml"
+    mix.write_text(f"""
+sources:
+  - name: chat
+    files: ["{tmp_path}/chat.jsonl"]
+    format: messages
+    messages_field: messages
+  - name: long
+    files: ["{tmp_path}/long.jsonl"]
+    format: messages
+    messages_field: messages
+    repeat: 2
+  - name: identity
+    generator: identity
+    bot_name: Goku
+    count: 7
+val_fraction: 0.2
+""")
+    return str(mix)
+
+
+def _sft_as_first_written(mix, tok, row_len, seed):
+    """The rows prepare_sft has always made, worked out the plain way, to compare a leaner version against."""
+    import random
+
+    from goku_llm.data.conversations import encode_sft_example
+    from goku_llm.data.prepare import iter_records, to_messages
+
+    items = []
+    for spec in load_mix(mix):
+        for rec in iter_records(spec, seed=seed):
+            msgs = to_messages(spec, rec)
+            if msgs is not None:
+                items += [msgs] * max(1, spec.repeat)
+    random.Random(seed).shuffle(items)
+    n_val = min(int(round(len(items) * 0.2)), 2000)
+    out = {}
+    for split, part in (("train", items[n_val:]), ("val", items[:n_val])):
+        rows, cur, dropped = [], None, 0
+        for msgs in part:
+            ids, labs = (x[:row_len] for x in encode_sft_example(tok, msgs))
+            if all(x == IGNORE_INDEX for x in labs[1:]):
+                dropped += 1
+                continue
+            if cur is None or len(cur[0]) + len(ids) > row_len:
+                cur = ([], [], [])
+                rows.append(cur)
+            doc = cur[2][-1] + 1 if cur[2] else 0
+            cur[0].extend(ids), cur[1].extend(labs), cur[2].extend([doc] * len(ids))
+        pads = (tok.pad_id, IGNORE_INDEX, -1)
+        out[split] = [np.array([r[i] + [pads[i]] * (row_len - len(r[i])) for r in rows], np.int32).reshape(-1, row_len)
+                      for i in range(3)] + [dropped]
+    return out
+
+
+def test_prepare_sft_makes_the_same_rows_as_ever(tmp_path):
+    tok = make_tokenizer(tmp_path)
+    mix = _sft_fixture(tmp_path)
+    info = prepare_sft(mix, tok, str(tmp_path / "sft"), seq_len=64, seed=3)
+    want = _sft_as_first_written(mix, tok, 65, seed=3)
+    assert want["train"][3] > 0 and len(want["val"][0]) > 0  # the fixture leaves some out and holds some back
+    for split in ("train", "val"):
+        for i, name in enumerate(("tokens", "labels", "docs")):
+            got = np.load(tmp_path / "sft" / f"{split}_{name}.npy")
+            assert got.dtype == np.int32 and np.array_equal(got, want[split][i]), (split, name)
+        assert info[f"{split}_dropped"] == want[split][3]
+        assert info[f"{split}_rows"] == len(want[split][0])
+        assert info[f"{split}_trained_tokens"] == int((want[split][1][:, 1:] != IGNORE_INDEX).sum())
+
+
+def test_chat_data_takes_a_few_bytes_a_token_while_it_is_prepared(tmp_path):
+    # SmolTalk is about a billion tokens. Held as Python lists of ints that takes about 90 GB of memory.
+    import tracemalloc
+
+    tok = make_tokenizer(tmp_path)
+    reply = " ".join(["the cat sat on the mat and the dog ran"] * 12)
+    convs = [{"messages": [{"role": "user", "content": f"question {i}"}, {"role": "assistant", "content": reply}]}
+             for i in range(3000)]
+    (tmp_path / "chat.jsonl").write_text("\n".join(json.dumps(c) for c in convs))
+    mix = tmp_path / "sft.yaml"
+    mix.write_text(f'sources:\n  - name: chat\n    files: ["{tmp_path}/chat.jsonl"]\n    format: messages\n')
+    tracemalloc.start()
+    try:
+        prepare_sft(str(mix), tok, str(tmp_path / "sft"), seq_len=512)
+        peak = tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+    tokens = sum(int((np.load(tmp_path / "sft" / f"{s}_tokens.npy") != tok.pad_id).sum()) for s in ("train", "val"))
+    assert tokens > 300_000
+    assert peak / tokens < 25, f"{peak / tokens:.0f} bytes a token"
