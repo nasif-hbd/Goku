@@ -226,3 +226,20 @@ def test_a_download_that_stops_at_its_budget_closes_its_stream(tmp_path, monkeyp
     mix = write_mix(tmp_path, [hub_source(tmp_path, "web", 3000)])
     dl.download_mix(mix, str(tmp_path / "raw"), gb=0.0001, part_mb=0.02)
     assert len(streams) == 2 and all(closed for _, closed in streams)  # the check, then the download
+
+
+@pytest.mark.parametrize("error, hint, not_hint", [
+    (ConnectionError("Server Disconnected"), "internet connection", "hf auth login"),
+    (TimeoutError("timed out"), "internet connection", "hf auth login"),
+    (FileNotFoundError("Dataset 'x' is a gated dataset on the Hub. You must be authenticated"), "hf auth login",
+     "internet connection"),
+])
+def test_a_source_that_cannot_be_opened_gets_the_hint_that_fits(tmp_path, monkeypatch, error, hint, not_hint):
+    def fail(*a, **k):
+        raise error
+
+    monkeypatch.setattr(dl, "iter_records", fail)
+    mix = write_mix(tmp_path, [hub_source(tmp_path, "web", 300)])
+    with pytest.raises(RuntimeError) as e:
+        dl.download_mix(mix, str(tmp_path / "raw"), gb=0.0001, part_mb=0.02)
+    assert "'web'" in str(e.value) and hint in str(e.value) and not_hint not in str(e.value)

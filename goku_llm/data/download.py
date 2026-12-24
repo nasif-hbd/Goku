@@ -100,11 +100,30 @@ class _Part:
 
 
 LOGIN_HINT = "If it is gated, log in with `hf auth login` and accept its terms on its page."
+NETWORK_HINT = "Hugging Face could not be reached: check the internet connection, then run the same command again."
+# Network failures, by class name too: the HTTP libraries under Hugging Face have their own (httpx, requests).
+_NETWORK_ERRORS = {"ConnectionError", "TimeoutError", "ConnectError", "ConnectTimeout", "ReadTimeout",
+                   "RemoteProtocolError", "NetworkError", "TransportError", "ProxyError"}
+
+
+def _is_network_error(e: BaseException | None) -> bool:
+    seen = 0
+    while e is not None and seen < 10:  # the error itself, then what caused it
+        if isinstance(e, (ConnectionError, TimeoutError)) or _NETWORK_ERRORS & {c.__name__ for c in type(e).__mro__}:
+            return True
+        e, seen = e.__cause__ or e.__context__, seen + 1
+    return False
+
+
+def _needs_login(e: BaseException) -> bool:
+    text = str(e).lower()
+    return any(w in text for w in ("401", "403", "gated", "authenticat", "unauthorized", "forbidden"))
 
 
 def _open_error(spec: SourceSpec, e: Exception) -> RuntimeError:
+    hint = NETWORK_HINT if _is_network_error(e) and not _needs_login(e) else LOGIN_HINT
     return RuntimeError(f"could not open Hugging Face dataset {spec.hf_dataset!r} for source {spec.name!r}. "
-                        f"{LOGIN_HINT} ({type(e).__name__}: {e})")
+                        f"{hint} ({type(e).__name__}: {e})")
 
 
 def check_sources(specs: list[SourceSpec]) -> None:
