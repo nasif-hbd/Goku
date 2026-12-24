@@ -28,7 +28,7 @@ import time
 import yaml
 
 from ..config import save_json
-from .prepare import SourceSpec, _read_yaml, iter_records, load_mix
+from .prepare import SourceSpec, _read_yaml, close_stream, iter_records, load_mix
 
 PROGRESS = "progress.json"
 _LOCATION_KEYS = ("hf_dataset", "hf_config", "hf_data_dir", "split", "filter", "keep_fields")
@@ -124,7 +124,7 @@ def check_sources(specs: list[SourceSpec]) -> None:
             problems.append(str(_open_error(spec, e)))
             continue
         finally:
-            getattr(records, "close", lambda: None)()
+            close_stream(records)
         if rec is None:
             problems.append(f"source {spec.name!r}: {spec.hf_dataset!r} has no records"
                             + (" that pass its filter" if spec.filter else ""))
@@ -211,6 +211,7 @@ def _download_source(spec: SourceSpec, origin: dict, sdir: str, budget: float | 
         save_json(state, os.path.join(sdir, PROGRESS))
 
     started = False
+    records = None
     try:
         records = iter_records(spec)
         if consumed:
@@ -255,6 +256,7 @@ def _download_source(spec: SourceSpec, origin: dict, sdir: str, budget: float | 
         raise
     finally:
         close_part()  # keeps every complete record so far, so running the command again continues from here
+        close_stream(records)
     print(f"[download] {spec.name}: {_fmt_size(state['bytes'])}, {state['docs']:,} records"
           + (" (the whole dataset)" if state["exhausted"] else ""), flush=True)
     return state

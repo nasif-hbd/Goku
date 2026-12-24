@@ -48,3 +48,29 @@ def hub_folder(tmp_path, name, n_docs, files=3, seed=0, records=None):
 def hub_source(tmp_path, name, n_docs=0, records=None, **extra):
     return {"name": name, "hf_dataset": "json", "hf_data_dir": hub_folder(tmp_path, name, n_docs, records=records),
             **extra}
+
+
+def spy_on_streams(monkeypatch, module):
+    """Replace ``module.iter_records`` with one that notes whether each stream it hands out gets closed.
+
+    The streams are also held here, as the Hugging Face library holds its own: so only an explicit close ends
+    one, not its last reference being dropped. Returns the list of [stream, closed] pairs.
+    """
+    real = module.iter_records
+    streams = []
+
+    def spy(spec, *a, **k):
+        entry = [None, False]
+
+        def stream():
+            try:
+                yield from real(spec, *a, **k)
+            finally:
+                entry[1] = True
+
+        entry[0] = stream()
+        streams.append(entry)
+        return entry[0]
+
+    monkeypatch.setattr(module, "iter_records", spy)
+    return streams

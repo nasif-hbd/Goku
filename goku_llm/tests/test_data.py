@@ -10,7 +10,7 @@ from goku_llm.data.loader import PretrainData, RowData
 from goku_llm.data.prepare import file_sha256, load_mix, prepare_dpo, prepare_pretrain, prepare_sft
 from goku_llm.data.shards import ShardWriter, TokenStream
 
-from .helpers import corpus, make_tokenizer
+from .helpers import corpus, hub_source, make_tokenizer, spy_on_streams
 
 
 def write_stream(directory, split, arrays, shard_tokens=50):
@@ -372,3 +372,52 @@ def test_chat_data_that_fails_to_save_never_looks_finished(tmp_path, monkeypatch
         prepare(mix, tok, str(out), seq_len=48)
     monkeypatch.undo()
     assert not (out / "info.json").exists()  # so the next run prepares it again instead of trusting half the files
+
+
+def test_closing_a_hub_stream_closes_every_file_it_opened():
+    from goku_llm.data.prepare import _round_robin
+
+    held, closed = [], []  # held: references kept elsewhere, as the Hugging Face library keeps its own
+
+    class File:
+        def __init__(self, j):
+            self.j = j
+
+        def __iter__(self):
+            def records():
+                try:
+                    for i in range(100):
+                        yield {"text": f"file {self.j} record {i}"}
+                finally:
+                    closed.append(self.j)
+            it = records()
+            held.append(it)
+            return it
+
+    class Dataset:
+        def shard(self, num_shards, index):
+            return File(index)
+
+    stream = _round_robin(Dataset(), 20, list(range(20)), 8)
+    for _ in range(10):
+        next(stream)
+    stream.close()
+    assert sorted(closed) == list(range(8))  # closed now, not when Python exits (where it can hang for minutes)
+
+
+def test_every_stream_read_only_in_part_is_closed(tmp_path, monkeypatch):
+    import goku_llm.data.prepare as p
+
+    streams = spy_on_streams(monkeypatch, p)
+    tok = make_tokenizer(tmp_path)
+    mix = tmp_path / "mix.yaml"
+    mix.write_text(yaml.safe_dump({"sources": [hub_source(tmp_path, "web", 400, max_tokens=2000, val_tokens=100)]}))
+    list(p.iter_mixture_text(str(mix), 20))  # the tokenizer takes the first 20 documents
+    p.prepare_pretrain(str(mix), tok, str(tmp_path / "pre"), batch_docs=10)  # stops at max_tokens
+    chat = tmp_path / "chat.yaml"
+    chat.write_text(yaml.safe_dump({"sources": [hub_source(
+        tmp_path, "chat", records=[{"messages": [{"role": "user", "content": f"hi {i}"},
+                                                 {"role": "assistant", "content": "hello"}]} for i in range(50)],
+        format="messages", max_examples=5)]}))
+    p.prepare_sft(str(chat), tok, str(tmp_path / "sft"), seq_len=64)  # stops at max_examples
+    assert len(streams) == 3 and all(closed for _, closed in streams)

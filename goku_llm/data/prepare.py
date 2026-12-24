@@ -191,25 +191,48 @@ def _hub_records(spec: SourceSpec, worker: int, num_workers: int, seed: int) -> 
     return records
 
 
-def _round_robin(ds, n: int, files: list[int], k: int) -> Iterator[dict]:
-    """Read k of the dataset's n files at a time, one record from each in turn; start the next file when one ends."""
-    def open_file(j: int):
-        return iter(ds.shard(num_shards=n, index=j)) if n > 1 else iter(ds)
+def close_stream(records) -> None:
+    """Stop reading a stream of records now, letting go of what it holds open."""
+    close = getattr(records, "close", None)
+    if close is not None:
+        close()
 
-    queue = iter(files)
-    active = [open_file(j) for j in itertools.islice(queue, k)]
-    while active:
-        still_open = []
-        for it in active:
-            rec = next(it, _END)
-            if rec is _END:
-                j = next(queue, None)
-                if j is not None:
-                    still_open.append(open_file(j))
-                continue
-            still_open.append(it)
-            yield rec
-        active = still_open
+
+def _round_robin(ds, n: int, files: list[int], k: int) -> Iterator[dict]:
+    """Read k of the dataset's n files at a time, one record from each in turn; start the next file when one ends.
+
+    Closing this stream closes the files still open. Otherwise the Hugging Face library keeps them until Python
+    exits, and then tries to read them again with retries that can hang the command for minutes.
+    """
+    opened: list = []  # every file open right now
+
+    def open_file(j: int):
+        it = iter(ds.shard(num_shards=n, index=j)) if n > 1 else iter(ds)
+        opened.append(it)
+        return it
+
+    try:
+        queue = iter(files)
+        active = [open_file(j) for j in itertools.islice(queue, k)]
+        while active:
+            still_open = []
+            for it in active:
+                rec = next(it, _END)
+                if rec is _END:
+                    opened.remove(it)  # finished by itself
+                    j = next(queue, None)
+                    if j is not None:
+                        still_open.append(open_file(j))
+                    continue
+                still_open.append(it)
+                yield rec
+            active = still_open
+    finally:
+        for it in opened:
+            try:
+                close_stream(it)
+            except Exception:  # pragma: no cover - only the library's own clean-up can fail here
+                pass
 
 
 def _expand_files(spec: SourceSpec) -> list[str]:
@@ -292,15 +315,19 @@ def _prepare_source_worker(spec: SourceSpec, tok_path: str, out: str, worker: in
         batch.clear()
         return False
 
-    for rec in iter_records(spec, worker, num_workers):
-        text = rec.get(spec.text_field)
-        if not isinstance(text, str) or not text:
-            continue
-        batch.append(text)
-        if len(batch) >= batch_docs and flush():
-            break
-    else:
-        flush()
+    records = iter_records(spec, worker, num_workers)
+    try:
+        for rec in records:
+            text = rec.get(spec.text_field)
+            if not isinstance(text, str) or not text:
+                continue
+            batch.append(text)
+            if len(batch) >= batch_docs and flush():
+                break
+        else:
+            flush()
+    finally:
+        close_stream(records)
     train.close()
     val.close()
     return {"train_tokens": train.total, "val_tokens": val.total, "docs": docs}
@@ -408,14 +435,18 @@ def _collect(mix_path: str, convert, seed: int) -> list:
     items = []
     for spec in load_mix(mix_path):
         n = 0
-        for rec in iter_records(spec, seed=seed):
-            item = convert(spec, rec)
-            if item is None:
-                continue
-            items.extend([item] * max(1, spec.repeat))
-            n += 1
-            if spec.max_examples and n >= spec.max_examples:
-                break
+        records = iter_records(spec, seed=seed)
+        try:
+            for rec in records:
+                item = convert(spec, rec)
+                if item is None:
+                    continue
+                items.extend([item] * max(1, spec.repeat))
+                n += 1
+                if spec.max_examples and n >= spec.max_examples:
+                    break
+        finally:
+            close_stream(records)
         print(f"[prepare] {spec.name}: {n:,} examples", flush=True)
     random.Random(seed).shuffle(items)
     return items
@@ -560,11 +591,15 @@ def iter_mixture_text(mix_path: str, n_docs: int, seed: int = 0) -> Iterator[str
     quotas = np.floor(w / w.sum() * n_docs).astype(int)
     for spec, quota in zip(specs, quotas):
         n = 0
-        for rec in iter_records(spec, seed=seed):
-            if n >= quota:
-                break
-            text = rec.get(spec.text_field)
-            if isinstance(text, str) and text:
-                yield text
-                n += 1
+        records = iter_records(spec, seed=seed)
+        try:
+            for rec in records:
+                if n >= quota:
+                    break
+                text = rec.get(spec.text_field)
+                if isinstance(text, str) and text:
+                    yield text
+                    n += 1
+        finally:
+            close_stream(records)
         print(f"[tokenizer] {spec.name}: {n:,} documents", flush=True)

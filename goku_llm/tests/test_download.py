@@ -10,7 +10,7 @@ pytest.importorskip("datasets")
 from goku_llm.data import download as dl  # noqa: E402
 from goku_llm.data.prepare import iter_records, load_mix, prepare_pretrain  # noqa: E402
 
-from .helpers import hub_source, make_tokenizer  # noqa: E402
+from .helpers import hub_source, make_tokenizer, spy_on_streams  # noqa: E402
 
 
 def write_mix(tmp_path, sources, **top):
@@ -219,3 +219,10 @@ def test_a_field_name_the_records_lack_is_reported_at_once(tmp_path):
     mix = write_mix(tmp_path, [hub_source(tmp_path, "web", 300, text_field="body")])
     with pytest.raises(RuntimeError, match="'web'.*no field 'body'.*'text'"):
         dl.download_mix(mix, str(tmp_path / "raw"), gb=0.0001, part_mb=0.02)
+
+
+def test_a_download_that_stops_at_its_budget_closes_its_stream(tmp_path, monkeypatch):
+    streams = spy_on_streams(monkeypatch, dl)
+    mix = write_mix(tmp_path, [hub_source(tmp_path, "web", 3000)])
+    dl.download_mix(mix, str(tmp_path / "raw"), gb=0.0001, part_mb=0.02)
+    assert len(streams) == 2 and all(closed for _, closed in streams)  # the check, then the download
