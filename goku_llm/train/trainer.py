@@ -153,6 +153,8 @@ def run_training(cfg: RunConfig, stop_after: int | None = None, smoke: bool = Fa
         log.info(f"stage={cfg.stage} params={n_params / 1e6:,.1f}M gpus={ctx.world} device={ctx.device.type} "
                  f"steps={total} global_batch={t.global_batch_size} {task.unit}/step "
                  f"micro_batch={t.micro_batch_size} seq_len={t.seq_len} dtype={t.dtype}")
+        for w in task.warnings:
+            log.info(f"WARNING: {w}")
         fpt = flops_per_token(cfg.model, t.seq_len)
 
         def sync(tok_id: int) -> int:

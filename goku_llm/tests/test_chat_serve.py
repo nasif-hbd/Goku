@@ -1,7 +1,4 @@
-import json
-
 import pytest
-import torch
 
 from goku_llm.chat import ChatSession
 from goku_llm.config import ModelConfig

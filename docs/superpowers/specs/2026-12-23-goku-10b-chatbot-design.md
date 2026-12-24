@@ -171,6 +171,15 @@ A decoder-only transformer, pre-norm, matching the Qwen3 layout.
   shards of about 100M tokens plus a manifest with token counts and the
   tokenizer's hash. Shards are `uint16` whenever the vocabulary fits, which
   halves the disk needed.
+- Hub datasets are read from randomly chosen files side by side, in a fixed
+  order. Hub datasets list their files oldest crawl first, so reading from
+  the start would make any slice, such as the first 170B tokens of FineWeb-Edu,
+  come from the oldest crawls.
+- `download` saves a fixed amount of a mix (for example `--gb 10`) as local
+  JSON Lines files, split by weight. It keeps only the fields training reads,
+  plus attribution fields, and writes a mix file that reads them. It resumes
+  after interruption and checks free disk first. Added at the owner's request
+  for a 10 GB dataset (2026-12-24).
 - Default pretraining mix (permissive licences): FineWeb-Edu (English web,
   ODC-BY), FineMath (math, ODC-BY), plus a permissively licensed code
   dataset. The exact code set is picked and checked during the build. If
@@ -197,6 +206,10 @@ A decoder-only transformer, pre-norm, matching the Qwen3 layout.
   4096), warmup 2,000 steps, decay over the last 10–20%. Gradient
   accumulation fills the batch on any GPU count.
 - Safety rails:
+  - A pretraining run that would read any source more than
+    `train.max_data_passes` (16) times refuses to start, and one above 4
+    passes warns. This stops a long config from being pointed at a small
+    download, which would train a memoriser.
   - A step with non-finite loss or gradients is skipped and logged.
   - Loss spikes (above k × the running median) are logged and counted.
   - If spikes persist, the run stops and points to the last good checkpoint.
@@ -271,6 +284,11 @@ The tests run on CPU in this environment:
 - Train from scratch. Don't start from open weights.
 - Size: about 10B parameters.
 - The owner runs the training themselves.
+- A 10 GB dataset (2026-12-24). It ships as the `download` command plus
+  `configs/pretrain-10b-10gb.yaml`, which trains the 10B model for one pass
+  over it. 10 GB is about 2.2B tokens, about 1% of the 200B target. The
+  guide says plainly that this trains a much weaker model, best used as a
+  full-size rehearsal.
 
 ## Our calls (open to correction)
 

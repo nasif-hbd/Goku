@@ -10,6 +10,7 @@ from __future__ import annotations
 import dataclasses
 import glob
 import hashlib
+import itertools
 import json
 import multiprocessing as mp
 import os
@@ -40,6 +41,7 @@ class SourceSpec:
     files: list[str] | None = None
     generator: str | None = None
     filter: dict[str, list] | None = None  # keep records whose field value is in the list
+    keep_fields: list[str] | None = None  # extra fields `download` saves, e.g. where each document came from
     # pretraining text
     text_field: str = "text"
     max_tokens: float = 0  # stop after this many training tokens (0 = use everything)
@@ -98,26 +100,116 @@ def file_sha256(path: str) -> str:
 
 # --------------------------------------------------------------------------- reading records
 
+def _iter_jsonl_part(path: str, worker: int = 0, num_workers: int = 1) -> Iterator[dict]:
+    """The records of one share of a .jsonl file, by byte range, so each worker reads only its share.
+
+    A line belongs to the share that holds its first byte, so the shares split the
+    records exactly, whatever the line lengths.
+    """
+    size = os.path.getsize(path)
+    start, end = size * worker // num_workers, size * (worker + 1) // num_workers
+    with open(path, "rb") as f:
+        if start > 0:
+            f.seek(start - 1)
+            f.readline()  # the line that holds byte start-1 belongs to the previous share
+        while f.tell() < end:
+            line = f.readline()
+            if not line:
+                break
+            if line.strip():
+                yield json.loads(line)
+
+
+def _iter_parquet_part(path: str, worker: int = 0, num_workers: int = 1) -> Iterator[dict]:
+    """The records of every num_workers-th row group of a .parquet file."""
+    import pyarrow.parquet as pq
+
+    pf = pq.ParquetFile(path)
+    groups = list(range(worker, pf.num_row_groups, num_workers))
+    if groups:
+        for batch in pf.iter_batches(row_groups=groups):
+            yield from batch.to_pylist()
+
+
+def _iter_files(paths: list[str], worker: int, num_workers: int) -> Iterator[dict]:
+    """One worker's share of the records of local files: every record goes to exactly one worker."""
+    k = 0  # running count over the records of files that cannot be split cheaply (.json, .txt)
+    for p in paths:
+        if p.endswith(".jsonl"):
+            yield from _iter_jsonl_part(p, worker, num_workers)
+        elif p.endswith(".parquet"):
+            yield from _iter_parquet_part(p, worker, num_workers)
+        else:
+            for rec in _iter_file(p):
+                if k % num_workers == worker:
+                    yield rec
+                k += 1
+
+
 def _iter_file(path: str) -> Iterator[dict]:
     if path.endswith(".jsonl"):
-        with open(path, encoding="utf-8") as f:
-            for line in f:
-                if line.strip():
-                    yield json.loads(line)
+        yield from _iter_jsonl_part(path)
     elif path.endswith(".json"):
         with open(path, encoding="utf-8") as f:
             data = json.load(f)
         yield from (data if isinstance(data, list) else [data])
     elif path.endswith(".parquet"):
-        import pyarrow.parquet as pq
-
-        for batch in pq.ParquetFile(path).iter_batches():
-            yield from batch.to_pylist()
+        yield from _iter_parquet_part(path)
     elif path.endswith(".txt"):
         with open(path, encoding="utf-8") as f:
             yield {"text": f.read()}
     else:
         raise ValueError(f"unsupported file type: {path}")
+
+
+HUB_OPEN_FILES = 8  # files of a Hugging Face dataset read side by side (shared between workers)
+_END = object()
+
+
+def _hub_records(spec: SourceSpec, worker: int, num_workers: int, seed: int) -> Iterator[dict]:
+    """Stream a Hugging Face dataset: its files in a fixed random order, several at once, a record from each in turn.
+
+    Hub datasets often list their files in crawl order, oldest first, so a slice read from
+    the start would come from one old crawl. Reading randomly chosen files side by side
+    spreads even a small slice over the whole dataset. The order is the same on every run,
+    which is what lets a download resume exactly.
+    """
+    try:
+        from datasets import load_dataset
+    except ImportError as e:  # pragma: no cover
+        raise ImportError("streaming Hugging Face datasets needs `pip install datasets`") from e
+    ds = load_dataset(spec.hf_dataset, name=spec.hf_config, data_dir=spec.hf_data_dir, split=spec.split,
+                      streaming=True)
+    n = max(1, int(getattr(ds, "num_shards", None) or getattr(ds, "n_shards", None) or 1))
+    files = list(range(n))
+    random.Random(f"{seed}/{spec.name}").shuffle(files)
+    if num_workers > 1 and n >= num_workers:  # each worker streams its own files
+        return _round_robin(ds, n, files[worker::num_workers], max(1, HUB_OPEN_FILES // num_workers))
+    records = _round_robin(ds, n, files, HUB_OPEN_FILES)
+    if num_workers > 1:  # fewer files than workers: every worker reads everything and keeps 1 in num_workers
+        records = (r for i, r in enumerate(records) if i % num_workers == worker)
+    return records
+
+
+def _round_robin(ds, n: int, files: list[int], k: int) -> Iterator[dict]:
+    """Read k of the dataset's n files at a time, one record from each in turn; start the next file when one ends."""
+    def open_file(j: int):
+        return iter(ds.shard(num_shards=n, index=j)) if n > 1 else iter(ds)
+
+    queue = iter(files)
+    active = [open_file(j) for j in itertools.islice(queue, k)]
+    while active:
+        still_open = []
+        for it in active:
+            rec = next(it, _END)
+            if rec is _END:
+                j = next(queue, None)
+                if j is not None:
+                    still_open.append(open_file(j))
+                continue
+            still_open.append(it)
+            yield rec
+        active = still_open
 
 
 def iter_records(spec: SourceSpec, worker: int = 0, num_workers: int = 1, seed: int = 0) -> Iterator[dict]:
@@ -130,21 +222,9 @@ def iter_records(spec: SourceSpec, worker: int = 0, num_workers: int = 1, seed: 
         paths = sorted({p for pattern in spec.files for p in glob.glob(os.path.expanduser(pattern))})
         if not paths:
             raise FileNotFoundError(f"source {spec.name!r}: no files match {spec.files}")
-        records = (r for i, r in enumerate(rec for p in paths for rec in _iter_file(p)) if i % num_workers == worker)
+        records = _iter_files(paths, worker, num_workers)
     else:
-        try:
-            from datasets import load_dataset
-            from datasets.distributed import split_dataset_by_node
-        except ImportError as e:  # pragma: no cover
-            raise ImportError("streaming Hugging Face datasets needs `pip install datasets`") from e
-        ds = load_dataset(spec.hf_dataset, name=spec.hf_config, data_dir=spec.hf_data_dir, split=spec.split,
-                          streaming=True)
-        if num_workers > 1:
-            if getattr(ds, "num_shards", getattr(ds, "n_shards", 0)) >= num_workers:
-                ds = ds.shard(num_shards=num_workers, index=worker)  # each worker streams its own files
-            else:  # fewer files than workers: every worker reads everything and keeps 1 in num_workers
-                ds = split_dataset_by_node(ds, rank=worker, world_size=num_workers)
-        records = iter(ds)
+        records = _hub_records(spec, worker, num_workers, seed)
     if spec.filter:
         allowed = {k: set(v) for k, v in spec.filter.items()}
         records = (r for r in records if all(r.get(k) in vals for k, vals in allowed.items()))

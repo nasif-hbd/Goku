@@ -124,8 +124,9 @@ class TrainConfig(_Strict):
     global_batch_size: int = 1024  # sequences (pretrain/sft) or pairs (dpo) per optimizer step
     micro_batch_size: int = 2  # per GPU per forward/backward
     total_tokens: float = 0  # pretrain: training length in tokens (sets total_steps)
-    total_steps: int = 0  # used when total_tokens is 0; or epochs-derived for sft/dpo
-    epochs: float = 0  # sft/dpo: training length in passes over the data
+    epochs: float = 0  # training length in passes over the data (pretrain: used when total_tokens is 0)
+    total_steps: int = 0  # used when total_tokens and epochs are 0
+    max_data_passes: float = 16  # pretrain: refuse to start if any source would be read more times than this
 
     lr: float = 3e-4
     min_lr_ratio: float = 0.0

@@ -1,0 +1,56 @@
+# Goku-10B pretrained on a 10 GB download: the full-size model and pipeline on
+# real data, in about half a day on 8 H100s (~$250).
+#
+#   python -m goku_llm download --data goku_llm/configs/data/pretrain-mix.yaml --gb 10 --out data/raw
+#   python -m goku_llm tokenizer --data data/raw/mix.yaml --vocab-size 65536 --docs 1000000 --out tokenizer/goku.json
+#   python -m goku_llm prepare --data data/raw/mix.yaml --tokenizer tokenizer/goku.json --out data/pretrain-10gb --workers 16
+#   python -m goku_llm estimate --config goku_llm/configs/pretrain-10b-10gb.yaml --gpus 8 --dry-run
+#   torchrun --nproc_per_node 8 -m goku_llm pretrain --config goku_llm/configs/pretrain-10b-10gb.yaml
+#
+# What to expect: 10 GB is about 2.2B tokens, about 1% of the 200B that
+# pretrain-10b.yaml trains on. A 10B model learns fluent English from it but
+# knows far less, and the chat model built on it will be weak. Use this run to
+# prove the whole pipeline at full size before paying for the long one, or as
+# a starting point you extend later: the long run can keep this tokenizer.
+# Download more (a larger --gb into the same folder adds to what is there),
+# prepare again, and switch to pretrain-10b.yaml with data.mix pointing at
+# data/raw/mix.yaml.
+#
+# The run reads its data once (epochs: 1). The trainer refuses to start if a
+# config would repeat the data more than train.max_data_passes times (16), and
+# warns above 4, because a model shown the same text that often memorises it.
+
+stage: pretrain
+model: goku-10b
+tokenizer: tokenizer/goku.json
+data:
+  mix: data/raw/mix.yaml           # written by `download`
+  dir: data/pretrain-10gb
+
+train:
+  out_dir: runs/goku-10b-10gb
+  seq_len: 4096
+  global_batch_size: 256           # 256 x 4096 = 1M tokens per step, so ~2,100 steps
+  micro_batch_size: 2
+  epochs: 1                        # one pass over the prepared tokens
+  lr: 2.0e-4                       # a little lower than the long run's, for the smaller batch
+  min_lr_ratio: 0.0
+  warmup_steps: 200
+  decay_fraction: 0.2
+  decay_shape: sqrt
+  weight_decay: 0.1
+  grad_clip: 1.0
+  z_loss: 1.0e-4
+  dtype: bfloat16
+  compile: true
+  activation_checkpointing: true
+  log_every: 10
+  eval_every: 100
+  eval_batches: 20
+  sample_every: 250
+  ckpt_every: 100                  # ~35 minutes apart on 8 H100s
+  keep_last: 3                     # each checkpoint is ~120 GB
+  keep_every: 0
+  spike_factor: 1.5
+  gpu_peak_tflops: 989
+  wandb_project: null

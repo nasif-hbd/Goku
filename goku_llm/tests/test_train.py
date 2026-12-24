@@ -139,3 +139,41 @@ def test_validation_loss_is_pure_cross_entropy(tmp):
     model, _ = load_model(str(tmp / "pre_z" / "final"))
     direct = validation_loss(model, cfg.data["mix"], cfg.data["dir"], seq_len=32, batches=2, batch_size=2)["web"]
     assert logged == pytest.approx(direct, rel=1e-5)
+
+
+def _pretrain_task(tmp, **train):
+    import types
+
+    from goku_llm.tokenizer import GokuTokenizer
+    from goku_llm.train.tasks import make_task
+
+    cfg = RunConfig.load(write_config(tmp, "pretrain", "guard", **train))
+    ctx = types.SimpleNamespace(rank=0, world=1, device=torch.device("cpu"))
+    return make_task(cfg, GokuTokenizer(cfg.tokenizer), ctx)
+
+
+def _prepared_tokens(tmp):
+    return json.load(open(tmp / "pre" / "web" / "manifest.json"))["train_tokens"]
+
+
+def test_pretrain_length_can_be_given_in_passes_over_the_data(tmp):
+    task = _pretrain_task(tmp, total_steps=0, epochs=2)
+    assert task.total_steps == math.ceil(2 * _prepared_tokens(tmp) / (8 * 32))
+    assert task.warnings == []
+
+
+def test_warns_when_the_data_would_be_repeated_more_than_four_times(tmp):
+    task = _pretrain_task(tmp, total_steps=0, epochs=6)
+    assert len(task.warnings) == 1 and "'web'" in task.warnings[0] and "6 times" in task.warnings[0]
+
+
+def test_refuses_to_repeat_the_data_too_often(tmp):
+    with pytest.raises(ValueError, match="max_data_passes"):
+        _pretrain_task(tmp, total_steps=0, epochs=40)
+    assert _pretrain_task(tmp, total_steps=0, epochs=40, max_data_passes=100).warnings  # a deliberate choice
+
+
+def test_the_trainer_prints_task_warnings(tmp, capsys):
+    run_training(RunConfig.load(write_config(tmp, "pretrain", "warned", total_steps=0, epochs=6, ckpt_every=0,
+                                             eval_every=0, sample_every=0)), stop_after=1)
+    assert "WARNING: source 'web' will be read about 6 times" in capsys.readouterr().out

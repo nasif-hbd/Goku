@@ -47,6 +47,7 @@ class Task:
         self.cfg, self.tok, self.ctx = cfg, tok, ctx
         self.t = cfg.train
         self.dev = ctx.device
+        self.warnings: list[str] = []  # printed by the trainer when the run starts
 
     def _t(self, a) -> torch.Tensor:
         return torch.as_tensor(np.ascontiguousarray(a), dtype=torch.long).to(self.dev, non_blocking=True)
@@ -88,13 +89,36 @@ class PretrainTask(Task):
                 _check_tokenizer(manifest.get("tokenizer_sha256"), tok, sdir)
             sources.append((spec.name, sdir, spec.weight))
         self.data = PretrainData(sources, self.t.seq_len, self.t.global_batch_size, self.t.seed)
+        step_tokens = self.t.global_batch_size * self.t.seq_len
         if self.t.total_tokens:
-            self.total_steps = math.ceil(self.t.total_tokens / (self.t.global_batch_size * self.t.seq_len))
+            self.total_steps = math.ceil(self.t.total_tokens / step_tokens)
+        elif self.t.epochs:
+            available = sum(len(st) for st in self.data.streams)
+            self.total_steps = max(1, math.ceil(self.t.epochs * available / step_tokens))
         else:
             self.total_steps = self.t.total_steps
         if self.total_steps <= 0:
-            raise ValueError("set train.total_tokens (or train.total_steps)")
+            raise ValueError("set train.total_tokens, train.epochs or train.total_steps")
+        self._check_repeats()
         self.groups = _rank_rows(self.t.global_batch_size, self.t.micro_batch_size, ctx.rank, ctx.world)
+
+    def _check_repeats(self) -> None:
+        """Catch a run that would read its data far more often than is useful (too little data for its length)."""
+        rows = self.total_steps * self.t.global_batch_size
+        for name, weight, st, n_windows in zip(self.data.names, self.data.weights, self.data.streams,
+                                               self.data.n_windows):
+            passes = weight * rows / n_windows
+            if passes > self.t.max_data_passes:
+                raise ValueError(
+                    f"source {name!r} has {len(st):,} training tokens, but this run would read it about "
+                    f"{passes:.0f} times. Data repeated that often gets memorised instead of learned. Add more "
+                    f"data (python -m goku_llm download --gb <size>), lower train.total_tokens or train.epochs, "
+                    f"or, for a deliberate small-data experiment, raise train.max_data_passes "
+                    f"(now {self.t.max_data_passes:g}).")
+            if passes > 4:
+                self.warnings.append(
+                    f"source {name!r} will be read about {passes:.0f} times ({len(st):,} tokens). Beyond about "
+                    f"4 passes repeats add little: more data would train a better model.")
 
     def micro_batches(self, step: int) -> list[dict]:
         rows = [r for g in self.groups for r in g]

@@ -1,8 +1,10 @@
+import json
 import os
 import subprocess
 import sys
 
 import pytest
+import yaml
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 CONFIGS = os.path.join(ROOT, "goku_llm", "configs")
@@ -19,8 +21,9 @@ def cli(*args, cwd=None, stdin=None, check=True):
 
 def test_help_lists_every_stage():
     out = cli("--help").stdout
-    for cmd in ("tokenizer", "prepare", "pretrain", "sft", "dpo", "chat", "serve", "export", "estimate", "eval"):
-        assert cmd in out
+    listed = {line.split()[0] for line in out.splitlines() if line.startswith("  ")}
+    assert {"download", "tokenizer", "prepare", "pretrain", "sft", "dpo", "chat", "serve", "export", "estimate",
+            "eval"} <= listed
 
 
 def test_estimate_for_the_10b_config():
@@ -34,7 +37,8 @@ def test_estimate_warns_when_gpus_are_too_small():
     assert "WARNING" in out
 
 
-@pytest.mark.parametrize("name", ["pretrain-10b", "sft-10b", "dpo-10b", "test/pretrain", "test/sft", "test/dpo"])
+@pytest.mark.parametrize("name", ["pretrain-10b", "pretrain-10b-10gb", "sft-10b", "dpo-10b", "test/pretrain",
+                                  "test/sft", "test/dpo"])
 def test_shipped_configs_load(name):
     from goku_llm.config import RunConfig
 
@@ -78,3 +82,63 @@ def test_whole_pipeline_through_the_command_line(tmp_path):
 
     bad = cli("sft", "--config", cfg("test/pretrain.yaml"), cwd=d, check=False)
     assert bad.returncode != 0 and "is a pretrain config" in bad.stderr
+
+
+def test_download_through_the_command_line(tmp_path):
+    pytest.importorskip("datasets")
+    hub = tmp_path / "hub"
+    hub.mkdir()
+    (hub / "a.jsonl").write_text("".join(json.dumps({"text": f"document number {i}"}) + "\n" for i in range(50)))
+    mix = tmp_path / "mix.yaml"
+    mix.write_text(yaml.safe_dump({"sources": [{"name": "web", "hf_dataset": "json", "hf_data_dir": str(hub)}]}))
+    out = cli("download", "--data", str(mix), "--gb", "0", "--out", "data/raw", cwd=str(tmp_path)).stdout
+    assert "50 records (the whole dataset)" in out
+    assert yaml.safe_load(open(tmp_path / "data" / "raw" / "mix.yaml"))["sources"][0]["files"] == [
+        "data/raw/web/part-*.jsonl"]
+
+
+def _run_config(tmp_path, stage="pretrain", **train):
+    from goku_llm.config import RunConfig
+
+    (tmp_path / "a.jsonl").write_text("x" * 44_000)
+    mix = tmp_path / "mix.yaml"
+    mix.write_text(yaml.safe_dump({"sources": [{"name": "web", "files": [str(tmp_path / "a.jsonl")]}]}))
+    data = {"mix": str(mix), "dir": str(tmp_path / "pre")} if stage == "pretrain" else {"dir": str(tmp_path / "pre")}
+    cfg = tmp_path / "run.yaml"
+    cfg.write_text(yaml.safe_dump({"stage": stage, "model": "goku-test", "tokenizer": "t.json", "data": data,
+                                   "train": {"seq_len": 128, **train}}))
+    return RunConfig.load(str(cfg))
+
+
+def test_estimate_counts_the_tokens_of_a_run_measured_in_passes(tmp_path):
+    from goku_llm.estimate import BYTES_PER_TOKEN, tokens_for_run
+
+    run = _run_config(tmp_path, epochs=2)
+    tokens, how = tokens_for_run(run)
+    assert tokens == pytest.approx(2 * 44_000 / BYTES_PER_TOKEN) and "exact once prepared" in how
+    os.makedirs(tmp_path / "pre" / "web")
+    json.dump({"train_tokens": 12_345}, open(tmp_path / "pre" / "web" / "manifest.json", "w"))
+    assert tokens_for_run(run) == (2 * 12_345, "train.epochs x the prepared tokens")
+
+
+def test_estimate_of_a_chat_run_uses_its_prepared_data(tmp_path):
+    from goku_llm.estimate import tokens_for_run
+
+    run = _run_config(tmp_path, stage="sft", epochs=3)
+    tokens, how = tokens_for_run(run)
+    assert tokens is None and "prepare-sft" in how
+    os.makedirs(tmp_path / "pre")
+    json.dump({"train_rows": 1000}, open(tmp_path / "pre" / "info.json", "w"))
+    assert tokens_for_run(run)[0] == 3 * 1000 * 128
+
+
+def test_estimate_refuses_to_guess_a_run_length(tmp_path):
+    run_path = tmp_path / "run.yaml"
+    _run_config(tmp_path, stage="sft", epochs=1)
+    r = cli("estimate", "--config", str(run_path), check=False)
+    assert r.returncode != 0 and "--tokens" in r.stderr
+
+
+def test_estimate_explains_a_mix_that_is_not_downloaded_yet(tmp_path):
+    r = cli("estimate", "--config", os.path.join(CONFIGS, "pretrain-10b-10gb.yaml"), cwd=str(tmp_path), check=False)
+    assert r.returncode != 0 and "run `download` first" in r.stderr and "Traceback" not in r.stderr

@@ -10,8 +10,9 @@ USAGE = """usage: python -m goku_llm <command> [options]
 
 Data
   sample-data   write small offline sample data for a laptop try-out
+  download      save a data mix's Hugging Face sources as local files (e.g. --gb 10)
   tokenizer     train the tokenizer on a data mix
-  prepare       download and tokenise pretraining data into shards
+  prepare       tokenise pretraining data into shards (streams any source not downloaded)
   prepare-sft   tokenise and pack chat conversations
   prepare-dpo   tokenise preference pairs
 
@@ -29,6 +30,22 @@ Using the model
   eval          validation loss and standard benchmarks
   export        convert to Hugging Face format (Transformers, vLLM, llama.cpp)
 """
+
+
+def _download(argv):
+    from .data.download import download_mix
+
+    ap = argparse.ArgumentParser(prog="goku_llm download",
+                                 description="Save a data mix's Hugging Face sources as local JSON Lines files, "
+                                             "and write <out>/mix.yaml that reads them. Resumes if run again.")
+    ap.add_argument("--data", required=True, help="data mix YAML")
+    ap.add_argument("--out", required=True, help="folder for the files and the new mix.yaml")
+    ap.add_argument("--gb", type=float, default=10.0,
+                    help="total size to download, split between sources by weight (default 10; 0 = everything)")
+    ap.add_argument("--part-mb", type=float, default=256.0, help="size of each file in MB (default 256)")
+    ap.add_argument("--only", nargs="*", help="download only these sources (each still gets its share of --gb)")
+    a = ap.parse_args(argv)
+    download_mix(a.data, a.out, a.gb, a.part_mb, a.only)
 
 
 def _tokenizer(argv):
@@ -117,6 +134,7 @@ def _lazy(module):
 
 COMMANDS = {
     "sample-data": _lazy("sample_data"),
+    "download": _download,
     "tokenizer": _tokenizer,
     "prepare": _prepare,
     "prepare-sft": _prepare_chat("sft"),

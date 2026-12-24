@@ -10,6 +10,11 @@
 # Budget: train.total_tokens in pretrain-10b.yaml is 200B. At these weights:
 # ~150B web text, ~20B math (FineMath-4+ is ~10B tokens, so it is seen about
 # twice) and ~30B code.
+#
+# To save a fixed amount of this mix as local files instead of streaming it:
+#   python -m goku_llm download --data goku_llm/configs/data/pretrain-mix.yaml --gb 10 --out data/raw
+# `keep_fields` are saved alongside the text so every document can be traced
+# back to where it came from (attribution).
 
 sources:
   - name: fineweb-edu
@@ -18,6 +23,7 @@ sources:
     text_field: text
     weight: 0.75
     max_tokens: 170_000_000_000
+    keep_fields: [url]
     license: ODC-BY-1.0
 
   - name: finemath
@@ -25,6 +31,7 @@ sources:
     hf_config: finemath-4plus
     text_field: text
     weight: 0.10
+    keep_fields: [url]
     license: ODC-BY-1.0
 
   - name: code-python
@@ -33,6 +40,7 @@ sources:
     text_field: content
     weight: 0.15
     max_tokens: 40_000_000_000
+    keep_fields: [max_stars_repo_name, max_stars_repo_path, max_stars_repo_licenses]
     license: permissive source licenses (The Stack terms of use)
 
 # ---------------------------------------------------------------------------

@@ -11,10 +11,15 @@ interconnect, the attention kernel and the batch shape, so the first
 from __future__ import annotations
 
 import argparse
+import glob
+import json
 import math
+import os
 from dataclasses import dataclass
 
 from .config import ModelConfig, RunConfig, count_params, resolve_model
+
+BYTES_PER_TOKEN = 4.4  # typical for English text with a 65k-token vocabulary (code and math come out a bit lower)
 
 # Approximate dense bf16 peak TFLOP/s and memory (GB) per GPU.
 GPUS = {
@@ -66,13 +71,59 @@ def estimate(cfg: ModelConfig, gpus: int, gpu: str = "h100", tokens: float = 200
                     gpu_hours=secs * gpus / 3600, cost=secs * gpus / 3600 * price_per_gpu_hour)
 
 
-def describe(e: Estimate, gpus: int, gpu: str, tokens: float, mem_gb: float | None) -> str:
+def tokens_for_run(run: RunConfig) -> tuple[float | None, str]:
+    """How many tokens a run trains on, and where that number comes from (None if it cannot be told yet)."""
+    t = run.train
+    if t.total_tokens:
+        return float(t.total_tokens), "train.total_tokens"
+    if t.epochs and run.stage == "pretrain":
+        from .data.prepare import load_mix
+
+        if not os.path.exists(run.data["mix"]):
+            return None, f"train.epochs is set, but {run.data['mix']} does not exist yet (run `download` first)"
+        exact, approx, missing = 0, 0.0, []
+        for spec in load_mix(run.data["mix"]):
+            if spec.weight <= 0:
+                continue
+            manifest = os.path.join(run.data["dir"], spec.name, "manifest.json")
+            if os.path.exists(manifest):
+                with open(manifest) as f:
+                    exact += int(json.load(f)["train_tokens"])
+            elif spec.files:
+                paths = {p for pattern in spec.files for p in glob.glob(os.path.expanduser(pattern))}
+                approx += sum(os.path.getsize(p) for p in paths) / BYTES_PER_TOKEN
+            else:
+                missing.append(spec.name)
+        if missing:
+            return None, f"train.epochs is set, but {missing} are neither downloaded nor prepared yet"
+        if approx:
+            return t.epochs * (exact + approx), (f"train.epochs x the data's size at ~{BYTES_PER_TOKEN} bytes per "
+                                                 f"token; exact once prepared")
+        return t.epochs * exact, "train.epochs x the prepared tokens"
+    if t.epochs:
+        info = os.path.join(run.data["dir"], "info.json")
+        if not os.path.exists(info):
+            return None, f"train.epochs is set, but {info} does not exist yet (run prepare-{run.stage} first)"
+        with open(info) as f:
+            i = json.load(f)
+        per_epoch = i["train_rows"] if run.stage == "sft" else 2 * i["train_pairs"]  # dpo: chosen + rejected
+        return t.epochs * per_epoch * t.seq_len, f"train.epochs x the prepared {run.stage} data"
+    if t.total_steps:
+        return float(t.total_steps * t.global_batch_size * t.seq_len), "train.total_steps"
+    return None, "the config sets no training length"
+
+
+def _fmt_tokens(tokens: float) -> str:
+    return f"{tokens / 1e9:,.1f}B" if tokens >= 1e9 else f"{tokens / 1e6:,.1f}M"
+
+
+def describe(e: Estimate, gpus: int, gpu: str, tokens: float, mem_gb: float | None, how: str = "") -> str:
     lines = [
         f"parameters            {e.params / 1e9:,.2f}B",
         f"GPUs                  {gpus} x {gpu}",
         f"memory per GPU        ~{e.total_gb_per_gpu:,.0f} GB  (optimizer+weights {e.state_gb_per_gpu:,.1f}, "
         f"activations ~{e.activation_gb_per_gpu:,.1f})",
-        f"training tokens       {tokens / 1e9:,.1f}B",
+        f"training tokens       {_fmt_tokens(tokens)}" + (f"  ({how})" if how else ""),
         f"throughput            ~{e.tokens_per_sec:,.0f} tokens/s",
         f"time                  ~{e.days:,.1f} days",
         f"GPU-hours             ~{e.gpu_hours:,.0f}",
@@ -120,11 +171,12 @@ def dry_run(run: RunConfig, gpus: int) -> tuple[list[str], list[str]]:
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(prog="goku_llm estimate", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--config", help="a run config (reads model, seq_len, micro batch and total_tokens from it)")
+    ap.add_argument("--config", help="a run config (reads the model, seq_len, micro batch and run length from it)")
     ap.add_argument("--model", default="goku-10b", help="model preset when no --config is given")
     ap.add_argument("--gpus", type=int, default=8)
     ap.add_argument("--gpu", default="h100", choices=sorted(GPUS))
-    ap.add_argument("--tokens", type=float, default=None, help="training tokens (default: from config, else 200e9)")
+    ap.add_argument("--tokens", type=float, default=None,
+                    help="training tokens (default: worked out from --config, else 200e9)")
     ap.add_argument("--price", type=float, default=2.5, help="dollars per GPU-hour")
     ap.add_argument("--mfu", type=float, default=0.40, help="assumed model FLOPs utilisation")
     ap.add_argument("--dry-run", action="store_true", help="also build the model on the meta device and check the config")
@@ -135,9 +187,16 @@ def main(argv: list[str] | None = None) -> None:
     seq = run.train.seq_len if run else 4096
     mbs = run.train.micro_batch_size if run else 2
     ac = run.train.activation_checkpointing if run else True
-    tokens = a.tokens or (run.train.total_tokens if run and run.train.total_tokens else 200e9)
+    if a.tokens:
+        tokens, how = a.tokens, ""
+    elif run:
+        tokens, how = tokens_for_run(run)
+        if tokens is None:
+            ap.error(f"cannot tell how many tokens this run trains on: {how}. Pass --tokens.")
+    else:
+        tokens, how = 200e9, "the default; pass --tokens to change it"
     e = estimate(cfg, a.gpus, a.gpu, tokens, seq, mbs, a.mfu, a.price, ac)
-    print(describe(e, a.gpus, a.gpu, tokens, GPUS[a.gpu][1]))
+    print(describe(e, a.gpus, a.gpu, tokens, GPUS[a.gpu][1], how))
     if a.dry_run:
         if run is None:
             ap.error("--dry-run needs --config")

@@ -224,3 +224,68 @@ def test_prepare_with_several_worker_processes(tmp_path):
     m = json.loads((tmp_path / "out" / "s" / "manifest.json").read_text())
     assert m["docs"] == 120
     assert m["train_tokens"] + m["val_tokens"] == sum(len(tok.encode(t)) + 1 for t in docs)
+
+
+def _mixed_local_files(tmp_path):
+    """jsonl files of very different sizes (one empty, one without a final newline), parquet, json."""
+    import random
+
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    rng = random.Random(0)
+    texts = []
+    for f, n in enumerate([0, 1, 37, 90]):
+        lines = []
+        for i in range(n):
+            t = f"doc {f}-{i} " + "x" * rng.randint(0, 3000)
+            texts.append(t)
+            lines.append(json.dumps({"text": t}))
+            if i % 9 == 0:
+                lines.append("")  # blank lines are skipped
+        (tmp_path / f"p{f}.jsonl").write_text("\r\n".join(lines) + ("" if f == 3 else "\n"))
+    ptexts = [f"parquet {i}" for i in range(50)]
+    pq.write_table(pa.table({"text": ptexts}), tmp_path / "q.parquet", row_group_size=7)
+    jtexts = [f"json {i}" for i in range(5)]
+    (tmp_path / "j.json").write_text(json.dumps([{"text": t} for t in jtexts]))
+    return texts + ptexts + jtexts
+
+
+@pytest.mark.parametrize("workers", [1, 2, 3, 8])
+def test_local_files_are_split_between_workers_exactly_once(tmp_path, workers):
+    from goku_llm.data.prepare import SourceSpec, iter_records
+
+    texts = _mixed_local_files(tmp_path)
+    spec = SourceSpec(name="x", files=[str(tmp_path / "*")])
+    seen = [r["text"] for w in range(workers) for r in iter_records(spec, w, workers)]
+    assert sorted(seen) == sorted(texts)
+
+
+def test_each_worker_parses_only_its_share_of_a_jsonl_file(tmp_path, monkeypatch):
+    from goku_llm.data import prepare
+
+    (tmp_path / "a.jsonl").write_text("".join(json.dumps({"text": f"doc {i}"}) + "\n" for i in range(400)))
+    calls = []
+    real = json.loads
+    monkeypatch.setattr(prepare.json, "loads", lambda s, *a, **k: calls.append(1) or real(s, *a, **k))
+    spec = prepare.SourceSpec(name="x", files=[str(tmp_path / "a.jsonl")])
+    got = list(prepare.iter_records(spec, 1, 4))
+    assert 90 <= len(got) <= 110 and len(calls) == len(got)
+
+
+def test_a_streamed_dataset_is_read_from_many_files_at_once_in_a_fixed_random_order(tmp_path):
+    """Hub datasets list their files oldest crawl first: a slice from the start must not be one crawl."""
+    pytest.importorskip("datasets")
+    from goku_llm.data.prepare import SourceSpec, iter_records
+
+    d = tmp_path / "hf"
+    d.mkdir()
+    for f in range(12):
+        (d / f"part{f:02d}.jsonl").write_text("\n".join(json.dumps({"text": f"doc {f}-{i}"}) for i in range(5)))
+    spec = SourceSpec(name="x", hf_dataset="json", hf_data_dir=str(d))
+    order = [r["text"] for r in iter_records(spec)]
+    assert sorted(order) == sorted(f"doc {f}-{i}" for f in range(12) for i in range(5))
+    first_files = [t.split()[1].split("-")[0] for t in order[:8]]
+    assert len(set(first_files)) == 8  # eight files read in turn
+    assert set(first_files) != {str(f) for f in range(8)}  # chosen at random, not the first eight
+    assert order == [r["text"] for r in iter_records(spec)]  # the same order every time
