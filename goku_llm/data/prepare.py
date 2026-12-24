@@ -212,6 +212,13 @@ def _round_robin(ds, n: int, files: list[int], k: int) -> Iterator[dict]:
         active = still_open
 
 
+def _expand_files(spec: SourceSpec) -> list[str]:
+    paths = sorted({p for pattern in spec.files or [] for p in glob.glob(os.path.expanduser(pattern))})
+    if not paths:
+        raise FileNotFoundError(f"source {spec.name!r}: no files match {spec.files}")
+    return paths
+
+
 def iter_records(spec: SourceSpec, worker: int = 0, num_workers: int = 1, seed: int = 0) -> Iterator[dict]:
     if spec.generator is not None:
         if spec.generator != "identity":
@@ -219,16 +226,42 @@ def iter_records(spec: SourceSpec, worker: int = 0, num_workers: int = 1, seed: 
         records: Iterator[dict] = iter(identity_conversations(spec.bot_name, spec.creator, spec.count, seed))
         records = (r for i, r in enumerate(records) if i % num_workers == worker)
     elif spec.files is not None:
-        paths = sorted({p for pattern in spec.files for p in glob.glob(os.path.expanduser(pattern))})
-        if not paths:
-            raise FileNotFoundError(f"source {spec.name!r}: no files match {spec.files}")
-        records = _iter_files(paths, worker, num_workers)
+        records = _iter_files(_expand_files(spec), worker, num_workers)
     else:
         records = _hub_records(spec, worker, num_workers, seed)
     if spec.filter:
         allowed = {k: set(v) for k, v in spec.filter.items()}
         records = (r for r in records if all(r.get(k) in vals for k, vals in allowed.items()))
     return records
+
+
+# --------------------------------------------------------------------------- what was prepared, from what
+
+_NOT_INPUTS = ("weight", "license", "keep_fields")  # settings that do not change the prepared tokens
+
+
+def source_inputs(spec: SourceSpec) -> dict:
+    """What preparing this source reads: its settings, and the size of each local file."""
+    inputs: dict[str, Any] = {"spec": {k: v for k, v in dataclasses.asdict(spec).items() if k not in _NOT_INPUTS}}
+    if spec.files is not None:
+        inputs["files"] = [[p, os.path.getsize(p)] for p in _expand_files(spec)]
+    return json.loads(json.dumps(inputs, default=str))
+
+
+def _read_json(path: str) -> dict | None:
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except (FileNotFoundError, json.JSONDecodeError):
+        return None
+
+
+def _already_prepared(path: str, sha: str, inputs: dict) -> dict | None:
+    """The record at ``path`` if it says the data there was made from ``inputs`` with this tokenizer."""
+    done = _read_json(path)
+    if done and done.get("tokenizer_sha256") == sha and done.get("inputs") == inputs:
+        return done
+    return None
 
 
 # --------------------------------------------------------------------------- pretraining
@@ -284,6 +317,12 @@ def prepare_pretrain(mix_path: str, tok: GokuTokenizer, out_dir: str, workers: i
         if only and spec.name not in only:
             continue
         out = os.path.join(out_dir, spec.name)
+        inputs = source_inputs(spec)
+        done = _already_prepared(os.path.join(out, "manifest.json"), sha, inputs)
+        if done:
+            print(f"[prepare] {spec.name}: already prepared from the same data with the same tokenizer "
+                  f"({done['train_tokens']:,} train tokens); delete {out} to prepare it again", flush=True)
+            continue
         if os.path.isdir(out):
             shutil.rmtree(out)  # never mix shards from an older run
         os.makedirs(out)
@@ -302,6 +341,7 @@ def prepare_pretrain(mix_path: str, tok: GokuTokenizer, out_dir: str, workers: i
             "val_tokens": sum(r["val_tokens"] for r in results),
             "docs": sum(r["docs"] for r in results),
             "tokenizer_sha256": sha,
+            "inputs": inputs,
         }
         save_json(manifest, os.path.join(out, "manifest.json"))
         print(f"[prepare] {spec.name}: {manifest['train_tokens']:,} train / {manifest['val_tokens']:,} val tokens "
@@ -412,13 +452,35 @@ def _pack(examples: list[tuple[list[int], list[int]]], row_len: int, pad_id: int
             np.array(docs, dtype=np.int32).reshape(-1, row_len))
 
 
+def _chat_inputs(mix_path: str, seq_len: int, seed: int) -> dict:
+    opts = {k: v for k, v in _read_yaml(mix_path).items() if k != "sources"}
+    return json.loads(json.dumps({"seq_len": seq_len, "seed": seed, "options": opts,
+                                  "sources": [source_inputs(s) for s in load_mix(mix_path)]}, default=str))
+
+
+def _start_chat(kind: str, mix_path: str, tok: GokuTokenizer, out_dir: str, seq_len: int, seed: int):
+    """(info so far, None) to prepare ``out_dir``, or (None, saved info) when it holds this already."""
+    sha, inputs = file_sha256(tok.path), _chat_inputs(mix_path, seq_len, seed)
+    info_path = os.path.join(out_dir, "info.json")
+    done = _already_prepared(info_path, sha, inputs)
+    if done:
+        print(f"[prepare] {kind}: already prepared the same way in {out_dir}; delete it to prepare it again",
+              flush=True)
+        return None, done
+    if os.path.exists(info_path):
+        os.remove(info_path)  # the files it describes are about to change; it is written again last
+    os.makedirs(out_dir, exist_ok=True)
+    return {"seq_len": seq_len, "tokenizer_sha256": sha, "inputs": inputs}, None
+
+
 def prepare_sft(mix_path: str, tok: GokuTokenizer, out_dir: str, seq_len: int, seed: int = 0) -> dict:
+    info, done = _start_chat("sft", mix_path, tok, out_dir, seq_len, seed)
+    if done:
+        return done
     opts = _read_yaml(mix_path)
     convs = _collect(mix_path, to_messages, seed)
     train, val = _split(convs, opts)
     row_len = seq_len + 1
-    os.makedirs(out_dir, exist_ok=True)
-    info: dict[str, Any] = {"seq_len": seq_len, "tokenizer_sha256": file_sha256(tok.path)}
     for split, items in (("train", train), ("val", val)):
         examples, dropped = [], 0
         for msgs in items:
@@ -462,11 +524,12 @@ def to_pair(spec: SourceSpec, rec: dict):
 
 
 def prepare_dpo(mix_path: str, tok: GokuTokenizer, out_dir: str, seq_len: int, seed: int = 0) -> dict:
+    info, done = _start_chat("dpo", mix_path, tok, out_dir, seq_len, seed)
+    if done:
+        return done
     opts = _read_yaml(mix_path)
     pairs = _collect(mix_path, to_pair, seed)
     train, val = _split(pairs, opts)
-    os.makedirs(out_dir, exist_ok=True)
-    info: dict[str, Any] = {"seq_len": seq_len, "tokenizer_sha256": file_sha256(tok.path)}
     for split, items in (("train", train), ("val", val)):
         flat: list[np.ndarray] = []
         index = []

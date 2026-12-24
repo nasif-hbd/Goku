@@ -99,6 +99,44 @@ class _Part:
             os.remove(self.tmp)
 
 
+LOGIN_HINT = "If it is gated, log in with `hf auth login` and accept its terms on its page."
+
+
+def _open_error(spec: SourceSpec, e: Exception) -> RuntimeError:
+    return RuntimeError(f"could not open Hugging Face dataset {spec.hf_dataset!r} for source {spec.name!r}. "
+                        f"{LOGIN_HINT} ({type(e).__name__}: {e})")
+
+
+def check_sources(specs: list[SourceSpec]) -> None:
+    """Read the first record of each source.
+
+    A dataset that cannot be opened (gated, misspelt, offline) or a field name its records lack then stops a
+    download at once, not hours into it.
+    """
+    problems = []
+    for spec in specs:
+        needed, _ = record_fields(spec)
+        records = None
+        try:
+            records = iter_records(spec)
+            rec = next(records, None)
+        except Exception as e:
+            problems.append(str(_open_error(spec, e)))
+            continue
+        finally:
+            getattr(records, "close", lambda: None)()
+        if rec is None:
+            problems.append(f"source {spec.name!r}: {spec.hf_dataset!r} has no records"
+                            + (" that pass its filter" if spec.filter else ""))
+            continue
+        missing = [f for f in needed if f not in rec]
+        if missing:
+            problems.append(f"source {spec.name!r}: its records have no field {missing[0]!r}; they have "
+                            f"{', '.join(repr(k) for k in sorted(rec))}. Fix the field name in the mix.")
+    if problems:
+        raise RuntimeError("\n".join(problems))
+
+
 def _fmt_size(n: float) -> str:
     if n >= 1e9:
         return f"{n / 1e9:.2f} GB"
@@ -131,17 +169,20 @@ def _tidy(sdir: str, parts: list[str]) -> None:
             os.remove(os.path.join(sdir, f))
 
 
+def _complete(state: dict, budget: float | None, limit: int = 0, more_bytes: int = 0, more_docs: int = 0) -> bool:
+    """Whether a source needs no more records: it has run out, or holds its budget or its max_examples."""
+    return (state["exhausted"] or (budget is not None and state["bytes"] + more_bytes >= budget)
+            or (bool(limit) and state["docs"] + more_docs >= limit))
+
+
 def _download_source(spec: SourceSpec, origin: dict, sdir: str, budget: float | None, part_bytes: float) -> dict:
     state = _load_state(sdir, origin, spec.name)
     os.makedirs(sdir, exist_ok=True)
     _tidy(sdir, state["parts"])
-    limit = spec.max_examples or None
-
     def enough(more_bytes: int = 0, more_docs: int = 0) -> bool:
-        return ((budget is not None and state["bytes"] + more_bytes >= budget)
-                or (limit is not None and state["docs"] + more_docs >= limit))
+        return _complete(state, budget, spec.max_examples, more_bytes, more_docs)
 
-    if state["exhausted"] or enough():
+    if enough():
         print(f"[download] {spec.name}: already downloaded ({_fmt_size(state['bytes'])}, "
               f"{state['docs']:,} records)", flush=True)
         return state
@@ -210,9 +251,7 @@ def _download_source(spec: SourceSpec, origin: dict, sdir: str, budget: float | 
             state["exhausted"] = True
     except Exception as e:
         if not started:
-            raise RuntimeError(f"could not open Hugging Face dataset {spec.hf_dataset!r} for source {spec.name!r}. "
-                               f"If it is gated, run `huggingface-cli login` and accept its terms on its page. "
-                               f"({type(e).__name__}: {e})") from e
+            raise _open_error(spec, e) from e
         raise
     finally:
         close_part()  # keeps every complete record so far, so running the command again continues from here
@@ -242,25 +281,31 @@ def download_mix(mix_path: str, out_dir: str, gb: float = 10.0, part_mb: float =
 
     origins = {}
     need = 0.0
+    pending = []  # sources with more to download
     for s in wanted:
         needed, keep = record_fields(s)
         origin = {k: raw_sources[s.name].get(k) for k in _LOCATION_KEYS}
         origin["fields"] = needed + keep
         origins[s.name] = origin
+        p = os.path.join(out_dir, s.name, PROGRESS)
+        st = None
+        if os.path.exists(p):
+            with open(p) as f:
+                st = json.load(f)
+            if st.get("origin") != origin:
+                st = None
+        if st and _complete(st, budgets[s.name], s.max_examples):
+            continue
+        pending.append(s)
         if budgets[s.name] is not None:
-            p = os.path.join(out_dir, s.name, PROGRESS)
-            st = None
-            if os.path.exists(p):
-                with open(p) as f:
-                    st = json.load(f)
-                if st.get("origin") != origin:
-                    st = None
-            if not (st and st["exhausted"]):
-                need += max(0.0, budgets[s.name] - (st["bytes"] if st else 0))
+            need += max(0.0, budgets[s.name] - (st["bytes"] if st else 0))
     free = shutil.disk_usage(out_dir).free
     if need and free < need * 1.05 + 100e6:
         raise RuntimeError(f"not enough disk space in {out_dir}: the download needs about {need / 1e9:.1f} GB "
                            f"more and {free / 1e9:.1f} GB is free. Free some space or choose a smaller --gb.")
+    if pending:
+        print(f"[download] checking that {', '.join(s.name for s in pending)} can be read", flush=True)
+        check_sources(pending)
 
     for s in wanted:
         _download_source(s, origins[s.name], os.path.join(out_dir, s.name), budgets[s.name], part_mb * 1e6)

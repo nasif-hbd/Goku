@@ -9,6 +9,7 @@ import sys
 USAGE = """usage: python -m goku_llm <command> [options]
 
 Data
+  make-datasets make every dataset training needs, in one go (e.g. --gb 10)
   sample-data   write small offline sample data for a laptop try-out
   download      save a data mix's Hugging Face sources as local files (e.g. --gb 10)
   tokenizer     train the tokenizer on a data mix
@@ -133,6 +134,7 @@ def _lazy(module):
 
 
 COMMANDS = {
+    "make-datasets": _lazy("data.make_datasets"),
     "sample-data": _lazy("sample_data"),
     "download": _download,
     "tokenizer": _tokenizer,

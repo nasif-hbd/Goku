@@ -22,8 +22,9 @@ def cli(*args, cwd=None, stdin=None, check=True):
 def test_help_lists_every_stage():
     out = cli("--help").stdout
     listed = {line.split()[0] for line in out.splitlines() if line.startswith("  ")}
-    assert {"download", "tokenizer", "prepare", "pretrain", "sft", "dpo", "chat", "serve", "export", "estimate",
-            "eval"} <= listed
+    assert {"make-datasets", "download", "tokenizer", "prepare", "pretrain", "sft", "dpo", "chat", "serve", "export",
+            "estimate", "eval"} <= listed
+    assert "--gb" in cli("make-datasets", "--help").stdout
 
 
 def test_estimate_for_the_10b_config():

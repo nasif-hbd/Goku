@@ -60,3 +60,28 @@ def test_incremental_decoder_never_emits_broken_characters(tok):
     pieces = [dec.add(i) for i in tok.encode(text)]
     assert all("\ufffd" not in p for p in pieces)
     assert "".join(pieces) + dec.flush() == text
+
+
+def test_a_tokenizer_that_fails_to_save_leaves_no_file(tmp_path, monkeypatch):
+    import goku_llm.tokenizer as t
+
+    from .helpers import corpus
+
+    real = t._base_tokenizer
+
+    class DiskFullOnSave:
+        def __init__(self):
+            self.tok = real()
+
+        def train_from_iterator(self, *a, **k):
+            return self.tok.train_from_iterator(*a, **k)
+
+        def save(self, path, *a, **k):
+            with open(path, "w") as f:
+                f.write('{"version": "1.0", "trunc')
+            raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(t, "_base_tokenizer", DiskFullOnSave)
+    with pytest.raises(OSError):
+        t.train_tokenizer(iter(corpus(50)), 300, str(tmp_path / "tok.json"))
+    assert not (tmp_path / "tok.json").exists()  # a later run trains it again instead of keeping a broken file

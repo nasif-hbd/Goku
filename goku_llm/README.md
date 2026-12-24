@@ -79,7 +79,7 @@ Run every command from the repository root.
 
 ```bash
 pip install -r goku_llm/requirements.txt
-huggingface-cli login     # needed for The Stack (code), a gated dataset
+hf auth login     # needed for The Stack (code), a gated dataset (older installs: huggingface-cli login)
 ```
 
 Open <https://huggingface.co/datasets/bigcode/the-stack-dedup> and accept its
@@ -356,6 +356,6 @@ exists. Run it before every big launch.
 | "run has diverged" | delete the newest `step_*` checkpoints back to before the trouble, lower `train.lr`, restart |
 | "tokenised with a different tokenizer" | re-run `prepare` with the tokenizer named in the config |
 | `per-GPU batch … not divisible` | make `global_batch_size` divisible by GPUs × `micro_batch_size` |
-| Gated dataset errors | `huggingface-cli login` and accept the dataset's terms on its page |
+| Gated dataset errors | `hf auth login` and accept the dataset's terms on its page |
 | "would read it about N times" | the run is longer than the data supports: download more (`--gb`), lower `train.total_tokens` or `train.epochs`, or raise `train.max_data_passes` for a deliberate experiment |
 | "not enough disk space" (download) | free space, or lower `--gb`; the download needs its size plus about 5% |

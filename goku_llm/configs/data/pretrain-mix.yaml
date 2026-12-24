@@ -4,7 +4,7 @@
 # caps how much of a source is downloaded and tokenised. A source smaller than its
 # share is simply repeated (each pass in a new order). All sources are openly
 # licensed. They are streamed from Hugging Face, so nothing has to fit in memory.
-# Gated datasets (The Stack) need `huggingface-cli login` and accepting their
+# Gated datasets (The Stack) need `hf auth login` and accepting their
 # terms on the dataset's web page first.
 #
 # Budget: train.total_tokens in pretrain-10b.yaml is 200B. At these weights:

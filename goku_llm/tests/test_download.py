@@ -10,23 +10,7 @@ pytest.importorskip("datasets")
 from goku_llm.data import download as dl  # noqa: E402
 from goku_llm.data.prepare import iter_records, load_mix, prepare_pretrain  # noqa: E402
 
-from .helpers import corpus, make_tokenizer  # noqa: E402
-
-
-def hub_folder(tmp_path, name, n_docs, files=3, seed=0):
-    """A local folder that the Hugging Face `json` builder streams just like a dataset on the Hub."""
-    d = tmp_path / f"hub-{name}"
-    d.mkdir()
-    docs = corpus(n_docs, seed=seed)
-    for f in range(files):
-        with open(d / f"part{f}.jsonl", "w") as fh:
-            for i, t in enumerate(docs[f::files]):
-                fh.write(json.dumps({"text": t, "url": f"https://example.com/{name}/{f}/{i}", "junk": "x" * 40}) + "\n")
-    return str(d)
-
-
-def hub_source(tmp_path, name, n_docs, **extra):
-    return {"name": name, "hf_dataset": "json", "hf_data_dir": hub_folder(tmp_path, name, n_docs), **extra}
+from .helpers import hub_source, make_tokenizer  # noqa: E402
 
 
 def write_mix(tmp_path, sources, **top):
@@ -155,7 +139,7 @@ def test_prepare_reads_the_downloaded_mix(tmp_path):
 def test_a_dataset_that_cannot_be_opened_names_the_source(tmp_path):
     (tmp_path / "empty").mkdir()
     mix = write_mix(tmp_path, [{"name": "web", "hf_dataset": "json", "hf_data_dir": str(tmp_path / "empty")}])
-    with pytest.raises(RuntimeError, match="'web'.*huggingface-cli login"):
+    with pytest.raises(RuntimeError, match="'web'.*hf auth login"):
         dl.download_mix(mix, str(tmp_path / "raw"), gb=0.001)
 
 
@@ -188,7 +172,7 @@ def test_a_resumed_download_that_cannot_open_the_dataset_still_explains_why(tmp_
         raise ConnectionError("401 Client Error: this dataset is gated")
 
     monkeypatch.setattr(dl, "iter_records", gated)
-    with pytest.raises(RuntimeError, match="'web'.*huggingface-cli login"):
+    with pytest.raises(RuntimeError, match="'web'.*hf auth login"):
         dl.download_mix(mix, out, gb=0.0003, part_mb=0.02)
 
 
@@ -220,3 +204,18 @@ def test_a_file_that_fails_to_save_is_downloaded_again(tmp_path, monkeypatch):
     assert len(glob.glob(str(tmp_path / "cut" / "web" / "part-*.jsonl"))) == 2
     dl.download_mix(mix, str(tmp_path / "cut"), gb=0.0003, part_mb=0.02)
     assert downloaded(str(tmp_path / "cut"), "web") == downloaded(str(tmp_path / "whole"), "web")
+
+
+def test_a_source_that_cannot_be_opened_stops_the_download_before_anything_is_fetched(tmp_path):
+    (tmp_path / "empty").mkdir()
+    mix = write_mix(tmp_path, [hub_source(tmp_path, "web", 300),
+                               {"name": "code", "hf_dataset": "json", "hf_data_dir": str(tmp_path / "empty")}])
+    with pytest.raises(RuntimeError, match="'code'.*hf auth login"):
+        dl.download_mix(mix, str(tmp_path / "raw"), gb=0.0001, part_mb=0.02)
+    assert not glob.glob(str(tmp_path / "raw" / "web" / "part-*"))  # found out before the first source, not after
+
+
+def test_a_field_name_the_records_lack_is_reported_at_once(tmp_path):
+    mix = write_mix(tmp_path, [hub_source(tmp_path, "web", 300, text_field="body")])
+    with pytest.raises(RuntimeError, match="'web'.*no field 'body'.*'text'"):
+        dl.download_mix(mix, str(tmp_path / "raw"), gb=0.0001, part_mb=0.02)

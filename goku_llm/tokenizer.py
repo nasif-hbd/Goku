@@ -60,7 +60,13 @@ def train_tokenizer(texts: Iterable[str], vocab_size: int, out_path: str, min_fr
     )
     tok.train_from_iterator(texts, trainer=trainer)
     os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
-    tok.save(out_path)
+    tmp = out_path + ".tmp"  # written in full before it takes the real name, so no half-saved tokenizer is left
+    try:
+        tok.save(tmp)
+        os.replace(tmp, out_path)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
 
 
 class GokuTokenizer:

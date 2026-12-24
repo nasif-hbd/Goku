@@ -1,11 +1,13 @@
 import json
+import os
 
 import numpy as np
 import pytest
+import yaml
 
 from goku_llm.data.conversations import IGNORE_INDEX
 from goku_llm.data.loader import PretrainData, RowData
-from goku_llm.data.prepare import load_mix, prepare_dpo, prepare_pretrain, prepare_sft
+from goku_llm.data.prepare import file_sha256, load_mix, prepare_dpo, prepare_pretrain, prepare_sft
 from goku_llm.data.shards import ShardWriter, TokenStream
 
 from .helpers import corpus, make_tokenizer
@@ -289,3 +291,84 @@ def test_a_streamed_dataset_is_read_from_many_files_at_once_in_a_fixed_random_or
     assert len(set(first_files)) == 8  # eight files read in turn
     assert set(first_files) != {str(f) for f in range(8)}  # chosen at random, not the first eight
     assert order == [r["text"] for r in iter_records(spec)]  # the same order every time
+
+
+def _local_text_mix(tmp_path, docs):
+    (tmp_path / "a.jsonl").write_text("\n".join(json.dumps({"text": t}) for t in docs))
+    mix = tmp_path / "mix.yaml"
+    mix.write_text(yaml.safe_dump({"sources": [{"name": "local", "files": [str(tmp_path / "a.jsonl")],
+                                                "val_tokens": 500}]}))
+    return str(mix)
+
+
+def _stamps(folder):
+    return {f: os.stat(os.path.join(folder, f)).st_mtime_ns for f in sorted(os.listdir(folder))}
+
+
+def test_prepare_keeps_a_source_already_prepared_from_the_same_files(tmp_path, capsys):
+    tok = make_tokenizer(tmp_path)
+    mix = _local_text_mix(tmp_path, corpus(200))
+    out = tmp_path / "out"
+    prepare_pretrain(mix, tok, str(out))
+    before = _stamps(out / "local")
+    capsys.readouterr()
+    prepare_pretrain(mix, tok, str(out))
+    assert "already prepared" in capsys.readouterr().out
+    assert _stamps(out / "local") == before
+
+    with open(tmp_path / "a.jsonl", "a") as f:  # more data: prepared again
+        f.write("\n" + json.dumps({"text": "one more document about the cat"}))
+    prepare_pretrain(mix, tok, str(out))
+    assert json.loads((out / "local" / "manifest.json").read_text())["docs"] == 201
+
+    (tmp_path / "t2").mkdir()
+    other = make_tokenizer(tmp_path / "t2", vocab_size=600)  # another tokenizer: prepared again
+    prepare_pretrain(mix, other, str(out))
+    assert json.loads((out / "local" / "manifest.json").read_text())["tokenizer_sha256"] == file_sha256(other.path)
+
+
+def _chat_mix(tmp_path, kind):
+    if kind == "sft":
+        recs = [{"messages": [{"role": "user", "content": f"question {i} the cat"},
+                              {"role": "assistant", "content": f"answer {i} " + "sat " * (i % 9)}]} for i in range(40)]
+        src = {"name": "chat", "format": "messages"}
+    else:
+        recs = [{"chosen": [{"role": "user", "content": f"q{i}"}, {"role": "assistant", "content": "good answer"}],
+                 "rejected": [{"role": "user", "content": f"q{i}"}, {"role": "assistant", "content": "bad"}]}
+                for i in range(20)]
+        src = {"name": "prefs", "format": "chosen_rejected"}
+    (tmp_path / f"{kind}.jsonl").write_text("\n".join(json.dumps(r) for r in recs))
+    mix = tmp_path / f"{kind}.yaml"
+    mix.write_text(yaml.safe_dump({"val_fraction": 0.1, "sources": [{**src, "files": [str(tmp_path / f"{kind}.jsonl")]}]}))
+    return str(mix)
+
+
+@pytest.mark.parametrize("kind", ["sft", "dpo"])
+def test_chat_data_already_prepared_the_same_way_is_kept(tmp_path, capsys, kind):
+    prepare = prepare_sft if kind == "sft" else prepare_dpo
+    tok = make_tokenizer(tmp_path)
+    mix, out = _chat_mix(tmp_path, kind), tmp_path / kind
+    first = prepare(mix, tok, str(out), seq_len=64)
+    before = _stamps(out)
+    capsys.readouterr()
+    assert prepare(mix, tok, str(out), seq_len=64) == first
+    assert "already prepared" in capsys.readouterr().out
+    assert _stamps(out) == before
+    assert prepare(mix, tok, str(out), seq_len=48)["seq_len"] == 48  # prepared another way: done again
+
+
+@pytest.mark.parametrize("kind", ["sft", "dpo"])
+def test_chat_data_that_fails_to_save_never_looks_finished(tmp_path, monkeypatch, kind):
+    prepare = prepare_sft if kind == "sft" else prepare_dpo
+    tok = make_tokenizer(tmp_path)
+    mix, out = _chat_mix(tmp_path, kind), tmp_path / kind
+    prepare(mix, tok, str(out), seq_len=64)
+
+    def disk_full(*a, **k):
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(np, "save", disk_full)
+    with pytest.raises(OSError):
+        prepare(mix, tok, str(out), seq_len=48)
+    monkeypatch.undo()
+    assert not (out / "info.json").exists()  # so the next run prepares it again instead of trusting half the files
