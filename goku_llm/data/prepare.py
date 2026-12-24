@@ -163,7 +163,10 @@ def _iter_file(path: str) -> Iterator[dict]:
         raise ValueError(f"unsupported file type: {path}")
 
 
-HUB_OPEN_FILES = 8  # files of a Hugging Face dataset read side by side (shared between workers)
+# Files of a Hugging Face dataset read side by side (shared between workers). Each holds a large block of
+# its file in memory: reading fineweb-edu took 0.9 GB with 1 file open, 2.1 GB with 4 and 6.6 GB with 8.
+HUB_OPEN_FILES = 4
+VAL_EVERY = 10  # pretraining validation takes one document in ten (worker 0's) until it has val_tokens
 _END = object()
 
 
@@ -306,7 +309,7 @@ def _prepare_source_worker(spec: SourceSpec, tok_path: str, out: str, worker: in
         for ids in tok.encode_batch(batch):
             ids.append(tok.eos_id)
             docs += 1
-            if val_left > 0:
+            if val_left > 0 and docs % VAL_EVERY == 1:  # never more than one document in VAL_EVERY
                 val.add(ids)
                 val_left -= len(ids)
             else:

@@ -278,6 +278,7 @@ def test_each_worker_parses_only_its_share_of_a_jsonl_file(tmp_path, monkeypatch
 def test_a_streamed_dataset_is_read_from_many_files_at_once_in_a_fixed_random_order(tmp_path):
     """Hub datasets list their files oldest crawl first: a slice from the start must not be one crawl."""
     pytest.importorskip("datasets")
+    from goku_llm.data import prepare
     from goku_llm.data.prepare import SourceSpec, iter_records
 
     d = tmp_path / "hf"
@@ -287,9 +288,10 @@ def test_a_streamed_dataset_is_read_from_many_files_at_once_in_a_fixed_random_or
     spec = SourceSpec(name="x", hf_dataset="json", hf_data_dir=str(d))
     order = [r["text"] for r in iter_records(spec)]
     assert sorted(order) == sorted(f"doc {f}-{i}" for f in range(12) for i in range(5))
-    first_files = [t.split()[1].split("-")[0] for t in order[:8]]
-    assert len(set(first_files)) == 8  # eight files read in turn
-    assert set(first_files) != {str(f) for f in range(8)}  # chosen at random, not the first eight
+    k = prepare.HUB_OPEN_FILES
+    first_files = [t.split()[1].split("-")[0] for t in order[:k]]
+    assert 1 < k < 12 and len(set(first_files)) == k  # k files read in turn
+    assert set(first_files) != {str(f) for f in range(k)}  # chosen at random, not the first k
     assert order == [r["text"] for r in iter_records(spec)]  # the same order every time
 
 
@@ -524,3 +526,18 @@ def test_chat_data_takes_a_few_bytes_a_token_while_it_is_prepared(tmp_path):
     tokens = sum(int((np.load(tmp_path / "sft" / f"{s}_tokens.npy") != tok.pad_id).sum()) for s in ("train", "val"))
     assert tokens > 300_000
     assert peak / tokens < 25, f"{peak / tokens:.0f} bytes a token"
+
+
+def test_validation_never_takes_more_than_a_tenth_of_a_source(tmp_path):
+    # A source smaller than val_tokens (2M by default), as in a small trial run with one worker, must still
+    # leave nearly all of its text to train on.
+    tok = make_tokenizer(tmp_path)
+    docs = corpus(200)
+    (tmp_path / "a.jsonl").write_text("\n".join(json.dumps({"text": t}) for t in docs))
+    mix = tmp_path / "mix.yaml"
+    mix.write_text(f"sources:\n  - name: s\n    files: ['{tmp_path}/a.jsonl']\n")
+    prepare_pretrain(str(mix), tok, str(tmp_path / "out"), workers=1)
+    m = json.loads((tmp_path / "out" / "s" / "manifest.json").read_text())
+    total = sum(len(tok.encode(t)) + 1 for t in docs)
+    assert m["train_tokens"] + m["val_tokens"] == total
+    assert 0 < m["val_tokens"] <= 0.12 * total
