@@ -1,5 +1,5 @@
 // Runs the site in Miniflare, the same runtime Cloudflare uses, with a clock
-// the test sets and a made-up book.
+// the test sets and, unless told otherwise, made-up books.
 
 import { readFileSync } from 'node:fs';
 import { createHash, randomBytes } from 'node:crypto';
@@ -24,9 +24,9 @@ export function migrations() {
     .replace(/--.*$/gm, '').split(';').map((s) => s.trim()).filter(Boolean);
 }
 
-export async function startApi({ now = at('2027-01-10 12:00'), noteKey = secret() } = {}) {
+export async function startApi({ now = at('2027-01-10 12:00'), noteKey = secret(), entry = './entry.js' } = {}) {
   const { outputFiles } = buildSync({
-    entryPoints: [path('./entry.js')], bundle: true, write: false, format: 'esm', target: 'es2024',
+    entryPoints: [path(entry)], bundle: true, write: false, format: 'esm', target: 'es2024',
   });
   const mf = new Miniflare(convertV4MiniflareOptions({
     modules: true,

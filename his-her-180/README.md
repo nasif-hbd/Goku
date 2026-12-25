@@ -11,8 +11,11 @@ To put it online, read [START-HERE.md](START-HERE.md).
 This repository is public and the books are private. Their text lives in
 `private/`, which git ignores. [tools/README.md](tools/README.md) says how it is
 made from the two PDFs. Never commit it, and never put a page's text, a page's
-address or a picture of a page in code, tests or commit messages. The tests use
-made-up books and don't need `private/`. Putting the site online does.
+address or a picture of a page in code, tests or commit messages.
+
+The tests use made-up books, so they run without `private/`. Only
+`test/books.test.js` opens every page of the real books, and it is skipped where
+they are missing. Putting the site online needs them.
 
 ## How it works
 
