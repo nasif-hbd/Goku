@@ -265,13 +265,15 @@ test('a note that couldn’t be saved is saved once the phone is online again', 
 
 test('the list of notes has one that was still on the phone', async () => {
   const context = await phone('her');
-  const page = await open(context, '/today');
-  await context.setOffline(true);
-  await write(page, 'typed on the bus');
-  await says(page, NOT_SAVED_YET);
-  await page.close();
-  await context.setOffline(false);
-  await says(await open(context, '/notes'), 'typed on the bus');
+  for (const [list, text] of [['/notes', 'typed on the bus'], ['/notes/january', 'typed on the train']]) {
+    const page = await open(context, '/today');
+    await context.setOffline(true);
+    await write(page, text);
+    await says(page, NOT_SAVED_YET);
+    await page.close();
+    await context.setOffline(false);
+    await says(await open(context, list), text);
+  }
 });
 
 test('two copies of a note: the person chooses which to keep', async () => {

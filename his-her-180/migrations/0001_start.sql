@@ -37,8 +37,8 @@ CREATE TABLE days (
   PRIMARY KEY (who, day)
 ) WITHOUT ROWID;
 
--- sealed is the encrypted text. rev goes up by one with every save, so an older
--- copy of a note can't replace a newer one.
+-- sealed is the encrypted text, or nothing for a note that has been emptied. rev
+-- goes up by one with every save, so an older copy can't replace a newer one.
 CREATE TABLE notes (
   who TEXT NOT NULL REFERENCES accounts (who),
   page TEXT NOT NULL,

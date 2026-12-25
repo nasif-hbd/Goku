@@ -71,6 +71,7 @@ async function seal(env, who, page, text) {
 
 /** The text, or null if it can't be opened with this key, person and page. */
 async function unseal(env, who, page, sealed) {
+  if (!sealed) return '';
   try {
     const all = Uint8Array.fromBase64(sealed);
     const text = await crypto.subtle.decrypt(
@@ -89,14 +90,22 @@ export async function note(env, who, page) {
   return { text: text ?? '', rev: row.rev, locked: text === null };
 }
 
-/** Every note that isn't empty, as { page, text }, plus locked: true where it can't be opened. */
-export async function notes(env, who) {
-  const { results } = await env.DB.prepare('SELECT page, sealed FROM notes WHERE who = ?').bind(who).all();
-  const all = await Promise.all(results.map(async ({ page, sealed }) => {
+/** Every page this person has written on, in no particular order. */
+export async function written(env, who) {
+  const { results } = await env.DB.prepare("SELECT page FROM notes WHERE who = ? AND sealed <> ''").bind(who).all();
+  return results.map(({ page }) => page);
+}
+
+/** The notes on these pages, in the same order, as { page, text }, plus locked: true where one can't be opened. */
+export async function notes(env, who, pages) {
+  const { results } = await env.DB.prepare(
+    "SELECT page, sealed FROM notes WHERE who = ? AND sealed <> '' AND page IN (SELECT value FROM json_each(?))")
+    .bind(who, JSON.stringify(pages)).all();
+  results.sort((a, b) => pages.indexOf(a.page) - pages.indexOf(b.page));
+  return Promise.all(results.map(async ({ page, sealed }) => {
     const text = await unseal(env, who, page, sealed);
     return text === null ? { page, text: '', locked: true } : { page, text };
   }));
-  return all.filter((n) => n.text || n.locked);
 }
 
 /** True if this person's book has something to write on that page. */
@@ -120,7 +129,7 @@ async function saveNote({ env, now, body, me, books }) {
     `INSERT INTO notes (who, page, rev, sealed) VALUES (?1, ?2, ?3 + 1, ?4)
      ON CONFLICT (who, page) DO UPDATE SET rev = excluded.rev, sealed = excluded.sealed WHERE notes.rev = ?3
      RETURNING rev`)
-    .bind(me.who, page, rev, await seal(env, me.who, page, text)).first();
+    .bind(me.who, page, rev, text && await seal(env, me.who, page, text)).first();
   if (saved) return reply(200, { rev: saved.rev });
   const { text: newer, rev: newerRev } = await note(env, me.who, page);
   return reply(409, { text: newer, rev: newerRev });

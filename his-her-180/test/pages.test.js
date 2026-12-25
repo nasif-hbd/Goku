@@ -274,7 +274,7 @@ test('a person’s pages show only their own days and notes', async () => {
   await mark(her, 9);
   await save(her, 'day-9', 'her own thought');
   assert.equal(coloured((await open('/flower', her)).html), 1);
-  for (const path of ['/flower', '/day/9', '/week/2', '/notes']) {
+  for (const path of ['/flower', '/day/9', '/week/2', '/notes', '/notes/january']) {
     const { html } = await open(path, his);
     assert.equal(coloured(html), 0, path);
     assert.doesNotMatch(html, /her own thought/);
@@ -315,16 +315,64 @@ test('a table to fill in shows what was saved in it', async () => {
   assert.ok(longest > 3900 && longest <= 4000, 'full cells fit in one note');
 });
 
-test('the notes page lists every note in the order of the book', async () => {
-  assert.match(textOf((await open('/notes', her)).html), /Nothing written yet/);
-  await save(her, 'day-10', 'tenth <i>day</i>');
-  await save(her, 'day-9', 'ninth\nday');
-  await save(her, 'opening', '1 Jan\t\tfine');
-  const { html } = await open('/notes', her);
-  assertSound(html, '/notes');
-  assertSays(html, ['1 Jan', 'fine', 'Day 9', 'Saturday 9 January', 'ninth day', 'Day 10', 'tenth <i>day</i>'], '/notes');
-  assert.deepEqual(linksOf(html).filter((to) => /^\/(day|book)\/./.test(to)), ['/book/opening', '/day/9', '/day/10']);
-  assert.match(textOf((await open('/notes', his)).html), /Nothing written yet/);
+/** A notes page: what is listed on it, and where it leads to. */
+async function noteList(path, cookie) {
+  const { status, html } = await open(path, cookie);
+  assert.equal(status, 200, path);
+  assertSound(html, path);
+  const links = tagsOf(html).filter((t) => t.name === 'a').map((t) => t.attrs);
+  const toNotes = links.filter((a) => a.href.startsWith('/notes'));
+  return {
+    html,
+    pages: linksOf(html).filter((to) => /^\/(day|book)\/./.test(to)),
+    parts: toNotes.filter((a) => !a.rel).map((a) => a.href),
+    here: toNotes.filter((a) => a['aria-current'] === 'page').map((a) => a.href),
+    before: toNotes.find((a) => a.rel === 'prev')?.href,
+    after: toNotes.find((a) => a.rel === 'next')?.href,
+  };
+}
+
+test('notes are listed a month at a time, in the order of the book', async () => {
+  await api.setNow(at('2027-06-29 12:00'));
+  for (const [page, text] of [['day-180', 'the last'], ['day-32', 'in February'], ['day-31', 'thirty-first'], ['day-10', 'tenth <i>day</i>'],
+    ['day-9', 'ninth\nday'], ['opening', '1 Jan\t\tfine']]) await save(her, page, text);
+  const parts = ['/notes/filled-in-pages', '/notes/january', '/notes/february', '/notes/june'];
+
+  const filledIn = await noteList('/notes/filled-in-pages', her);
+  assertSays(filledIn.html, ['Filled-in pages', 'January', 'February', 'June', '1 Jan', 'fine'], 'filled-in pages');
+  assert.deepEqual([filledIn.pages, filledIn.parts, filledIn.here], [['/book/opening'], parts, parts.slice(0, 1)]);
+  assert.deepEqual([filledIn.before, filledIn.after], [undefined, '/notes/january']);
+
+  const january = await noteList('/notes/january', her);
+  assertSays(january.html, ['Day 9', 'Saturday 9 January', 'ninth day', 'Day 10', 'tenth <i>day</i>', 'Day 31', 'thirty-first'], 'January');
+  assert.deepEqual([january.pages, january.parts, january.here], [['/day/9', '/day/10', '/day/31'], parts, ['/notes/january']]);
+  assert.deepEqual([january.before, january.after], ['/notes/filled-in-pages', '/notes/february']);
+
+  assert.deepEqual((await noteList('/notes/february', her)).pages, ['/day/32']);
+  assert.match(textOf((await noteList('/notes/march', her)).html), /Nothing written here yet/);
+  for (const path of ['/notes/july', '/notes/January', '/notes/day-9', '/notes/']) assert.equal((await open(path, her)).status, 404, path);
+});
+
+test('“your notes” opens the newest month, and leads elsewhere only if there is more', async () => {
+  assert.match(textOf((await open('/notes', her)).html), /Nothing written here yet/);
+  await save(her, 'day-9', 'ninth');
+  const only = await noteList('/notes', her);
+  assert.deepEqual([only.pages, only.parts, only.before, only.after], [['/day/9'], [], undefined, undefined]);
+
+  await api.setNow(at('2027-03-01 08:00'));
+  await save(her, 'day-32', 'in February');
+  await save(her, 'day-60', 'in March');
+  const newest = await noteList('/notes', her);
+  assert.deepEqual([newest.pages, newest.here, newest.before, newest.after], [['/day/60'], ['/notes/march'], '/notes/february', undefined]);
+
+  // A month in which every note has been emptied again is gone. Its own address still leads to the others.
+  const empty = (page) => ok(api.post('/api/note', { page, text: '', rev: 1 }, { cookie: her }));
+  await empty('day-32');
+  assert.deepEqual((await noteList('/notes', her)).parts, ['/notes/january', '/notes/march']);
+  await empty('day-60');
+  const february = await noteList('/notes/february', her);
+  assert.deepEqual([february.pages, february.parts, february.before, february.after], [[], ['/notes/january'], undefined, undefined]);
+  assert.match(textOf((await open('/notes', his)).html), /Nothing written here yet/);
 });
 
 test('a note that can’t be opened says so, and can’t be typed over', async () => {
@@ -336,7 +384,7 @@ test('a note that can’t be opened says so, and can’t be typed over', async (
     assert.match(textOf(html), /can’t be opened/, path);
     assert.equal(having(html, 'data-note').length + having(html, 'data-cell').length, 0, path);
   }
-  assert.equal(textOf((await open('/notes', her)).html).match(/can’t be opened/g).length, 2);
+  for (const path of ['/notes/january', '/notes/filled-in-pages']) assert.equal(textOf((await open(path, her)).html).match(/can’t be opened/g).length, 1, path);
 });
 
 test('settings and the cover show whether the flower is on the open page', async () => {

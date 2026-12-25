@@ -90,8 +90,11 @@ test('every page to fill in, and every day, takes a note and gives it back', asy
         assert.ok(cells.reduce((sum, { attrs }) => sum + Number(attrs.maxlength) + 1, 0) <= 4001, `${page} can hold more than a note can`);
       }
     }
-    const list = textOf(await (await api.get('/notes', { cookie })).text());
-    assert.ok(list.includes(`${who} on day-180`));
-    assert.ok(!list.includes(`${other[who]} on`));
+    // All of them are in the lists, once, a month at a time.
+    const listOf = async (path) => (await api.get(path, { cookie })).text();
+    const parts = new Set(linksOf(await listOf('/notes')).filter((to) => to.startsWith('/notes/')));
+    assert.equal(parts.size, 6 + (fill.length > 0));
+    const lists = (await Promise.all([...parts].map(listOf))).map(textOf).join('\n');
+    assert.deepEqual(lists.match(/h(is|er) on [\w-]+/g).sort(), [...fill, ...Array.from({ length: 180 }, (_, i) => `day-${i + 1}`)].map((page) => `${who} on ${page}`).sort());
   }
 });

@@ -34,7 +34,7 @@ const PAGES = [
   [/^\/book\/([\w-]+)$/, (context, id) => bookPage(context, id)],
   [/^\/cover$/, coverPage],
   [/^\/closing$/, closingPage],
-  [/^\/notes$/, notesPage],
+  [/^\/notes(?:\/([a-z-]+))?$/, notesPage],
   [/^\/settings$/, settingsPage],
 ];
 

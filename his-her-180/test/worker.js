@@ -2,7 +2,7 @@
 // Only for tests: src/index.js is the one that goes online.
 
 import { createApp } from '../src/app.js';
-import { marks, note, notes, openFlowers } from '../src/records.js';
+import { marks, note, notes, openFlowers, written } from '../src/records.js';
 
 /** What the app that was at this address before had as its sw.js, in short. */
 const SW_BEFORE = "self.addEventListener('install', () => self.skipWaiting()); self.addEventListener('push', () => {});";
@@ -24,7 +24,7 @@ export function testWorker(books) {
       const open = await openFlowers(env);
       return Response.json({
         marks: Object.fromEntries(await marks(env, who)),
-        notes: await notes(env, who),
+        notes: await notes(env, who, await written(env, who)),
         note: page && await note(env, who, page),
         open: { his: open.his && [...open.his], her: open.her && [...open.her] },
       });

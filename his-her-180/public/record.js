@@ -317,7 +317,7 @@ addEventListener('storage', stillMine);
 if (who) {
   localStorage.setItem(READER, who);
   const before = draftPages().length;
-  sendOtherDrafts().then((left) => { if (left.length < before && location.pathname === '/notes') location.reload(); });
+  sendOtherDrafts().then((left) => { if (left.length < before && location.pathname.startsWith('/notes')) location.reload(); });
 }
 
 // The app that was at this address before left a worker that shows water reminders.

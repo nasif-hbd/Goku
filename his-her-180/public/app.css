@@ -247,6 +247,9 @@ form .reveal { display: flex; align-items: center; gap: .55rem; margin-top: .7re
 [role=switch][aria-checked=true]::after { transform: translateX(1.4rem); }
 .his [role=switch][aria-checked=true]::after { background: var(--pine); }
 .written-pages { padding-top: 1.2rem; }
+.parts { display: flex; flex-wrap: wrap; gap: 0 1.3rem; margin: -.5rem 0 .3rem; }
+.parts a { padding: .65rem 0; font-size: .94rem; font-weight: 500; }
+.parts [aria-current] { color: var(--text); font-weight: 700; text-decoration: none; }
 article { padding: 1rem 0; }
 article + article { border-top: 1px solid var(--rule); }
 article h2 { font-size: 1.06rem; line-height: 1.35; }
