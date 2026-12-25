@@ -1,0 +1,36 @@
+// Both books start on Friday 1 January 2027 and last 180 days.
+// "Today" follows Bangladesh, which is always six hours ahead of UTC.
+
+export const DAYS = 180;
+export const WEEKS = 26;
+export const PHOTO_DAYS = [1, 30, 60, 90, 120, 150, 180];
+
+const DAY_MS = 86_400_000;
+const BANGLADESH_MS = 6 * 3_600_000;
+const DAY_ONE = Date.UTC(2027, 0, 1);
+
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
+  'August', 'September', 'October', 'November', 'December'];
+
+/** The book day at this moment: 0 or less before Day 1, above 180 afterwards. */
+export function today(ms) {
+  return Math.floor((ms + BANGLADESH_MS - DAY_ONE) / DAY_MS) + 1;
+}
+
+export function dateOf(day) {
+  const d = new Date(DAY_ONE + (day - 1) * DAY_MS);
+  const weekday = WEEKDAYS[d.getUTCDay()];
+  const date = d.getUTCDate();
+  const month = MONTHS[d.getUTCMonth()];
+  return { weekday, date, month, short: weekday.slice(0, 3), long: `${weekday} ${date} ${month}` };
+}
+
+export function weekOf(day) {
+  return Math.ceil(day / 7);
+}
+
+export function weekDays(week) {
+  const first = (week - 1) * 7 + 1;
+  return Array.from({ length: Math.min(7, DAYS - first + 1) }, (_, i) => first + i);
+}
