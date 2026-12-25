@@ -139,7 +139,7 @@ export async function online(tools) {
   print('\nThe database…');
   steps.database();
   steps.migrate();
-  print('\nThe site… If Wrangler asks whether to update 180.ylarena.online, type y.\n');
+  print('\nThe site… If Wrangler asks whether to go on, or whether to update\n180.ylarena.online, type y.\n');
   steps.deploy();
   print('\nThe key that locks the notes…');
   steps.noteKey();

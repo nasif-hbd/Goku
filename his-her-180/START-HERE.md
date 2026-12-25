@@ -85,8 +85,8 @@ names in Cloudflare's dashboard can differ a little from these.
 4. Under **Settings**, **Domains & Routes**, add 180.ylarena.online as a custom
    domain.
 
-To use the new site again, run `npm run online`. Its days and notes will still be
-there.
+To use the new site again, run `npm run online` and type `y` when Wrangler asks
+whether to go on. The days and notes will still be there.
 
 One thing doesn't come back by itself. A phone that has opened the new site no
 longer gets the old app's water reminders. They have to be switched on again in the
