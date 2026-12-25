@@ -35,7 +35,8 @@ they are missing. Putting the site online needs them.
   Until the site has a note, it is kept in the browser.
 - **Pages** run no inline script or style (Content-Security-Policy).
 
-The reasons are in [docs/2026-12-25-design.md](docs/2026-12-25-design.md).
+The reasons are in [docs/2026-12-25-design.md](docs/2026-12-25-design.md), and what was
+decided while building in [docs/2026-12-25-decisions.md](docs/2026-12-25-decisions.md).
 
 ## Commands
 
