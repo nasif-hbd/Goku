@@ -2,9 +2,10 @@
 
 import * as accounts from './accounts.js';
 import { reply } from './http.js';
+import * as records from './records.js';
 
 const OPEN = new Map(Object.entries(accounts.open));
-const MEMBERS = new Map(Object.entries(accounts.members));
+const MEMBERS = new Map(Object.entries({ ...accounts.members, ...records.members }));
 const LARGEST_BODY = 50_000;
 
 /** `books` is { his, her } in the format of tools/README.md; `now` returns milliseconds. */

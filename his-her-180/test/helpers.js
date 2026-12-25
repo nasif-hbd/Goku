@@ -81,8 +81,11 @@ export async function startApi({ now = at('2027-01-10 12:00'), noteKey = secret(
       return JSON.stringify(rows.map((r) => r.results));
     },
 
+    /** What src/records.js reads for a person: { marks, notes, note, open }. */
+    read: async (who, page = '') => (await send('GET', `/__read?who=${who}&page=${page}`)).json(),
+
     async clear() {
-      await db.batch(['sessions', 'links', 'attempts', 'accounts']
+      await db.batch(['notes', 'days', 'sessions', 'links', 'attempts', 'accounts']
         .map((table) => db.prepare(`DELETE FROM ${table}`)));
     },
     stop: () => mf.dispose(),
