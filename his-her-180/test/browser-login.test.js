@@ -6,6 +6,9 @@ import { becomes, colour, expect, inSight, isOn, kept, launch, logIn, marksOf, n
 
 // Coming in
 
+// Also true of a link that nobody used: making a newer one ends it.
+const GONE = 'This link doesn’t work any more. A link works once, for 14 days, and only until a newer one is made.';
+
 test('set up, colour in a day, close and reopen: still coloured in', async () => {
   const link = await site.link('her');
   const first = await phone();
@@ -31,7 +34,7 @@ test('set up, colour in a day, close and reopen: still coloured in', async () =>
 
   // Someone who opens the old message again finds the way in.
   const used = await open(await phone(), link);
-  await says(used, 'This link has been used already');
+  await says(used, GONE);
   await expect(used.getByRole('link', { name: 'log in' })).toHaveAttribute('href', '/login');
 });
 
@@ -60,7 +63,7 @@ test('tapping twice saves a password once', async () => {
 test('a set-up link that is missing, too old or can’t be checked says so', async () => {
   const context = await phone();
   await says(await open(context, '/start'), 'Open the set-up link you were sent.');
-  await says(await open(context, `${await site.link('his', -1)}`), 'This link has been used already, or it’s more than 14 days old.');
+  await says(await open(context, `${await site.link('his', -1)}`), GONE);
 
   const page = await context.newPage();
   const link = await site.link('his');
@@ -198,7 +201,7 @@ test('a page left open by one never saves into the book of the other', async () 
   await colour(page).click();
   await expect(page.locator('.record > .status')).toHaveText('You’re logged out. Log in to save this.');
   await write(page, 'only for me');
-  await says(page, 'It’s kept on this phone.');
+  await says(page, 'It’s kept on this device.');
   assert.deepEqual(await site.read('his', 'day-10'), await site.read('her', 'day-10'), 'neither has anything');
   assert.equal(await noteOf('his'), '');
 });

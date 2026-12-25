@@ -250,6 +250,20 @@ test('the flower marks today, and every other day’s page leads back to it', as
   assert.ok(!linksOf((await open('/day/10', her)).html).includes('/today'));
 });
 
+test('the words under the flower say how to find today, also once it is coloured in', async () => {
+  const says = async (time) => {
+    await api.setNow(at(time));
+    return textOf((await open('/flower', her)).html).match(/Today [^.]*\./)?.[0];
+  };
+  await mark(her, 9);
+  assert.equal(await says('2027-01-10 12:00'), 'Today is the dark one.');
+  await mark(her, 10);
+  assert.equal(await says('2027-01-10 12:00'), 'Today is the last one coloured in.');
+  assert.equal(await says('2027-01-11 00:00'), 'Today is the dark one.');
+  assert.equal(await says('2026-12-31 23:59'), undefined);
+  assert.equal(await says('2027-06-30 00:00'), undefined);
+});
+
 // What was recorded
 
 const pressed = (html) => Object.fromEntries(having(html, 'data-mark').map((t) => [t.attrs['data-mark'], t.attrs['aria-pressed'] === 'true']));
@@ -395,6 +409,10 @@ test('settings and the cover show whether the flower is on the open page', async
     await showFlower(her);
     assert.equal(await isOn(), 'true');
   }
+});
+
+test('settings are as true on a computer as on a phone', async () => {
+  assertSays((await open('/settings', her)).html, ['This device stays logged in for a year.'], '/settings');
 });
 
 test('settings carry what a phone needs to work out this person’s own password', async () => {

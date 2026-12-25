@@ -108,5 +108,5 @@ export const turn = (page, visibilityState) => page.evaluate((value) => {
 }, visibilityState);
 
 export const NOT_SAVED = 'Not saved. Check your connection, then tap again.';
-export const NOT_SAVED_YET = 'Not saved yet. It’s kept on this phone until the site can be reached.';
+export const NOT_SAVED_YET = 'Not saved yet. It’s kept on this device until the site can be reached.';
 export const TWO_COPIES = 'This note was changed somewhere else too. That copy says:';

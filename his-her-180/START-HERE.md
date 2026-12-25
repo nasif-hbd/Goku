@@ -16,7 +16,7 @@ Everyone who uses the old app has to do this with their own login.
 ## 2. Get the folder ready
 
 1. Right-click the zip, choose **Extract All**, and open the new folder. You are in
-   the right place when you see `package.json`.
+   the right place when you see folders called `private` and `public`.
 2. If you don't have Node.js yet, install the **LTS** version from https://nodejs.org.
    It has to be 22.12 or newer.
 3. Click the address bar at the top of the folder's window, type `cmd` and press
@@ -69,7 +69,8 @@ npm run link -- his
 npm run link -- her
 ```
 
-The new link lets that person choose a new password. Their days and notes stay.
+The new link replaces any older one and lets that person choose a new password.
+Their days and notes stay.
 
 **This folder.** Keep it, because new links are made from here. Don't put it on
 GitHub or share it: the folder `private` holds the text of both books.

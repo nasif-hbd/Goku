@@ -206,6 +206,34 @@ test('answers that get lost don’t look like a copy from somewhere else', async
   assert.equal(await noteOf('her'), 'b and c and d');
 });
 
+test('minutes without signal after a lost answer still ask nothing', async () => {
+  const page = await (await phone('her')).newPage();
+  await page.clock.install({ time: DAY_TEN });
+  await page.goto('/today');
+  await page.route('**/api/note', async (route) => { await route.fetch(); await route.abort(); });
+  await write(page, 'a walk');
+  await says(page, NOT_SAVED_YET);
+  assert.equal(await noteOf('her'), 'a walk');
+
+  // Typed on for a while, then left open. Nothing gets through.
+  await page.unrouteAll();
+  const tried = [];
+  await page.route('**/api/note', (route) => { tried.push(route.request().postDataJSON().text); return route.abort(); });
+  const tryUntil = (enough) => expect.poll(async () => { await page.clock.fastForward(10_000); return enough(); }, { intervals: [10], timeout: 10_000 }).toBe(true);
+  for (let cups = 1; cups <= 25; cups++) {
+    const text = `a walk and tea, ${cups}`;
+    await box(page).fill(text);
+    await tryUntil(() => tried.includes(text));
+  }
+  await tryUntil(() => tried.length > 60);
+
+  await page.unrouteAll();
+  const line = page.getByText(/^Saved$|^This note was changed/);
+  await expect.poll(async () => { await page.clock.fastForward(10_000); return line.allTextContents(); }).not.toEqual([]);
+  assert.deepEqual(await line.allTextContents(), ['Saved']);
+  assert.equal(await noteOf('her'), 'a walk and tea, 25');
+});
+
 test('a note typed offline survives closing the page and saves later', async () => {
   const context = await phone('her');
   let page = await open(context, '/today');
@@ -345,7 +373,7 @@ test('a login that has ended keeps the draft and asks to log in', async () => {
   await expect(page.locator('.record > .status')).toHaveText('You’re logged out. Log in to save this.');
   await isOn(colour(page), false);
   await write(page, 'typed after the login ended');
-  await says(page, 'It’s kept on this phone.');
+  await says(page, 'It’s kept on this device.');
   await page.locator('.note').getByRole('link', { name: 'Log in' }).click();
   await expect(page).toHaveURL('/login?to=%2Ftoday');
   await logIn(page, 'her');

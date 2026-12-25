@@ -180,6 +180,14 @@ test('the link is stored as a hash and printed once', async () => {
   assert.notEqual(w.links()[1], token);
 });
 
+test('says that a new link ends the older one', async () => {
+  for (const make of [online, (tools) => link('her', tools)]) {
+    const w = world();
+    await make(w.tools);
+    assert.match(w.said.join('\n'), /works once, for 14 days, and\s+replaces any older link/);
+  }
+});
+
 test('a link is for his or her, and nobody else', async () => {
   for (const who of [undefined, '', 'him', "his'; DROP TABLE days; --"]) {
     const w = world();

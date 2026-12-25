@@ -21,7 +21,7 @@ ${passwordBox('new', { label: 'New password, at least 10 characters', isNew: tru
 <button class="button">Change password</button>
 </form></section>
 <section class="card"><h2>Log out</h2>
-<p>This phone stays logged in for a year. Log out if you lend it or give it away.</p>
+<p>This device stays logged in for a year. Log out if you lend it or give it away.</p>
 <div class="buttons"><button type="button" class="button" data-act="logout">Log out</button>
 <button type="button" class="button quiet" data-act="logout-others">Log out everywhere else</button></div>
 <p class="status" role="status"></p></section>

@@ -108,9 +108,9 @@ for (const button of document.querySelectorAll('[data-act=flower]')) {
 
 // Notes
 //
-// A draft is { text, rev, sent }: the text, the saved version it was typed on, and
-// what has gone out since. An answer can get lost, so what the site then has may be
-// one of those texts, and nobody else's.
+// A draft is { text, rev, sent }: the text, the saved version it was typed on, and a
+// fingerprint of every text that has gone out since. An answer can get lost, so what
+// the site then has may be one of those texts, and nobody else's.
 
 const draftOf = (page) => JSON.parse(localStorage.getItem(DRAFTS + page));
 const keepDraft = (page, draft) => localStorage.setItem(DRAFTS + page, JSON.stringify(draft));
@@ -118,15 +118,26 @@ const dropDraft = (page) => localStorage.removeItem(DRAFTS + page);
 const draftPages = () => Object.keys(localStorage)
   .filter((key) => key.startsWith(DRAFTS)).map((key) => key.slice(DRAFTS.length));
 
+/** A few digits instead of the text, so that hours of typing without signal fit on the phone. */
+function fingerprint(text) {
+  let a = 1;
+  let b = 2;
+  for (let i = 0; i < text.length; i++) {
+    a = Math.imul(a ^ text.charCodeAt(i), 2654435761);
+    b = Math.imul(b ^ text.charCodeAt(i), 1597334677);
+  }
+  return [text.length, a, b].join(' ');
+}
+
 /** Sends a draft until the site has all of it, also what is typed meanwhile. Returns the last answer. */
 async function sendDraft(page) {
   let answer = {};
   for (let draft = draftOf(page); draft; draft = draftOf(page)) {
     const { text, rev } = draft;
-    const sent = [...draft.sent, text].slice(-20);
-    keepDraft(page, { text, rev, sent });
+    draft.sent = [...new Set([...draft.sent, fingerprint(text)])];
+    keepDraft(page, draft);
     answer = await post('/api/note', { page, text, rev });
-    const mine = answer.status === 409 && !answer.locked && ['', ...sent].includes(answer.text);
+    const mine = answer.status === 409 && !answer.locked && (answer.text === '' || draft.sent.includes(fingerprint(answer.text)));
     if (answer.status !== 200 && !mine) return answer;
 
     const there = mine ? answer.text : text;
@@ -191,8 +202,8 @@ function editor(field) {
     } else if (answer.status === 409 && !answer.locked) {
       choose(answer);
     } else {
-      line.replaceChildren(...(answer.status === 401 ? [...loggedOut(), ' It’s kept on this phone.']
-        : ['Not saved yet. It’s kept on this phone until the site can be reached.']));
+      line.replaceChildren(...(answer.status === 401 ? [...loggedOut(), ' It’s kept on this device.']
+        : ['Not saved yet. It’s kept on this device until the site can be reached.']));
       timer = setTimeout(save, 10_000);
     }
   }
@@ -241,10 +252,8 @@ function editor(field) {
   // What the site couldn't be told last time.
   const draft = draftOf(page);
   if (draft) {
-    const there = read();
     write(draft.text);
-    if (draft.rev === rev || ['', draft.text, ...draft.sent].includes(there)) save();
-    else choose({ text: there, rev });
+    save();
   }
 }
 

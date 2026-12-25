@@ -160,7 +160,7 @@ export async function online(tools) {
 
   const ready = steps.ready();
   const waiting = PEOPLE.filter((who) => !ready.includes(who));
-  if (waiting.length) print('\nSet-up links. Whoever opens one chooses the password for that book, so send it\nprivately. Each works once, for 14 days.\n');
+  if (waiting.length) print('\nSet-up links. Whoever opens one chooses the password for that book, so send it\nprivately. Each works once, for 14 days, and replaces any older link.\n');
   for (const who of waiting) steps.link(who);
   print('\nFor a forgotten password, or a link that is too old:\n  npm run link -- his\n  npm run link -- her');
 }
@@ -171,7 +171,7 @@ export async function link(who, tools) {
   const steps = cloudflare(tools);
   await steps.login();
   steps.link(who);
-  tools.print(`\nIt works once, for 14 days. Whoever opens it chooses a new password for ${who}180,\nso send it privately. Until then nothing changes. Days and notes stay.`);
+  tools.print(`\nIt works once, for 14 days, and replaces any older link for ${who}180. Whoever opens\nit chooses a new password, so send it privately. Until then the password stays as\nit is. Days and notes stay.`);
 }
 
 function run(args, { input, terminal, env } = {}) {

@@ -28,7 +28,8 @@ they are missing. Putting the site online needs them.
   1 January 2027. Days still to come can be read and not recorded.
 - **Passwords** are stretched in the browser, because Cloudflare's free plan allows
   10 ms of processing per request. The server stores a hash of the result.
-- **Set-up links** work once, for 14 days. The database has only their hash.
+- **Set-up links** work once, for 14 days, and only until a newer one is made. The
+  database has only their hash.
 - **Notes** are encrypted with a key that is a secret of the Worker. Each save
   carries the version it was typed on, so an older copy never replaces a newer one.
   Until the site has a note, it is kept in the browser.
