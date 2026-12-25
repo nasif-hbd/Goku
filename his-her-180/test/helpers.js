@@ -1,0 +1,98 @@
+// Runs the site in Miniflare, the same runtime Cloudflare uses, with a clock
+// the test sets and a made-up book.
+
+import { readFileSync } from 'node:fs';
+import { createHash, randomBytes } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { buildSync } from 'esbuild';
+import { convertV4MiniflareOptions, Miniflare } from 'miniflare';
+
+export const SITE = 'https://site.test';
+export const DAY = 86_400_000;
+
+/** A moment in Bangladesh, as milliseconds: at('2027-01-01 09:00'). */
+export const at = (text) => Date.parse(`${text.replace(' ', 'T')}:00+06:00`);
+
+export const secret = (bytes = 32) => randomBytes(bytes).toString('base64url');
+export const sha256 = (text) => createHash('sha256').update(text).digest('hex');
+
+const path = (name) => fileURLToPath(new URL(name, import.meta.url));
+
+/** The SQL in migrations/, one statement at a time. */
+export function migrations() {
+  return readFileSync(path('../migrations/0001_start.sql'), 'utf8')
+    .replace(/--.*$/gm, '').split(';').map((s) => s.trim()).filter(Boolean);
+}
+
+export async function startApi({ now = at('2027-01-10 12:00'), noteKey = secret() } = {}) {
+  const { outputFiles } = buildSync({
+    entryPoints: [path('./entry.js')], bundle: true, write: false, format: 'esm', target: 'es2024',
+  });
+  const mf = new Miniflare(convertV4MiniflareOptions({
+    modules: true,
+    script: outputFiles[0].text,
+    compatibilityDate: '2026-12-01',
+    d1Databases: ['DB'],
+    bindings: noteKey ? { NOTE_KEY: noteKey } : {},
+  }));
+  const db = await mf.getD1Database('DB');
+  await db.batch(migrations().map((sql) => db.prepare(sql)));
+
+  const send = (method, to, { body, cookie, origin = SITE, ip = '203.0.113.5', headers = {} } = {}) =>
+    mf.dispatchFetch(SITE + to, {
+      method,
+      redirect: 'manual',
+      headers: {
+        'CF-Connecting-IP': ip,
+        ...(cookie && { Cookie: cookie }),
+        ...(method === 'POST' && origin && { Origin: origin }),
+        ...(body !== undefined && { 'Content-Type': 'application/json' }),
+        ...headers,
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+
+  const api = {
+    db,
+    post: (to, body = {}, options = {}) => send('POST', to, { body, ...options }),
+    get: (to, options = {}) => send('GET', to, options),
+    async setNow(ms) { now = ms; await send('GET', `/__now?ms=${ms}`); },
+
+    /** Makes a set-up link the way scripts/link.mjs does, and returns its token. */
+    async link(who, days = 14) {
+      const token = secret();
+      await db.prepare('INSERT INTO links (digest, who, expires_at) VALUES (?, ?, ?)')
+        .bind(sha256(token), who, now + days * DAY).run();
+      return token;
+    },
+
+    /** Sets a person up and returns their cookie. */
+    async account(who, { salt = secret(16), key = secret() } = {}) {
+      const response = await api.post('/api/start', { token: await api.link(who), salt, key });
+      if (response.status !== 200) throw new Error(`could not set up ${who}: ${response.status}`);
+      return cookieOf(response);
+    },
+
+    /** Every value in every table, as one text. */
+    async everything() {
+      const { results } = await db.prepare(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%'").all();
+      const rows = await Promise.all(results.map(({ name }) => db.prepare(`SELECT * FROM "${name}"`).all()));
+      return JSON.stringify(rows.map((r) => r.results));
+    },
+
+    async clear() {
+      await db.batch(['sessions', 'links', 'attempts', 'accounts']
+        .map((table) => db.prepare(`DELETE FROM ${table}`)));
+    },
+    stop: () => mf.dispose(),
+  };
+  await api.setNow(now);
+  return api;
+}
+
+/** The name=value part of the cookie a response sets, or null. */
+export function cookieOf(response) {
+  const set = response.headers.get('Set-Cookie');
+  return set && set.split(';')[0];
+}
