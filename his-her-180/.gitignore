@@ -1,0 +1,8 @@
+# The books' own text and drawings. This repository is public: never commit them.
+private/
+
+node_modules/
+.wrangler/
+dist/
+__pycache__/
+test-results/
