@@ -311,6 +311,8 @@ test('a table to fill in shows what was saved in it', async () => {
   assert.deepEqual(cells(html), ['1 Jan', '"5" Jan', '<fine>', '', '', 'later', '', '', '']);
   const [table] = having(html, 'data-note');
   assert.deepEqual([table.attrs['data-note'], table.attrs['data-rev']], ['opening', '1']);
+  const longest = having(html, 'data-cell').reduce((sum, t) => sum + Number(t.attrs.maxlength) + 1, 0);
+  assert.ok(longest > 3900 && longest <= 4000, 'full cells fit in one note');
 });
 
 test('the notes page lists every note in the order of the book', async () => {
@@ -353,6 +355,20 @@ test('settings carry what a phone needs to work out this person’s own password
     const { html } = await open('/settings', cookie);
     assert.deepEqual(having(html, 'data-salt').map((t) => t.attrs['data-salt']), [salt]);
     assert.equal(tagsOf(html).find((t) => t.attrs.name === 'username').attrs.value, `${who}180`);
+  }
+});
+
+test('a password can’t end up in the address, a spelling check or a changed form', async () => {
+  for (const [path, cookie] of [['/login'], ['/start'], ['/settings', her]]) {
+    const tags = tagsOf((await open(path, cookie)).html);
+    // Before the script has loaded, a form without this would put what was typed in the address.
+    for (const form of tags.filter((t) => t.name === 'form')) assert.equal(form.attrs.method, 'post', path);
+    const passwords = tags.filter((t) => t.attrs.type === 'password');
+    assert.ok(passwords.length > 0, path);
+    for (const { attrs } of passwords) {
+      // It can be shown as plain text, and then keyboards correct it and browsers may send it off to be checked.
+      assert.deepEqual([attrs.autocapitalize, attrs.autocorrect, attrs.spellcheck], ['none', 'off', 'false'], `${path} #${attrs.id}`);
+    }
   }
 });
 

@@ -67,11 +67,12 @@ test('a new link resets the password and logs every phone out', async () => {
 });
 
 test('login needs the right key', async () => {
-  const key = secret();
-  await api.account('his', { key });
+  const [key, salt] = [secret(), secret(16)];
+  await api.account('his', { key, salt });
 
   const wrong = await api.post('/api/login', { who: 'his', key: secret() });
   assert.equal(wrong.status, 401);
+  assert.deepEqual(await wrong.json(), { salt }, 'a login page may be older than the password');
   assert.equal(cookieOf(wrong), null);
 
   const right = await api.post('/api/login', { who: 'his', key });

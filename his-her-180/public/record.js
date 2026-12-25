@@ -1,0 +1,331 @@
+// Saves what a person taps and types. Without this script the pages can only be read.
+//
+// A note is kept on the phone, under hh180:<who>:<page>, from the first letter
+// until the site has it. A bad connection or a closed page loses nothing.
+
+const { who } = document.body.dataset;
+const READER = 'hh180'; // whose book this browser has open, for its other tabs
+const DRAFTS = `hh180:${who}:`;
+const LONG_AWAY = 10 * 60_000;
+
+// Talking to the site
+
+let unanswered = 0;
+
+/** Sends one request and returns its answer, with its status. Status 0 means that nothing came back. */
+export async function post(path, body = {}) {
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), 15_000);
+  unanswered++;
+  try {
+    const response = await fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ who, ...body }),
+      keepalive: true, // arrives even if the page is closed now
+      signal: stop.signal,
+    });
+    return { ...await response.json(), status: response.status };
+  } catch {
+    return { status: 0 };
+  } finally {
+    unanswered--;
+    clearTimeout(timer);
+  }
+}
+
+// Telling the person
+
+/** The line that says what became of something: the first one after it on the page. */
+const lineAfter = (element) => [...document.querySelectorAll('[role=status]')]
+  .find((line) => element.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+/** Says why something that was tapped didn't work, where it can be seen. */
+function say(line, words) {
+  line.replaceChildren(...words);
+  line.scrollIntoView({ block: 'nearest' });
+}
+
+const link = (href, text) => Object.assign(document.createElement('a'), { href, textContent: text });
+
+const loggedOut = () => ['You’re logged out. ', link(`/login?to=${encodeURIComponent(location.pathname)}`, 'Log in'), ' to save this.'];
+
+function notSaved(status) {
+  if (status === 401) return loggedOut();
+  return [status === 0 ? 'Not saved. Check your connection, then tap again.'
+    : 'Not saved. Something went wrong on the site. Try again in a few minutes.'];
+}
+
+// What to do when the page is closed, left or put in the background. One listener
+// does all of it: once a listener has run, the browser tells the code above that
+// requests on their way have failed, and by then it's too late to send the last tap.
+const leaving = [];
+const whenLeft = (run) => leaving.push(run);
+const leave = () => { for (const run of leaving) run(); };
+addEventListener('pagehide', leave);
+document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); });
+
+// Buttons that are on or off
+
+/** The button changes at once, and goes back if the site doesn't save it. One request at a time. */
+function toggle(button, attribute, send) {
+  const line = lineAfter(button);
+  const isOn = () => button.getAttribute(attribute) === 'true';
+  let saved = isOn();
+  let sent = null; // what is on its way
+
+  const turn = (on) => {
+    button.setAttribute(attribute, String(on));
+    if (button.dataset.mark === 'done') document.querySelector('.mini .here').classList.toggle('on', on);
+  };
+
+  button.addEventListener('click', async () => {
+    turn(!isOn());
+    line.replaceChildren();
+    if (sent !== null) return; // the loop below sees the change when the answer comes
+    while (isOn() !== saved) {
+      sent = isOn();
+      const { status } = await send(sent);
+      if (status === 200) {
+        saved = sent;
+      } else {
+        turn(saved);
+        say(line, notSaved(status));
+      }
+    }
+    sent = null;
+  });
+  whenLeft(() => { if (sent !== null && sent !== isOn()) send(isOn()); });
+}
+
+for (const button of document.querySelectorAll('[data-mark]')) {
+  const { mark, day } = button.dataset;
+  toggle(button, 'aria-pressed', (on) => post('/api/mark', { day: Number(day), what: mark, on }));
+}
+for (const button of document.querySelectorAll('[data-act=flower]')) {
+  toggle(button, 'aria-checked', (on) => post('/api/flower', { on }));
+}
+
+// Notes
+//
+// A draft is { text, rev, sent }: the text, the saved version it was typed on, and
+// what has gone out since. An answer can get lost, so what the site then has may be
+// one of those texts, and nobody else's.
+
+const draftOf = (page) => JSON.parse(localStorage.getItem(DRAFTS + page));
+const keepDraft = (page, draft) => localStorage.setItem(DRAFTS + page, JSON.stringify(draft));
+const dropDraft = (page) => localStorage.removeItem(DRAFTS + page);
+const draftPages = () => Object.keys(localStorage)
+  .filter((key) => key.startsWith(DRAFTS)).map((key) => key.slice(DRAFTS.length));
+
+/** Sends a draft until the site has all of it, also what is typed meanwhile. Returns the last answer. */
+async function sendDraft(page) {
+  let answer = {};
+  for (let draft = draftOf(page); draft; draft = draftOf(page)) {
+    const { text, rev } = draft;
+    const sent = [...draft.sent, text].slice(-20);
+    keepDraft(page, { text, rev, sent });
+    answer = await post('/api/note', { page, text, rev });
+    const mine = answer.status === 409 && !answer.locked && ['', ...sent].includes(answer.text);
+    if (answer.status !== 200 && !mine) return answer;
+
+    const there = mine ? answer.text : text;
+    const latest = draftOf(page);
+    if (latest?.text === there) dropDraft(page);
+    else if (latest) keepDraft(page, { ...latest, rev: answer.rev });
+  }
+  return { ...answer, status: 200 };
+}
+
+/** Sends what other pages couldn't, and returns the pages that still have a draft. */
+async function sendOtherDrafts() {
+  for (const page of draftPages()) {
+    if (document.querySelector(`[data-note="${page}"]`)) continue;
+    const { status } = await sendDraft(page);
+    if (status === 0) break; // the others wouldn't arrive either
+  }
+  return draftPages();
+}
+
+/** The book's table to fill in, as one text: lines of cells, with tabs between them. */
+function tableText(table) {
+  const lines = [...table.tBodies[0].rows].map((row) => [...row.querySelectorAll('input')]);
+  return {
+    read: () => lines.map((cells) => cells.map((cell) => cell.value.replace(/\s+/g, ' ')).join('\t')).join('\n').trimEnd(),
+    write(text) {
+      const all = text.split('\n').map((line) => line.split('\t'));
+      lines.forEach((cells, l) => cells.forEach((cell, c) => { cell.value = all[l]?.[c] ?? ''; }));
+    },
+    show: (text) => text.split('\n').map((line) => line.split('\t').filter(Boolean).join(', ')).filter(Boolean).join('\n'),
+    first: lines[0][0],
+  };
+}
+
+const boxText = (box) => ({
+  read: () => box.value,
+  write(text) { box.value = text; },
+  show: (text) => text,
+  first: box,
+});
+
+/** Saves a text box or a table by itself: a moment after the last key, and when it is left. */
+function editor(field) {
+  const page = field.dataset.note;
+  const line = lineAfter(field);
+  const { read, write, show, first } = field.matches('table') ? tableText(field) : boxText(field);
+  let rev = Number(field.dataset.rev);
+  let timer;
+  let saving = false;
+  let choice = null;
+
+  async function save() {
+    clearTimeout(timer);
+    if (saving || choice || !draftOf(page)) return;
+    saving = true;
+    const answer = await sendDraft(page);
+    saving = false;
+    if (answer.status === 200) {
+      rev = answer.rev;
+      const full = field.maxLength > 0 && field.value.length >= field.maxLength;
+      line.textContent = full ? 'Saved. This is as long as a note can be.' : 'Saved';
+    } else if (answer.status === 409 && !answer.locked) {
+      choose(answer);
+    } else {
+      line.replaceChildren(...(answer.status === 401 ? [...loggedOut(), ' It’s kept on this phone.']
+        : ['Not saved yet. It’s kept on this phone until the site can be reached.']));
+      timer = setTimeout(save, 10_000);
+    }
+  }
+
+  /** Shows the copy that was saved somewhere else. Nothing is saved until the person picks one. */
+  function choose(other) {
+    const button = (text, look, act) => {
+      const made = Object.assign(document.createElement('button'), { type: 'button', className: look, textContent: text });
+      made.addEventListener('click', () => {
+        choice.remove();
+        choice = null;
+        line.replaceChildren();
+        first.focus();
+        act();
+      });
+      return made;
+    };
+    const buttons = Object.assign(document.createElement('div'), { className: 'buttons' });
+    buttons.append(
+      button('Keep what I typed', 'button', () => {
+        keepDraft(page, { ...draftOf(page), rev: other.rev });
+        save();
+      }),
+      button('Use the other copy', 'button quiet', () => {
+        dropDraft(page);
+        rev = other.rev;
+        write(other.text);
+      }));
+    choice = Object.assign(document.createElement('div'), { className: 'choice' });
+    choice.append(Object.assign(document.createElement('blockquote'), { textContent: show(other.text) }), buttons);
+    line.textContent = 'This note was changed somewhere else too. That copy says:';
+    line.closest('p').after(choice);
+  }
+
+  field.addEventListener('input', () => {
+    keepDraft(page, { rev, sent: [], ...draftOf(page), text: read() });
+    if (line.textContent.startsWith('Saved')) line.replaceChildren();
+    clearTimeout(timer);
+    timer = setTimeout(save, 1500);
+  });
+  field.addEventListener('change', save);
+  // Going away and coming back both count.
+  for (const event of ['online', 'pagehide']) addEventListener(event, save);
+  document.addEventListener('visibilitychange', save);
+
+  // What the site couldn't be told last time.
+  const draft = draftOf(page);
+  if (draft) {
+    const there = read();
+    write(draft.text);
+    if (draft.rev === rev || ['', draft.text, ...draft.sent].includes(there)) save();
+    else choose({ text: there, rev });
+  }
+}
+
+for (const field of document.querySelectorAll('[data-note]')) editor(field);
+
+// Logging out
+
+function action(name, act) {
+  for (const button of document.querySelectorAll(`[data-act=${name}]`)) {
+    const line = lineAfter(button);
+    button.addEventListener('click', async () => {
+      if (button.hasAttribute('aria-busy')) return;
+      button.setAttribute('aria-busy', 'true');
+      line.replaceChildren();
+      say(line, await act(button) ?? []);
+      button.removeAttribute('aria-busy');
+    });
+  }
+}
+
+const addressOf = (page) => (page.startsWith('day-') ? `/day/${page.slice(4)}` : `/book/${page}`);
+let sure = false;
+
+action('logout', async (button) => {
+  const [unsaved] = await sendOtherDrafts();
+  if (unsaved && !sure) {
+    button.textContent = 'Log out and lose it';
+    // The second half of a double tap mustn't answer a question that has only just appeared.
+    setTimeout(() => { sure = true; }, 800);
+    return ['You have a note that isn’t saved yet. ', link(addressOf(unsaved), 'Open it'), ', or log out and lose it.'];
+  }
+  const { status } = await post('/api/logout');
+  if (status !== 200) return ['You’re still logged in. Check your connection, then try again.'];
+  for (const page of draftPages()) dropDraft(page);
+  localStorage.removeItem(READER);
+  location.replace('/');
+});
+
+action('logout-others', async () => {
+  const { status } = await post('/api/logout-others');
+  return status === 200 ? ['Logged out everywhere else.'] : notSaved(status);
+});
+
+// Coming back to a page
+
+/** False, and the page goes, if its reader has logged out or someone else has logged in. */
+function stillMine() {
+  if (!who || localStorage.getItem(READER) === who) return true;
+  document.body.hidden = true;
+  location.reload();
+  return false;
+}
+
+/** Loads the page again for a new day and what was saved elsewhere, unless someone is busy on it. */
+async function refresh() {
+  const busy = () => unanswered > 0 || document.querySelector('form')
+    || [...document.querySelectorAll('[data-note]')].some((field) => draftOf(field.dataset.note));
+  // Asked for first, because reloading without a connection would leave an error page.
+  if (!busy() && (await fetch(location.href).catch(() => null))?.ok && !busy()) location.reload();
+}
+
+let leftAt = Date.now();
+whenLeft(() => { leftAt = Date.now(); });
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && stillMine() && Date.now() - leftAt > LONG_AWAY) refresh();
+});
+addEventListener('pageshow', (event) => { if (event.persisted && stillMine()) refresh(); });
+addEventListener('storage', stillMine);
+
+if (who) {
+  localStorage.setItem(READER, who);
+  const before = draftPages().length;
+  sendOtherDrafts().then((left) => { if (left.length < before && location.pathname === '/notes') location.reload(); });
+}
+
+// The app that was at this address before left a worker that shows water reminders.
+navigator.serviceWorker?.getRegistrations().then(async (workers) => {
+  for (const worker of workers) {
+    await worker.pushManager?.getSubscription().then((subscription) => subscription?.unsubscribe()).catch(() => {});
+    await worker.unregister();
+  }
+});
+
+if (document.querySelector('[data-form]')) import('./account.js');

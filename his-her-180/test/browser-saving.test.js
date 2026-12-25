@@ -1,0 +1,416 @@
+// Colouring in days and writing notes in a real browser, on good and bad connections.
+
+import assert from 'node:assert/strict';
+import { becomes, box, colour, DAY_TEN, expect, inSight, isOn, kept, launch, logIn, marksOf, noteOf, NOT_SAVED, NOT_SAVED_YET,
+  open, PASSWORD, phone, press, saved, says, site, test, tick, turn, TWO_COPIES, write } from './browser.js';
+import { at } from './helpers.js';
+
+// Colouring in
+
+test('several quick taps end as the last tap shows', async () => {
+  for (const [day, taps] of [[9, 4], [10, 5]]) {
+    const page = await open(await phone('her'), `/day/${day}`);
+    // Were taps sent side by side, the slow ones would arrive after the last.
+    let asked = 0;
+    let waiting = 0;
+    await page.route('**/api/mark', async (route) => {
+      assert.equal(++waiting, 1, 'one at a time');
+      if (asked++ % 3 === 0) await new Promise((next) => setTimeout(next, 250));
+      await route.fulfill({ response: await route.fetch() });
+      waiting--;
+    });
+    for (let i = 0; i < taps; i++) await colour(page).click();
+    await isOn(colour(page), taps % 2 === 1);
+    await page.waitForTimeout(400);
+    await page.unrouteAll({ behavior: 'wait' });
+    await becomes(async () => (await marksOf('her', day)).done, taps % 2 === 1);
+    await isOn(colour(page), taps % 2 === 1);
+  }
+});
+
+test('the last of two quick taps is saved even if the page is left at once', async () => {
+  const page = await open(await phone('her'), '/today');
+  await site.slow(400);
+  await colour(page).click();
+  await colour(page).click();
+  await page.goto('about:blank');
+  await becomes(async () => (await marksOf('her')).done, false);
+});
+
+test('a failed save says so next to what was tapped, and puts it back', async () => {
+  const context = await phone('his', { viewport: { width: 390, height: 480 } });
+  const page = await open(context, '/today');
+  const step = page.locator('.step', { has: tick(page, 'move') });
+  await context.setOffline(true);
+  await tick(page, 'move').click();
+  await expect(step.getByRole('status')).toHaveText(NOT_SAVED);
+  await inSight(step.getByRole('status'));
+  // The button is just above the bar at the foot, so there is no room for the message yet.
+  await page.evaluate(() => {
+    const bar = document.querySelector('.foot').getBoundingClientRect().top;
+    scrollBy({ top: document.querySelector('.colour').getBoundingClientRect().bottom - bar + 4, behavior: 'instant' });
+  });
+  await colour(page).click();
+  await expect(page.locator('.record > .status')).toHaveText(NOT_SAVED);
+  await inSight(page.locator('.record > .status'));
+  await isOn(colour(page), false);
+  await isOn(tick(page, 'move'), false);
+  await expect(page.locator('.mini .here')).not.toHaveClass(/\bon\b/);
+
+  await context.setOffline(false);
+  await page.route('**/api/mark', (route) => route.fulfill({ status: 500, json: {} }));
+  await colour(page).click();
+  await says(page, 'Not saved. Something went wrong on the site. Try again in a few minutes.');
+  await isOn(colour(page), false);
+
+  await page.unrouteAll();
+  await colour(page).click();
+  await tick(page, 'move').click();
+  await becomes(async () => JSON.stringify(await marksOf('his')), '{"done":true,"skin":false,"move":true,"mind":false}');
+  await expect(page.locator('.record > .status')).toHaveText('');
+  await expect(step.getByRole('status')).toHaveText('');
+});
+
+test('yesterday’s page, still open after midnight, colours in yesterday', async () => {
+  await site.setNow(at('2027-01-10 23:59'));
+  const page = await open(await phone('her'), '/today');
+  await site.setNow(at('2027-01-11 00:01'));
+  await colour(page).click();
+  await becomes(async () => (await marksOf('her', 10)).done, true);
+  assert.deepEqual(await marksOf('her', 11), {});
+});
+
+test('the switch puts a flower on the open page and takes it off again', async () => {
+  await site.sql("INSERT INTO accounts (who, salt, verifier) VALUES ('her', 'none', 'none')");
+  await site.sql("INSERT INTO days (who, day, done) VALUES ('her', 3, 1)");
+  const context = await phone('her');
+  const page = await open(context, '/settings');
+  const show = page.getByRole('switch');
+  await expect(show).not.toBeChecked();
+  await show.click();
+  await expect(show).toBeChecked();
+  await becomes(async () => JSON.stringify((await site.read('her')).open), '{"his":null,"her":[3]}');
+  await expect((await open(context, '/')).getByRole('img', { name: 'her180, 1 day coloured in' })).toBeVisible();
+
+  await context.setOffline(true);
+  await show.click();
+  await expect(show).toBeChecked();
+  await says(page, NOT_SAVED);
+  await context.setOffline(false);
+  await show.click();
+  await becomes(async () => (await site.read('her')).open.her, null);
+});
+
+// Notes
+
+test('a note saves by itself a moment after typing', async () => {
+  const context = await phone('her');
+  const page = await open(context, '/today');
+  await box(page).pressSequentially('A walk & <b>tea</b>');
+  await saved(page);
+  assert.equal(await noteOf('her'), 'A walk & <b>tea</b>');
+  assert.deepEqual(await kept(page), [], 'nothing is left on the phone');
+  await expect(box(await open(context, '/day/10'))).toHaveValue('A walk & <b>tea</b>');
+
+  await box(page).press('End');
+  await box(page).pressSequentially('!');
+  await expect(page.getByText('Saved', { exact: true })).toBeHidden();
+  await saved(page);
+  assert.equal(await noteOf('her'), 'A walk & <b>tea</b>!');
+
+  // Tapping anywhere else saves without waiting.
+  const sent = page.waitForRequest('**/api/note', { timeout: 700 });
+  await write(page, 'A walk');
+  await sent;
+});
+
+test('a note that is full says so', async () => {
+  const page = await open(await phone('her'), '/today');
+  await box(page).focus();
+  await page.keyboard.insertText('x'.repeat(4100));
+  await says(page, 'Saved. This is as long as a note can be.');
+  assert.equal(await noteOf('her'), 'x'.repeat(4000));
+});
+
+test('a note is saved when the page is left right after typing', async () => {
+  const context = await phone('her');
+  // Here a request gets away in time either way. On a slow phone only `keepalive` lets it finish.
+  await context.addInitScript(() => {
+    const real = window.fetch;
+    window.fetch = (path, how) => {
+      localStorage.setItem('asked with', JSON.stringify(how.keepalive));
+      return real(path, how);
+    };
+  });
+  const page = await open(context, '/today');
+  await box(page).fill('gone in a second');
+  await page.goto('about:blank');
+  await becomes(() => noteOf('her'), 'gone in a second');
+  await page.goto('/robots.txt');
+  assert.equal(await page.evaluate(() => localStorage.getItem('asked with')), 'true');
+});
+
+test('typing on while a save is on its way loses nothing and asks nothing', async () => {
+  const context = await phone('her');
+  const page = await open(context, '/today');
+  await site.slow(500);
+  await box(page).fill('one');
+  await turn(page, 'hidden'); // saves at once
+  await becomes(() => noteOf('her'), 'one');
+  await box(page).fill('one two');
+  await saved(page);
+  assert.equal(await noteOf('her'), 'one two');
+
+  // The same, but the page is gone before the answer comes.
+  await box(page).fill('one two three');
+  await turn(page, 'hidden');
+  await becomes(() => noteOf('her'), 'one two three');
+  await box(page).fill('one two three four');
+  await page.goto('about:blank');
+  await site.slow(0);
+  const later = await open(context, '/today');
+  await expect(box(later)).toHaveValue('one two three four');
+  await becomes(() => noteOf('her'), 'one two three four');
+  await expect(later.getByText(TWO_COPIES)).toBeHidden();
+});
+
+test('answers that get lost don’t look like a copy from somewhere else', async () => {
+  const context = await phone('her');
+  const page = await open(context, '/today');
+  // Each save arrives, but its answer doesn't.
+  const loseAnswer = async (route) => { await route.fetch(); await route.abort(); };
+  const loseSome = async (texts) => {
+    await page.route('**/api/note', loseAnswer);
+    for (const text of texts) {
+      const lost = page.waitForEvent('requestfailed');
+      await write(page, text);
+      await lost;
+      await says(page, NOT_SAVED_YET);
+    }
+    assert.equal(await noteOf('her'), texts[0], 'the later ones were meant for an older version');
+    await page.unrouteAll();
+  };
+  await loseSome(['a', 'a walk', 'a walk and']);
+  await write(page, 'a walk and tea');
+  await saved(page);
+  assert.equal(await noteOf('her'), 'a walk and tea');
+
+  // The same, but the page is closed before anything gets through.
+  await loseSome(['b', 'b and', 'b and c']);
+  await box(page).fill('b and c and d');
+  await page.close();
+  const later = await open(context, '/today');
+  await expect(box(later)).toHaveValue('b and c and d');
+  await saved(later);
+  await expect(later.getByText(TWO_COPIES)).toBeHidden();
+  assert.equal(await noteOf('her'), 'b and c and d');
+});
+
+test('a note typed offline survives closing the page and saves later', async () => {
+  const context = await phone('her');
+  let page = await open(context, '/today');
+  await write(page, 'typed at home');
+  await saved(page);
+  const other = await open(context, '/day/9');
+  await context.setOffline(true);
+  await write(page, 'typed on the bus');
+  await write(other, 'about yesterday');
+  await says(page, NOT_SAVED_YET);
+  await says(other, NOT_SAVED_YET);
+  await page.close();
+  await other.close();
+  assert.equal(await noteOf('her'), 'typed at home');
+
+  // With no way through for the first, the second isn't tried: each could take 15 seconds.
+  await context.setOffline(false);
+  let asked = 0;
+  await context.route('**/api/note', (route) => { asked++; return route.abort(); });
+  page = await open(context, '/flower');
+  await page.waitForTimeout(400);
+  assert.equal(asked, 1);
+  await context.unrouteAll();
+  await page.close();
+
+  page = await open(context, '/today');
+  await expect(box(page)).toHaveValue('typed on the bus');
+  await saved(page);
+  assert.equal(await noteOf('her'), 'typed on the bus');
+  // Any page brings in what the others left.
+  await becomes(() => noteOf('her', 'day-9'), 'about yesterday');
+  assert.deepEqual(await kept(page), []);
+});
+
+test('a note that couldn’t be saved is saved once the phone is online again', async () => {
+  const context = await phone('her');
+  const page = await open(context, '/today');
+  await context.setOffline(true);
+  await write(page, 'in the lift');
+  await says(page, NOT_SAVED_YET);
+  await context.setOffline(false);
+  await saved(page);
+  assert.equal(await noteOf('her'), 'in the lift');
+
+  // Online the whole time, but the site didn't answer: it is tried again on coming back.
+  await page.route('**/api/note', (route) => route.abort());
+  await write(page, 'in the lift again');
+  await says(page, NOT_SAVED_YET);
+  const failed = page.waitForEvent('requestfailed');
+  await turn(page, 'hidden');
+  await failed;
+  await page.unrouteAll();
+  await turn(page, 'visible');
+  await saved(page);
+  assert.equal(await noteOf('her'), 'in the lift again');
+});
+
+test('the list of notes has one that was still on the phone', async () => {
+  const context = await phone('her');
+  const page = await open(context, '/today');
+  await context.setOffline(true);
+  await write(page, 'typed on the bus');
+  await says(page, NOT_SAVED_YET);
+  await page.close();
+  await context.setOffline(false);
+  await says(await open(context, '/notes'), 'typed on the bus');
+});
+
+test('two copies of a note: the person chooses which to keep', async () => {
+  const [one, two] = [await open(await phone('her'), '/today'), await open(await phone('her'), '/today')];
+  await write(one, 'from the phone');
+  await saved(one);
+  await write(two, 'from the laptop');
+  await says(two, TWO_COPIES);
+  await says(two, 'from the phone');
+  await expect(box(two)).toHaveValue('from the laptop');
+  assert.equal(await noteOf('her'), 'from the phone', 'nothing is replaced before she has chosen');
+
+  // Still a choice after closing the page, and typing on doesn't decide it.
+  await two.reload();
+  await says(two, TWO_COPIES);
+  await write(two, 'from the laptop, longer');
+  await two.waitForTimeout(300);
+  assert.equal(await noteOf('her'), 'from the phone');
+  await press(two, 'Keep what I typed');
+  await saved(two);
+  await expect(two.getByText(TWO_COPIES)).toBeHidden();
+  assert.equal(await noteOf('her'), 'from the laptop, longer');
+
+  // And the other way round.
+  await write(one, 'phone again');
+  await says(one, TWO_COPIES);
+  await press(one, 'Use the other copy');
+  await expect(box(one)).toHaveValue('from the laptop, longer');
+  await expect(box(one)).toBeFocused();
+  assert.deepEqual(await kept(one), []);
+  await write(one, 'from the laptop, longer still');
+  await saved(one);
+  assert.equal(await noteOf('her'), 'from the laptop, longer still');
+});
+
+test('a note emptied somewhere else doesn’t need a choice', async () => {
+  const [one, two] = [await open(await phone('her'), '/today'), await open(await phone('her'), '/today')];
+  await write(one, 'first');
+  await saved(one);
+  await write(one, '');
+  await becomes(() => noteOf('her'), '');
+  await write(two, 'second');
+  await saved(two);
+  assert.equal(await noteOf('her'), 'second');
+});
+
+test('the book’s fill-in page saves its lines', async () => {
+  const context = await phone('her');
+  const page = await open(context, '/book/opening');
+  const cells = page.locator('[data-cell]');
+  await cells.nth(0).fill('3 March');
+  await cells.nth(2).fill('with\ta tab');
+  await cells.nth(4).fill('second line');
+  await saved(page);
+  assert.equal(await noteOf('her', 'opening'), '3 March\t\twith a tab\n\tsecond line');
+  const again = (await open(context, '/book/opening')).locator('[data-cell]');
+  assert.deepEqual(await again.evaluateAll((all) => all.map((cell) => cell.value)),
+    ['3 March', '', 'with a tab', '', 'second line', '', '', '', '']);
+
+  for (const nth of [0, 2, 4]) await cells.nth(nth).fill('');
+  await becomes(() => noteOf('her', 'opening'), '');
+});
+
+test('a login that has ended keeps the draft and asks to log in', async () => {
+  await site.account('her', PASSWORD);
+  const page = await open(await phone('her'), '/today');
+  await site.sql('DELETE FROM sessions');
+  await colour(page).click();
+  await expect(page.locator('.record > .status')).toHaveText('You’re logged out. Log in to save this.');
+  await isOn(colour(page), false);
+  await write(page, 'typed after the login ended');
+  await says(page, 'It’s kept on this phone.');
+  await page.locator('.note').getByRole('link', { name: 'Log in' }).click();
+  await expect(page).toHaveURL('/login?to=%2Ftoday');
+  await logIn(page, 'her');
+  await page.waitForURL('/today');
+  await expect(box(page)).toHaveValue('typed after the login ended');
+  await saved(page);
+  assert.equal(await noteOf('her'), 'typed after the login ended');
+});
+
+// Coming back to a page
+
+test('going back to the flower shows the day that was just coloured in', async () => {
+  const keeping = await launch({ ignoreDefaultArgs: ['--disable-back-forward-cache'] });
+  try {
+    const page = await open(await phone('her', { browser: keeping }), '/flower');
+    await page.getByRole('link', { name: 'Day 9', exact: true }).click();
+    await page.waitForURL('/day/9');
+    await colour(page).click();
+    await becomes(async () => (await marksOf('her', 9)).done, true);
+    await page.goBack();
+    await expect(page.getByRole('link', { name: 'Day 9, coloured in' })).toBeVisible();
+  } finally {
+    await keeping.close();
+  }
+});
+
+test('a page left open overnight shows the new day when you come back', async () => {
+  const page = await (await phone('her')).newPage();
+  await page.clock.install({ time: DAY_TEN });
+  await page.goto('/today');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Day 10');
+  await page.evaluate(() => { window.sameLoad = true; });
+
+  await turn(page, 'hidden');
+  await page.clock.fastForward('05:00');
+  await turn(page, 'visible');
+  await page.waitForTimeout(300);
+  assert.equal(await page.evaluate(() => window.sameLoad), true, 'five minutes away changes nothing');
+
+  await site.setNow(at('2027-01-11 07:00'));
+  await turn(page, 'hidden');
+  await page.clock.fastForward('11:00:00');
+  await page.context().setOffline(true);
+  await turn(page, 'visible');
+  await page.waitForTimeout(300);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Day 10', { timeout: 1 });
+
+  await page.context().setOffline(false);
+  await turn(page, 'hidden');
+  await page.clock.fastForward('11:00');
+  await turn(page, 'visible');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Day 11');
+});
+
+test('coming back never throws away what is being typed', async () => {
+  const page = await (await phone('her')).newPage();
+  await page.clock.install({ time: DAY_TEN });
+  await page.goto('/today');
+  await page.route('**/api/note', (route) => route.fulfill({ status: 409, json: { text: 'from elsewhere', rev: 5 } }));
+  await write(page, 'half a thought');
+  await says(page, TWO_COPIES);
+  await page.evaluate(() => { window.sameLoad = true; });
+  await turn(page, 'hidden');
+  await page.clock.fastForward('02:00:00');
+  await turn(page, 'visible');
+  await page.waitForTimeout(300);
+  assert.equal(await page.evaluate(() => window.sameLoad), true);
+  await says(page, TWO_COPIES);
+  await expect(box(page)).toHaveValue('half a thought');
+});

@@ -1,6 +1,10 @@
 import { html } from '../html.js';
 import { page, wordmark } from './layout.js';
 
+/** One password to type. It can be shown as plain text, so keyboards and spelling checks are kept off it. */
+export const passwordBox = (id, { label, isNew = false }) => html`<label for="${id}">${label}</label>
+<input id="${id}" name="${id}" type="password" autocomplete="${isNew ? 'new' : 'current'}-password"${isNew && html` minlength="10"`} autocapitalize="none" autocorrect="off" spellcheck="false" required>`;
+
 export const needsScript = html`<noscript><p>This needs JavaScript. Turn it on for this site, then reload the page.</p></noscript>`;
 
 export async function loginPage({ env }, to) {
@@ -16,12 +20,11 @@ export async function loginPage({ env }, to) {
     body: html`<main class="wrap">
 <p class="brand"><a href="/">his &amp; her <b>180</b></a></p>
 <h1>Log in</h1>
-<form data-form="login" data-to="${to}">
+<form method="post" data-form="login" data-to="${to}">
 <fieldset><legend>Whose book?</legend>${choice('his')}${choice('her')}</fieldset>
 ${missing.map((who) => html`<p>${who}180 isn’t set up yet. Its set-up link has to be opened first.</p>`)}
 <input class="hide" name="username" autocomplete="username" tabindex="-1" aria-hidden="true">
-<label for="password">Password</label>
-<input id="password" name="password" type="password" autocomplete="current-password" required>
+${passwordBox('password', { label: 'Password' })}
 <label class="reveal"><input type="checkbox" data-act="reveal"> Show password</label>
 <p class="status" role="alert"></p>
 <button class="button">Log in</button>

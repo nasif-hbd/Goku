@@ -1,0 +1,112 @@
+// What the browser tests share: the site, phones to open it on, and what to look for.
+//
+// They need Playwright and its Chromium, which `npm install` doesn't bring.
+// Without them the tests are skipped; README.md says how to get them.
+
+import { after, afterEach, before, beforeEach, test as run } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { at } from './helpers.js';
+import { startSite } from './site.js';
+
+const need = createRequire(import.meta.url);
+export let playwright;
+export let expect;
+try {
+  playwright = need('playwright');
+  expect = need('playwright/test').expect.configure({ timeout: 4000 });
+} catch {
+  // Skipped below.
+}
+export const test = (name, body) => run(name, { skip: !playwright && 'Playwright isn’t installed' }, body);
+
+export const DAY_TEN = at('2027-01-10 20:00');
+export const PASSWORD = 'three plain words';
+
+/** The site's certificate is signed by nobody, and its service worker needs the whole browser to accept that. */
+export const launch = (options) => playwright.chromium.launch({ args: ['--ignore-certificate-errors'], ...options });
+
+export let site;
+let browser;
+let phones = [];
+let errors = [];
+
+before(async () => {
+  if (playwright) [site, browser] = await Promise.all([startSite(playwright.request), launch()]);
+});
+beforeEach(async () => {
+  if (!playwright) return;
+  await site.clear();
+  await site.setNow(DAY_TEN);
+  await site.slow(0);
+});
+afterEach(async () => {
+  await Promise.all(phones.map((phone) => phone.close()));
+  phones = [];
+  assert.deepEqual(errors.splice(0), [], 'errors in the browser');
+});
+after(async () => {
+  await Promise.all([browser?.close(), site?.stop()]);
+});
+
+/** A phone with nothing on it, or logged in as someone. It is set to another time zone on purpose. */
+export async function phone(who, options = {}) {
+  const context = await (options.browser ?? browser).newContext({
+    baseURL: site.url, ignoreHTTPSErrors: true, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    timezoneId: 'America/Los_Angeles', ...options,
+  });
+  context.setDefaultTimeout(4000);
+  context.on('weberror', (error) => errors.push(String(error.error())));
+  context.on('console', (message) => {
+    // The browser itself reports every request that fails; the tests make some fail on purpose.
+    if (message.type() === 'error' && !message.text().startsWith('Failed to load resource')) errors.push(message.text());
+  });
+  if (who) await context.addCookies([await site.login(who)]);
+  phones.push(context);
+  return context;
+}
+
+export async function open(context, path) {
+  const page = await context.newPage();
+  await page.goto(path);
+  return page;
+}
+
+export const colour = (page) => page.locator('[data-mark=done]');
+export const tick = (page, what) => page.locator(`[data-mark=${what}]`);
+export const box = (page) => page.getByLabel('Your note');
+/** Types a note and leaves the box, which saves it at once. */
+export async function write(page, text) {
+  await box(page).fill(text);
+  await box(page).blur();
+}
+export const press = (page, name) => page.getByRole('button', { name, exact: true }).click();
+export async function logIn(page, who, password = PASSWORD) {
+  await page.locator(`.pick.${who}`).click();
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await press(page, 'Log in');
+}
+
+export const isOn = (button, on = true) => expect(button).toHaveAttribute('aria-pressed', String(on));
+export const says = (page, text) => expect(page.getByText(text)).toBeVisible();
+/** Really on the screen: not scrolled away, and not behind the bar at the foot. */
+export const inSight = (locator) => expect.poll(() => locator.evaluate((e) => {
+  const { x, y, height } = e.getBoundingClientRect();
+  return e.contains(document.elementFromPoint(x + 5, y + height / 2));
+})).toBe(true);
+export const saved = (page) => expect(page.getByText('Saved', { exact: true })).toBeVisible();
+export const becomes = (read, value) => expect.poll(read).toBe(value);
+export const marksOf = async (who, day = 10) => (await site.read(who)).marks[day] ?? {};
+export const noteOf = async (who, page = 'day-10') => (await site.read(who, page)).note.text;
+export const kept = (page) => page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('hh180:')));
+
+/** Puts the browser in the background or brings it back, as far as the page can tell. */
+export const turn = (page, visibilityState) => page.evaluate((value) => {
+  Object.defineProperty(document, 'visibilityState', { value, configurable: true });
+  Object.defineProperty(document, 'hidden', { value: value === 'hidden', configurable: true });
+  document.dispatchEvent(new Event('visibilitychange'));
+}, visibilityState);
+
+export const NOT_SAVED = 'Not saved. Check your connection, then tap again.';
+export const NOT_SAVED_YET = 'Not saved yet. It’s kept on this phone until the site can be reached.';
+export const TWO_COPIES = 'This note was changed somewhere else too. That copy says:';

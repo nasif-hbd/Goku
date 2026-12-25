@@ -2,6 +2,7 @@
 
 import { dateOf, weekDays, WEEKS } from './calendar.js';
 import { html } from './html.js';
+import { LONGEST_NOTE } from './records.js';
 
 const address = (to) => (/^(day|week)-\d+$/.test(to) ? `/${to.replace('-', '/')}` : `/book/${to}`);
 
@@ -52,10 +53,11 @@ function fillIn({ cols, rows }, page, { text, rev, locked }) {
   if (locked) return lockedNote;
   const cells = cellsOf(text);
   const lines = Array.from({ length: Math.max(rows, cells.length) }, (_, r) => r);
+  const longest = Math.floor(LONGEST_NOTE / (lines.length * cols.length)) - 1; // so that all of them fit in one note
   return html`<table class="fill" data-note="${page}" data-rev="${rev}">
 <thead><tr>${cols.map((name) => html`<th scope="col">${name}</th>`)}</tr></thead>
 <tbody>${lines.map((r) => html`<tr>${cols.map((name, c) =>
-    html`<td><input data-cell autocomplete="off" aria-label="${name}, line ${r + 1}" value="${cells[r]?.[c]}"></td>`)}</tr>
+    html`<td><input data-cell autocomplete="off" maxlength="${longest}" aria-label="${name}, line ${r + 1}" value="${cells[r]?.[c]}"></td>`)}</tr>
 `)}</tbody></table>
 <p class="hint">Only shown to you. <span role="status"></span></p>`;
 }

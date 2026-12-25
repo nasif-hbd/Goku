@@ -1,0 +1,339 @@
+// Logging in and out, and every screen, in a real browser.
+
+import assert from 'node:assert/strict';
+import { becomes, colour, expect, inSight, isOn, kept, launch, logIn, marksOf, noteOf, NOT_SAVED_YET, open,
+  PASSWORD, phone, press, saved, says, site, test, TWO_COPIES, write } from './browser.js';
+
+// Coming in
+
+test('set up, colour in a day, close and reopen: still coloured in', async () => {
+  const link = await site.link('her');
+  const first = await phone();
+  const page = await open(first, link);
+  await says(page, 'This is for her180.');
+  await page.getByLabel('New password').fill(PASSWORD);
+  await press(page, 'Save password');
+  await page.waitForURL('/cover');
+
+  await page.goto('/today');
+  await isOn(colour(page), false);
+  await colour(page).click();
+  await says(page, 'Coloured in');
+  await expect(page.locator('.mini .here')).toHaveClass(/\bon\b/);
+  await becomes(async () => (await marksOf('her')).done, true);
+
+  const left = await first.storageState();
+  const days = (left.cookies[0].expires - Date.now() / 1000) / 86_400;
+  assert.ok(days > 180, `logged in for ${days} days`);
+  await first.close();
+  const again = await open(await phone(null, { storageState: left }), '/today');
+  await isOn(colour(again));
+
+  // Someone who opens the old message again finds the way in.
+  const used = await open(await phone(), link);
+  await says(used, 'This link has been used already');
+  await expect(used.getByRole('link', { name: 'log in' })).toHaveAttribute('href', '/login');
+});
+
+test('the password from a set-up link logs in, whichever way its letters are put together', async () => {
+  const page = await open(await phone(), await site.link('his'));
+  await page.getByLabel('New password').fill('caf\u00e9 au lait');
+  await press(page, 'Save password');
+  await page.waitForURL('/cover');
+
+  const other = await open(await phone(), '/login');
+  await logIn(other, 'his', 'cafe\u0301 au lait');
+  await other.waitForURL('/today');
+});
+
+test('tapping twice saves a password once', async () => {
+  const page = await open(await phone(), await site.link('his'));
+  let asked = 0;
+  page.on('request', (request) => { if (request.url().endsWith('/api/start')) asked++; });
+  await site.slow(700);
+  await page.getByLabel('New password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Save password' }).dblclick();
+  await page.waitForURL('/cover');
+  assert.equal(asked, 1);
+});
+
+test('a set-up link that is missing, too old or can’t be checked says so', async () => {
+  const context = await phone();
+  await says(await open(context, '/start'), 'Open the set-up link you were sent.');
+  await says(await open(context, `${await site.link('his', -1)}`), 'This link has been used already, or it’s more than 14 days old.');
+
+  const page = await context.newPage();
+  const link = await site.link('his');
+  await page.route('**/api/start/look', (route) => route.abort());
+  await page.goto(link);
+  await says(page, 'Your link couldn’t be checked.');
+  await page.unrouteAll();
+  await page.reload();
+  await says(page, 'This is for his180.');
+
+  // Another link opened in the same tab only changes what comes after the #.
+  await page.goto(await site.link('her'));
+  await says(page, 'This is for her180.');
+});
+
+test('a wrong password says so, and the right one opens the page that was asked for', async () => {
+  await site.account('his', 'another password');
+  await site.account('her', PASSWORD);
+  const page = await open(await phone(), '/week/2');
+  await expect(page).toHaveURL('/login?to=%2Fweek%2F2');
+
+  // All of it with the keyboard.
+  await page.locator('.brand a').focus();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('[name=username]')).toHaveValue('her180');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('not my password');
+  await page.keyboard.press('Enter');
+  await says(page, 'That password isn’t right.');
+  await expect(page.getByLabel('Password', { exact: true })).toBeFocused();
+  await page.keyboard.press('ControlOrMeta+A');
+  await page.keyboard.type(PASSWORD);
+  await page.keyboard.press('Enter');
+  await page.waitForURL('/week/2');
+});
+
+test('a password can be looked at while typing it', async () => {
+  await site.account('his', PASSWORD);
+  const page = await open(await phone(), '/login');
+  const password = page.getByLabel('Password', { exact: true });
+  await expect(password).toHaveAttribute('type', 'password');
+  await page.getByLabel('Show password').check();
+  await expect(password).toHaveAttribute('type', 'text');
+  await page.getByLabel('Show password').uncheck();
+  await expect(password).toHaveAttribute('type', 'password');
+});
+
+test('a password manager that fills in the name also chooses the book', async () => {
+  await site.account('his', PASSWORD);
+  await site.account('her', PASSWORD);
+  const page = await open(await phone(), '/login');
+  await page.locator('[name=username]').evaluate((input) => {
+    input.value = 'his180';
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await expect(page.locator('.pick.his input')).toBeChecked();
+});
+
+test('after too many tries the site says how long to wait', async () => {
+  await site.account('his', PASSWORD);
+  const page = await open(await phone(), '/login');
+  await page.locator('.pick.his').click();
+  await page.route('**/api/login', (route) => route.fulfill({ status: 429, json: { minutes: 12 } }));
+  await page.getByLabel('Password', { exact: true }).fill('guess');
+  await press(page, 'Log in');
+  await says(page, 'Too many tries. Try again in 12 minutes.');
+  await page.unrouteAll();
+  await page.context().setOffline(true);
+  await press(page, 'Log in');
+  await says(page, 'The site can’t be reached. Check your connection, then try again.');
+});
+
+test('a login page opened before the password changed still takes the new one', async () => {
+  await site.account('her', 'the old password');
+  const page = await open(await phone(), '/login');
+  await site.account('her', PASSWORD);
+  await logIn(page, 'her');
+  await page.waitForURL('/today');
+});
+
+test('changing the password works, twice in a row too', async () => {
+  await site.account('her', PASSWORD);
+  const page = await open(await phone('her'), '/settings');
+  const change = async (from, to) => {
+    await page.getByLabel('Current password').fill(from);
+    await page.getByLabel('New password').fill(to);
+    await press(page, 'Change password');
+  };
+  await change('something else', 'a second password');
+  await says(page, 'Your current password isn’t right.');
+  await change(PASSWORD, 'a second password');
+  await says(page, 'Password changed.');
+  await expect(page.getByLabel('Current password')).toHaveValue('');
+  await change('a second password', 'a third password');
+  await says(page, 'Password changed.');
+
+  const other = await open(await phone(), '/login');
+  await logIn(other, 'her', 'a third password');
+  await other.waitForURL('/today');
+});
+
+// One phone for both
+
+test('logging out clears drafts and the back button shows nothing', async () => {
+  // As real browsers do, this one keeps pages it has left; Playwright turns that off.
+  const keeping = await launch({ ignoreDefaultArgs: ['--disable-back-forward-cache'] });
+  try {
+    const context = await phone('her', { browser: keeping });
+    const page = await open(context, '/today');
+    await page.evaluate(() => localStorage.setItem('hh180:his:day-9', '{"text":"his own","rev":0}'));
+    await context.route('**/api/note', (route) => route.abort());
+    await write(page, 'only for me');
+    await says(page, NOT_SAVED_YET);
+    await page.goto('/settings');
+    await context.unrouteAll();
+    await press(page, 'Log out');
+    await page.waitForURL('/');
+    assert.equal(await noteOf('her'), 'only for me', 'saved on the way out');
+    assert.deepEqual(await kept(page), ['hh180:his:day-9'], 'only hers are gone');
+
+    await page.goBack();
+    await expect(page).toHaveURL('/login?to=%2Ftoday');
+    assert.doesNotMatch(await page.content(), /only for me|her title/);
+  } finally {
+    await keeping.close();
+  }
+});
+
+test('a page left open by one never saves into the book of the other', async () => {
+  const context = await phone('her');
+  const page = await open(context, '/today');
+  // Her login has ended, and he has logged in with the same browser. The old page hasn't noticed.
+  await context.addCookies([await site.login('his')]);
+  await colour(page).click();
+  await expect(page.locator('.record > .status')).toHaveText('You’re logged out. Log in to save this.');
+  await write(page, 'only for me');
+  await says(page, 'It’s kept on this phone.');
+  assert.deepEqual(await site.read('his', 'day-10'), await site.read('her', 'day-10'), 'neither has anything');
+  assert.equal(await noteOf('his'), '');
+});
+
+test('logging out asks first when a note would be lost', async () => {
+  const context = await phone('her', { viewport: { width: 390, height: 600 } });
+  await context.route('**/api/note', async (route) => {
+    await new Promise((next) => setTimeout(next, 200));
+    await route.fulfill({ status: 409, json: { text: 'from elsewhere', rev: 5 } });
+  });
+  const page = await open(context, '/today');
+  await write(page, 'typed here');
+  await says(page, TWO_COPIES);
+  const settings = await open(context, '/settings');
+  // The second half of a double tap must not answer a question that nobody has read yet.
+  const button = settings.locator('[data-act=logout]');
+  await button.dblclick();
+  await says(settings, 'You have a note that isn’t saved yet. Open it, or log out and lose it.');
+  await button.click();
+  await settings.waitForTimeout(300);
+  await inSight(settings.getByText('You have a note that isn’t saved yet.'));
+  assert.deepEqual(await kept(settings), ['hh180:her:day-10']);
+  await settings.waitForTimeout(600);
+  await expect(settings.getByRole('link', { name: 'Open it' })).toHaveAttribute('href', '/day/10');
+  await press(settings, 'Log out and lose it');
+  await settings.waitForURL('/');
+  assert.deepEqual(await kept(settings), []);
+});
+
+test('logging out needs a connection, and says so', async () => {
+  const context = await phone('his');
+  const page = await open(context, '/settings');
+  await context.setOffline(true);
+  await press(page, 'Log out');
+  await says(page, 'You’re still logged in. Check your connection, then try again.');
+  await context.setOffline(false);
+  await site.slow(300);
+  const others = page.getByRole('button', { name: 'Log out everywhere else' });
+  await others.click();
+  await expect(others).toHaveAttribute('aria-busy', 'true');
+  await says(page, 'Logged out everywhere else.');
+  await expect(others).not.toHaveAttribute('aria-busy');
+  await site.slow(0);
+  await press(page, 'Log out');
+  await page.waitForURL('/');
+  assert.deepEqual(await site.sql('SELECT who FROM sessions'), []);
+});
+
+test('other open tabs stop showing a book once its owner logs out', async () => {
+  const context = await phone('her');
+  const [tab, settings] = [await open(context, '/day/9'), await open(context, '/settings')];
+  await press(settings, 'Log out');
+  await tab.waitForURL('/login?to=%2Fday%2F9');
+
+  await context.addCookies([await site.login('his')]);
+  await tab.goto('/day/9');
+  const left = await open(context, '/day/8');
+  await context.addCookies([await site.login('her')]);
+  await tab.goto('/day/9');
+  await expect(left.getByText('her body 8')).toBeVisible();
+});
+
+// The rest
+
+test('the old app’s service worker is removed, and its reminders with it', async () => {
+  await site.before(true);
+  const context = await phone();
+  const register = async () => {
+    const page = await open(context, '/robots.txt'); // a page without the site's script
+    await page.evaluate(async () => { await navigator.serviceWorker.register('/sw.js'); await navigator.serviceWorker.ready; });
+    return page;
+  };
+  const workers = (page) => page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length);
+
+  // On a phone that opens the new site. A real subscription needs Google's servers, so this one is made up.
+  await context.addInitScript(() => {
+    PushManager.prototype.getSubscription = async () => ({ unsubscribe: async () => { localStorage.setItem('unsubscribed', 'yes'); } });
+  });
+  assert.equal(await workers(await register()), 1);
+  const page = await open(context, '/');
+  await expect.poll(() => workers(page)).toBe(0);
+  assert.equal(await page.evaluate(() => localStorage.getItem('unsubscribed')), 'yes');
+
+  // And on one that doesn't: the browser looks for a newer sw.js by itself.
+  const never = await register();
+  assert.equal(await workers(never), 1);
+  await site.before(false);
+  await never.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
+  await expect.poll(() => workers(never)).toBe(0);
+});
+
+test('on the open page the coloured days light up part by part, unless the phone asks for less motion', async () => {
+  await site.sql("INSERT INTO accounts (who, salt, verifier, flower_open) VALUES ('his', 'none', 'none', 1)");
+  for (const day of [1, 2, 5]) await site.sql("INSERT INTO days (who, day, done) VALUES ('his', ?, 1)", day);
+  const moving = (page) => page.evaluate(() => document.getAnimations().filter((a) => a instanceof CSSAnimation).length);
+  const page = await open(await phone(), '/');
+  assert.equal(await moving(page), 3);
+  await expect.poll(() => moving(page)).toBe(0);
+  assert.equal(await moving(await open(await phone(null, { reducedMotion: 'reduce' }), '/')), 0);
+});
+
+test('every screen works with the keyboard and has no sideways scroll at 320 px', async () => {
+  await site.account('his', PASSWORD);
+  const narrow = { viewport: { width: 320, height: 640 }, reducedMotion: 'reduce' };
+  const screens = [
+    [await phone(null, narrow), ['/', '/login', '/start', '/nothing-here']],
+    [await phone('her', narrow), ['/today', '/day/9', '/day/30', '/day/180', '/week/2', '/flower', '/book', '/book/how',
+      '/book/opening', '/cover', '/closing', '/notes', '/settings']],
+  ];
+  for (const [context, paths] of screens) {
+    const page = await context.newPage();
+    for (const path of paths) {
+      await page.goto(path);
+      const width = await page.evaluate(() => document.documentElement.scrollWidth);
+      assert.ok(width <= 320, `${path} is ${width} px wide`);
+      const small = await page.evaluate(() => [...document.querySelectorAll('input:not([type=radio], [type=checkbox], .hide), textarea')]
+        .filter((e) => parseFloat(getComputedStyle(e).fontSize) < 16).length);
+      assert.equal(small, 0, `${path}: iPhones zoom in on text boxes with letters under 16 px`);
+      const count = await page.evaluate(() => {
+        window.stops = [...document.querySelectorAll('a[href], button, input, textarea')]
+          .filter((e) => !e.disabled && e.tabIndex >= 0 && e.getClientRects().length)
+          // Radio buttons are one stop: the arrow keys move between them.
+          .filter((e, i, all) => e.type !== 'radio' || all.find((other) => other.name === e.name) === e);
+        return window.stops.length;
+      });
+      for (let i = 0; i < count; i++) {
+        await page.keyboard.press('Tab');
+        const [at, ring] = await page.evaluate(() => {
+          const on = document.activeElement;
+          const drawn = [on, on.nextElementSibling, on.querySelector('circle')].filter(Boolean).map((e) => getComputedStyle(e));
+          return [window.stops.indexOf(on), drawn.some((s) => (s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 2) || parseFloat(s.strokeWidth) >= 4)];
+        });
+        assert.equal(at, i, `${path}: Tab ${i + 1} goes to stop ${at + 1}`);
+        assert.ok(ring, `${path}: stop ${i + 1} doesn’t show that it has the focus`);
+      }
+    }
+  }
+});

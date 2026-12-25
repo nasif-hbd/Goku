@@ -1,0 +1,112 @@
+// Choosing, typing and changing a password. The password itself never leaves the
+// browser. The site gets a key worked out from it, slowly on purpose, so that
+// guessing passwords is slow too.
+
+import { post } from './record.js';
+
+const ROUNDS = 600_000;
+
+const bytesOf = (text) => new TextEncoder().encode(text);
+const base64 = (bytes) => btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+const newSalt = () => base64(crypto.getRandomValues(new Uint8Array(16)));
+
+async function keyFrom(password, salt) {
+  // Keyboards can put the same letter together in different ways.
+  const typed = await crypto.subtle.importKey('raw', bytesOf(password.normalize('NFKC')), 'PBKDF2', false, ['deriveBits']);
+  const how = { name: 'PBKDF2', hash: 'SHA-256', salt: bytesOf(salt), iterations: ROUNDS };
+  return base64(new Uint8Array(await crypto.subtle.deriveBits(how, typed, 256)));
+}
+
+function whyNot({ status, minutes }) {
+  if (status === 429) return `Too many tries. Try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`;
+  if (status === 0) return 'The site can’t be reached. Check your connection, then try again.';
+  return 'Something went wrong on the site. Try again in a few minutes.';
+}
+
+/** Shows the part of the set-up page that fits: checking, none, gone, failed or ready. */
+function show(when) {
+  for (const part of document.querySelectorAll('[data-when]')) part.hidden = part.dataset.when !== when;
+}
+
+const token = location.hash.slice(1);
+
+/** What each form does. Returns what to say, or nothing when it goes to another page. */
+const FORMS = {
+  async login({ elements, dataset }) {
+    const pick = [...elements.who].find((radio) => radio.checked);
+    const attempt = async () => post('/api/login', { who: pick.value, key: await keyFrom(elements.password.value, pick.dataset.salt) });
+    let answer = await attempt();
+    if (answer.status === 401 && answer.salt !== pick.dataset.salt) {
+      // The password was changed after this page was opened.
+      pick.dataset.salt = answer.salt;
+      answer = await attempt();
+    }
+    if (answer.status === 200) return location.replace(dataset.to);
+    return answer.status === 401 ? 'That password isn’t right.' : whyNot(answer);
+  },
+
+  async start({ elements }) {
+    const salt = newSalt();
+    const answer = await post('/api/start', { token, salt, key: await keyFrom(elements.new.value, salt) });
+    if (answer.status === 200) return location.replace('/cover');
+    if (answer.status === 410) return show('gone');
+    return whyNot(answer);
+  },
+
+  async password(form) {
+    const { elements, dataset } = form;
+    const salt = newSalt();
+    const [key, newKey] = await Promise.all([keyFrom(elements.password.value, dataset.salt), keyFrom(elements.new.value, salt)]);
+    const answer = await post('/api/password', { key, salt, newKey });
+    if (answer.status === 403) return 'Your current password isn’t right.';
+    if (answer.status === 401) return location.reload();
+    if (answer.status !== 200) return whyNot(answer);
+    dataset.salt = salt;
+    form.reset();
+    return 'Password changed. Anywhere else you were logged in, you’ll have to log in again.';
+  },
+};
+
+for (const form of document.querySelectorAll('[data-form]')) {
+  const line = form.querySelector('.status');
+  const reveal = form.querySelector('[data-act=reveal]');
+  const passwords = [...form.querySelectorAll('[type=password]')];
+  const look = () => { for (const input of passwords) input.type = reveal.checked ? 'text' : 'password'; };
+  look();
+  reveal.addEventListener('change', look);
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (form.getAttribute('aria-busy') === 'true') return;
+    form.setAttribute('aria-busy', 'true');
+    line.textContent = '';
+    reveal.checked = false; // so that the browser offers to remember a password, not a plain text
+    look();
+    line.textContent = await FORMS[form.dataset.form](form) ?? '';
+    form.removeAttribute('aria-busy');
+    if (passwords[0].value) passwords[0].focus();
+  });
+}
+
+// Password managers tell the two accounts apart by the hidden name.
+for (const form of document.querySelectorAll('[data-form=login]')) {
+  const { username, who } = form.elements;
+  for (const radio of who) {
+    radio.addEventListener('change', () => { username.value = `${radio.value}180`; });
+    username.addEventListener('change', () => { if (username.value === `${radio.value}180` && !radio.disabled) radio.checked = true; });
+  }
+}
+
+/** Finds out whose set-up link this is, and if it still works. */
+async function readLink(form) {
+  if (!/^[\w-]{43}$/.test(token)) return show('none');
+  const { status, who } = await post('/api/start/look', { token });
+  form.querySelector('[data-name]').textContent = `${who}180`;
+  form.elements.username.value = `${who}180`;
+  show(status === 200 ? 'ready' : status === 410 ? 'gone' : 'failed');
+}
+
+for (const form of document.querySelectorAll('[data-form=start]')) {
+  readLink(form);
+  addEventListener('hashchange', () => location.reload()); // another link, opened in the same tab
+}

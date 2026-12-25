@@ -5,7 +5,12 @@ import { marks, note, notes, openFlowers } from '../src/records.js';
 import { books } from './fixture.js';
 
 let ms = 0;
+let slow = 0;
+let before = false;
 const app = createApp({ books, now: () => ms });
+
+/** What the app that was at this address before had as its sw.js, in short. */
+const SW_BEFORE = "self.addEventListener('install', () => self.skipWaiting()); self.addEventListener('push', () => {});";
 
 export default {
   async fetch(request, env) {
@@ -24,6 +29,24 @@ export default {
         open: { his: open.his && [...open.his], her: open.her && [...open.her] },
       });
     }
-    return app.fetch(request, env);
+    // The rest is for test/site.js.
+    if (url.pathname === '/__sql') {
+      const { text, values } = await request.json();
+      return Response.json((await env.DB.prepare(text).bind(...values).all()).results);
+    }
+    if (url.pathname === '/__slow') {
+      slow = Number(url.searchParams.get('ms'));
+      return new Response('ok');
+    }
+    if (url.pathname === '/__before') {
+      before = url.searchParams.get('on') === '1';
+      return new Response('ok');
+    }
+    if (url.pathname === '/sw.js') {
+      return before ? new Response(SW_BEFORE, { headers: { 'Content-Type': 'text/javascript' } }) : env.ASSETS.fetch(request);
+    }
+    const response = await app.fetch(request, env);
+    if (slow && url.pathname.startsWith('/api/')) await new Promise((next) => setTimeout(next, slow));
+    return response;
   },
 };

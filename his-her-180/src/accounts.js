@@ -117,11 +117,12 @@ async function login(context) {
 
   const made = await newLogin();
   // Compared as it is stored, so a password changed at this moment can't leave the old one logged in.
+  const salt = await saltOf(env, body.who);
   const row = await env.DB.prepare(
     `INSERT INTO sessions (digest, who, expires_at)
      SELECT ?, who, ? FROM accounts WHERE who = ? AND verifier = ? RETURNING who`)
-    .bind(made.id, now + YEAR, body.who, await verifier(await saltOf(env, body.who), body.key)).first();
-  if (!row) return reply(401);
+    .bind(made.id, now + YEAR, body.who, await verifier(salt, body.key)).first();
+  if (!row) return reply(401, { salt }); // the browser may have used the one from before a new password
   await env.DB.batch([
     forgetTries(context),
     env.DB.prepare('DELETE FROM sessions WHERE expires_at <= ?').bind(now),

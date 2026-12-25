@@ -74,8 +74,9 @@ export function createApp({ books, now = Date.now }) {
     if (Number(request.headers.get('Content-Length')) > LARGEST_BODY) return reply(413);
     const time = now();
     const me = await accounts.session(request, env, time);
-    if (!me && MEMBERS.has(url.pathname)) return reply(401);
     const body = await request.json().catch(() => null);
+    // A page says whose it is. One left open by her can't save into his book once he has logged in.
+    if (MEMBERS.has(url.pathname) && (!me || (body?.who ?? me.who) !== me.who)) return reply(401);
     return handler({ request, env, now: time, body, me, books });
   }
 

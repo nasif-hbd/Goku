@@ -3,7 +3,7 @@
 
 import { html } from '../html.js';
 import { page } from './layout.js';
-import { needsScript } from './login.js';
+import { needsScript, passwordBox } from './login.js';
 
 export const startPage = () => page({
   title: 'Choose a password',
@@ -13,13 +13,12 @@ export const startPage = () => page({
 <h1>Choose <em>a password.</em></h1>
 <p data-when="checking">Checking your link…</p>
 <p data-when="none" hidden>Open the set-up link you were sent. It ends in a long row of letters and numbers.</p>
-<p data-when="gone" hidden>This link has been used already, or it’s more than 14 days old. Ask for a new one.</p>
+<p data-when="gone" hidden>This link has been used already, or it’s more than 14 days old. If you’ve chosen a password, <a href="/login">log in</a>. If not, ask for a new link.</p>
 <p data-when="failed" hidden>Your link couldn’t be checked. See if you’re online, then reload this page.</p>
-<form data-form="start" data-when="ready" hidden>
+<form method="post" data-form="start" data-when="ready" hidden>
 <p>This is for <b data-name></b>. Use at least 10 characters. A few words in a row are easy to remember.</p>
 <input class="hide" name="username" autocomplete="username" tabindex="-1" aria-hidden="true">
-<label for="new">New password</label>
-<input id="new" name="new" type="password" autocomplete="new-password" minlength="10" required>
+${passwordBox('new', { label: 'New password', isNew: true })}
 <label class="reveal"><input type="checkbox" data-act="reveal"> Show password</label>
 <p class="status" role="alert"></p>
 <button class="button">Save password</button>

@@ -222,3 +222,13 @@ test('resetting a password keeps the records', async () => {
   assert.deepEqual(marks, { 1: { done: true, skin: false, move: false, mind: false } });
   assert.deepEqual(notes, [{ page: 'day-1', text: 'kept' }]);
 });
+
+test('a page made for one person can’t save for the other', async () => {
+  const wrong = [['/api/mark', { day: 3, what: 'done', on: true }], ['/api/flower', { on: true }], ['/api/note', { page: 'day-3', text: 'hers', rev: 0 }]];
+  for (const [path, body] of wrong) {
+    assert.equal((await api.post(path, { ...body, who: 'her' }, { cookie: his })).status, 401, path);
+    assert.deepEqual(await api.read('his', 'day-3'), await api.read('her', 'day-3'), `${path} changed something`);
+    assert.equal((await api.post(path, { ...body, who: 'his' }, { cookie: his })).status, 200, path);
+    await api.db.batch([api.db.prepare('DELETE FROM days'), api.db.prepare('DELETE FROM notes'), api.db.prepare('UPDATE accounts SET flower_open = 0')]);
+  }
+});

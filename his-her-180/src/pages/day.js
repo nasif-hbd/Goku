@@ -13,11 +13,11 @@ export const doneDays = (all) => new Set([...all].filter(([, m]) => m.done).map(
 
 const step = ({ art, head, says, tick }) => html`<div class="step"><span class="badge">${icon(art)}</span>
 <div><h2>${head}</h2>
-${says}</div>${tick}</div>`;
+${says}</div>${tick && html`${tick}<p class="status" role="status"></p>`}</div>`;
 
 const noteBox = (day, { text, rev, locked }) => html`<section class="note">
 <label for="note">Your note</label> <span class="hint" id="hint">Only shown to you</span>
-${locked ? lockedNote : html`<textarea id="note" aria-describedby="hint" maxlength="${LONGEST_NOTE}" data-note="day-${day}" data-rev="${rev}">
+${locked ? lockedNote : html`<textarea id="note" aria-describedby="hint" autocomplete="off" maxlength="${LONGEST_NOTE}" data-note="day-${day}" data-rev="${rev}">
 ${text}</textarea>
 <p class="status" role="status"></p>`}
 </section>`;
