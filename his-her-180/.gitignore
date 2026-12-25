@@ -1,6 +1,9 @@
 # The books' own text and drawings. This repository is public: never commit them.
 private/
 
+# Made by npm run online
+wrangler.online.json
+
 node_modules/
 .wrangler/
 dist/

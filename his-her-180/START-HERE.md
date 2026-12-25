@@ -1,0 +1,105 @@
+# Put his & her 180 online
+
+These steps are for Windows. You need the Cloudflare login that has ylarena.online.
+
+## 1. Save what is in the old app
+
+The old app goes offline when the new site takes over 180.ylarena.online. Its
+records stay in its own database and are not copied to the new site. To keep a
+copy you can read, do this first:
+
+1. Open https://180.ylarena.online and log in.
+2. Open **Settings** and press **Export all my records**.
+
+Everyone who uses the old app has to do this with their own login.
+
+## 2. Get the folder ready
+
+1. Right-click the zip, choose **Extract All**, and open the new folder. You are in
+   the right place when you see `package.json`.
+2. If you don't have Node.js yet, install the **LTS** version from https://nodejs.org.
+   It has to be 22.12 or newer.
+3. Click the address bar at the top of the folder's window, type `cmd` and press
+   Enter. A black window opens. The commands below go in there.
+4. Type this, press Enter, and wait until you can type again:
+
+```bash
+npm ci
+```
+
+## 3. Put it online
+
+```bash
+npm run online
+```
+
+1. It says what will happen. Type `yes`.
+2. If your browser opens, log in to Cloudflare, allow Wrangler, and go back to the
+   black window. Wrangler is Cloudflare's own tool.
+3. Wrangler asks whether 180.ylarena.online should point to the new site, and shows
+   the name of the app that has the address now. **Write that name down.** You need
+   it if you ever want to go back. Then type `y`.
+
+If something goes wrong, it stops and says why. Run the same command again once
+that is sorted out. It goes on from where it stopped.
+
+## 4. Send the links
+
+At the end you see two links, one for his180 and one for her180. Whoever opens a
+link chooses the password for that book, so send each person only their own link,
+and send it privately. Each link works once, for 14 days.
+
+After that the phone stays logged in. To open the site like an app, choose **Add to
+Home Screen** in the phone’s browser. An iPhone may ask for the password once more
+there.
+
+Day 1 is Friday 1 January 2027. Until then the books can be read, and nothing can
+be coloured in yet.
+
+## Later
+
+**A forgotten password, or a link that is too old.** Open the black window in this
+folder again and type one of these:
+
+```bash
+npm run link -- his
+```
+
+```bash
+npm run link -- her
+```
+
+The new link lets that person choose a new password. Their days and notes stay.
+
+**This folder.** Keep it, because new links are made from here. Don't put it on
+GitHub or share it: the folder `private` holds the text of both books.
+
+## Going back to the old app
+
+The old app is still in your Cloudflare account, only without its address. The
+names in Cloudflare's dashboard can differ a little from these.
+
+1. Open https://dash.cloudflare.com, then **Workers & Pages**, then `his-her-180`.
+2. Under **Settings**, **Domains & Routes**, remove 180.ylarena.online.
+3. Go back to **Workers & Pages** and open the old app, by the name you wrote down.
+4. Under **Settings**, **Domains & Routes**, add 180.ylarena.online as a custom
+   domain.
+
+To use the new site again, run `npm run online`. Its days and notes will still be
+there.
+
+One thing doesn't come back by itself. A phone that has opened the new site no
+longer gets the old app's water reminders. They have to be switched on again in the
+old app.
+
+## Good to know
+
+- **Never delete `his-her-180` in Cloudflare**, neither the Worker nor the database.
+  The key that locks the notes is in the Worker. Without it, nobody can read the
+  notes again.
+- **Who can read the notes.** On the site, only the person who wrote them. In the
+  database they are locked. But whoever has the Cloudflare login could put a changed
+  version of the site online that shows them.
+- **If the site asks for an emailed code** before it opens, Cloudflare Access is
+  switched on for the address. In the dashboard, open **Zero Trust**, **Access**,
+  **Applications**, and take 180.ylarena.online off the application that has it.

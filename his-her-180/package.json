@@ -8,6 +8,8 @@
     "node": ">=22.12.0"
   },
   "scripts": {
+    "online": "node scripts/online.mjs",
+    "link": "node scripts/link.mjs",
     "test": "node --test \"test/*.test.js\""
   },
   "devDependencies": {
