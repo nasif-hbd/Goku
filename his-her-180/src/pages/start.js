@@ -1,0 +1,29 @@
+// Where a set-up link leads. The link's secret is after the #, which browsers
+// don't send, so public/account.js reads it and shows the part that fits.
+
+import { html } from '../html.js';
+import { page } from './layout.js';
+import { needsScript } from './login.js';
+
+export const startPage = () => page({
+  title: 'Choose a password',
+  look: 'dark door',
+  body: html`<main class="wrap">
+<p class="brand">his &amp; her <b>180</b></p>
+<h1>Choose <em>a password.</em></h1>
+<p data-when="checking">Checking your link…</p>
+<p data-when="none" hidden>Open the set-up link you were sent. It ends in a long row of letters and numbers.</p>
+<p data-when="gone" hidden>This link has been used already, or it’s more than 14 days old. Ask for a new one.</p>
+<p data-when="failed" hidden>Your link couldn’t be checked. See if you’re online, then reload this page.</p>
+<form data-form="start" data-when="ready" hidden>
+<p>This is for <b data-name></b>. Use at least 10 characters. A few words in a row are easy to remember.</p>
+<input class="hide" name="username" autocomplete="username" tabindex="-1" aria-hidden="true">
+<label for="new">New password</label>
+<input id="new" name="new" type="password" autocomplete="new-password" minlength="10" required>
+<label class="reveal"><input type="checkbox" data-act="reveal"> Show password</label>
+<p class="status" role="alert"></p>
+<button class="button">Save password</button>
+</form>
+${needsScript}
+</main>`,
+});

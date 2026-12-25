@@ -1,0 +1,411 @@
+import { after, before, beforeEach, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { books } from './fixture.js';
+import { at, SITE, startApi } from './helpers.js';
+import { assertSays, assertSound, bookTexts, crawl, linksOf, tagsOf, textOf, typedNote } from './html.js';
+
+let api;
+let his;
+let her;
+const DAY_TEN = at('2027-01-10 12:00');
+
+before(async () => { api = await startApi({ now: DAY_TEN }); });
+beforeEach(async () => {
+  await api.clear();
+  await api.setNow(DAY_TEN);
+  [his, her] = await Promise.all([api.account('his'), api.account('her')]);
+});
+after(() => api.stop());
+
+async function open(path, cookie) {
+  const response = await api.get(path, { cookie });
+  return { status: response.status, to: response.headers.get('Location'), headers: response.headers, html: await response.text() };
+}
+
+async function ok(request) {
+  assert.equal((await request).status, 200);
+}
+const mark = (cookie, day, what = 'done') => ok(api.post('/api/mark', { day, what, on: true }, { cookie }));
+const save = (cookie, page, text) => ok(api.post('/api/note', { page, text, rev: 0 }, { cookie }));
+const showFlower = (cookie, on = true) => ok(api.post('/api/flower', { on }, { cookie }));
+
+const having = (html, attribute) => tagsOf(html).filter((t) => attribute in t.attrs);
+const coloured = (html) => having(html, 'class').filter((t) => /^dot\b.* on\b/.test(t.attrs.class)).length;
+const flowerNamed = (html, start) => having(html, 'aria-label').find((t) => t.name === 'svg' && t.attrs['aria-label'].startsWith(start)).attrs['aria-label'];
+
+/** Every text in a value, however deep. */
+const textsIn = (value) => (typeof value === 'string' ? [value]
+  : value && typeof value === 'object' ? Object.values(value).flatMap(textsIn) : []);
+
+const PRIVATE = ['/today', '/day/1', '/day/180', '/week/1', '/flower', '/book', '/book/opening', '/cover', '/closing', '/notes', '/settings'];
+
+// The open page
+
+test('the open page shows both flowers and nothing private', async () => {
+  for (const cookie of [his, her]) {
+    await showFlower(cookie);
+    await mark(cookie, 3);
+    await mark(cookie, 4, 'mind');
+    await save(cookie, 'day-3', 'a private thought');
+  }
+  for (const path of ['/', '/login', '/start']) {
+    const { status, html } = await open(path);
+    assert.equal(status, 200);
+    assertSound(html, path);
+    assert.doesNotMatch(html, /private thought/);
+    const text = textOf(html);
+    const dates = books.her.days.map((day) => day.date);
+    for (const said of textsIn(books)) {
+      if (said.trim().length < 8 || dates.includes(said)) continue;
+      assert.ok(!text.includes(said), `${path} says ${said}`);
+    }
+    for (const to of linksOf(html)) assert.ok(['/', '/login'].includes(to), `${path} links to ${to}`);
+  }
+  const { html } = await open('/');
+  assert.equal(coloured(html), 2, 'Day 3 in each flower, and not the day that only has a tick');
+  assert.match(flowerNamed(html, 'his180'), /1 day coloured in/);
+  assert.match(flowerNamed(html, 'her180'), /1 day coloured in/);
+});
+
+test('a flower that is off says so and shows no days', async () => {
+  await mark(his, 3);
+  await mark(his, 5);
+  await mark(her, 3);
+  await showFlower(his);
+  const { html } = await open('/');
+  assert.equal(coloured(html), 2, 'only his');
+  assert.match(flowerNamed(html, 'his180'), /2 days coloured in/);
+  assert.equal(flowerNamed(html, 'her180'), 'her180, kept private');
+  assert.match(textOf(html), /Kept private/);
+
+  await showFlower(his, false);
+  assert.equal(coloured((await open('/')).html), 0);
+});
+
+test('the open page says which day it is, or when Day 1 is', async () => {
+  for (const [moment, ...says] of [
+    ['2026-12-25 12:00', '7 days', 'Day 1 is Friday 1 January'],
+    ['2026-12-31 23:59', '1 day ', 'Day 1 is Friday 1 January'],
+    ['2027-01-01 00:00', 'Day 1 ', 'Friday 1 January'],
+    ['2027-02-11 09:00', 'Day 42', 'Thursday 11 February'],
+    ['2027-06-29 23:59', 'Day 180', 'Tuesday 29 June'],
+    ['2027-06-30 00:00', 'Day 180 was Tuesday 29 June'],
+  ]) {
+    await api.setNow(at(moment));
+    assertSays((await open('/')).html, says, moment);
+  }
+});
+
+test('the open page leads to the login, or to today’s page for someone logged in', async () => {
+  assert.ok(linksOf((await open('/')).html).includes('/login'));
+  const { html } = await open('/', her);
+  assert.ok(linksOf(html).includes('/today'));
+  assert.ok(!linksOf(html).includes('/login'));
+});
+
+// Getting in
+
+test('every private page asks for a login', async () => {
+  for (const path of PRIVATE) {
+    const { status, to, html } = await open(path);
+    assert.equal(status, 303, path);
+    const target = new URL(to, SITE);
+    assert.equal(target.pathname, '/login');
+    assert.equal(target.searchParams.get('to'), path);
+    assert.equal(html, '');
+  }
+  await api.post('/api/logout', {}, { cookie: her });
+  assert.equal((await open('/today', her)).status, 303, 'after logging out');
+});
+
+test('the login page returns only to a path on this site', async () => {
+  const goes = async (to) => having((await open(`/login?to=${encodeURIComponent(to)}`)).html, 'data-form')[0].attrs['data-to'];
+  for (const to of PRIVATE) assert.equal(await goes(to), to);
+  for (const to of ['//example.com', 'https://example.com', '/\\example.com', '/\t/example.com', '/.//example.com',
+    'javascript:alert(1)', '/api/logout', '/login', '/', '', '/day/3?x=1', '/today//example.com', '/today\n//example.com']) {
+    assert.equal(await goes(to), '/today', JSON.stringify(to));
+  }
+  assert.equal(having((await open('/login')).html, 'data-form')[0].attrs['data-to'], '/today');
+});
+
+test('someone already logged in goes straight on from the login page', async () => {
+  assert.deepEqual([(await open('/login?to=/day/3', her)).status, (await open('/login?to=/day/3', her)).to], [303, '/day/3']);
+  assert.equal((await open('/login?to=//example.com', her)).to, '/today');
+});
+
+test('the login page carries what a phone needs to work out each password, and nothing it could log in with', async () => {
+  const { results } = await api.db.prepare('SELECT who, salt, verifier FROM accounts ORDER BY who').all();
+  const { html } = await open('/login');
+  const choices = tagsOf(html).filter((t) => t.attrs.name === 'who').sort((a, b) => (a.attrs.value < b.attrs.value ? -1 : 1));
+  assert.deepEqual(choices.map((t) => [t.attrs.value, t.attrs['data-salt']]), results.map((row) => [row.who, row.salt]));
+  for (const { verifier } of results) assert.ok(!html.includes(verifier));
+});
+
+test('before someone has used their set-up link, the login page says so', async () => {
+  await api.clear();
+  await api.account('her');
+  const { html } = await open('/login');
+  const choice = (who) => tagsOf(html).find((t) => t.attrs.name === 'who' && t.attrs.value === who).attrs;
+  assert.ok('disabled' in choice('his') && !('disabled' in choice('her')));
+  assert.match(textOf(html), /his180 isn’t set up yet/);
+  assert.doesNotMatch(textOf(html), /her180 isn’t set up yet/);
+});
+
+// Each person's own book
+
+test('every page of the book renders, says what the book says, and every link on it opens', async () => {
+  for (const [who, cookie] of [['his', his], ['her', her]]) {
+    const pages = await crawl((path) => api.get(path, { cookie }), '/flower');
+    for (const [path, html] of pages) assertSound(html, `${who} ${path}`);
+    for (const [path, texts] of bookTexts(books[who])) {
+      assert.ok(pages.has(path), `${who}: nothing leads to ${path}`);
+      assertSays(pages.get(path), texts, `${who} ${path}`);
+    }
+    for (const path of ['/', '/today', '/notes', '/settings']) assert.ok(pages.has(path), `${who}: nothing leads to ${path}`);
+
+    const other = who === 'his' ? 'her' : 'his';
+    const own = new Set(textsIn(books[who]));
+    const others = textsIn(books[other]).filter((text) => text.length > 5 && !own.has(text));
+    pages.delete('/'); // everyone can open that one
+    const all = [...pages.values()].map(textOf).join('\n');
+    for (const text of others) assert.ok(!all.includes(text), `${who} can read, from ${other}: ${text}`);
+  }
+});
+
+test('before and after lead through the book in order', async () => {
+  const beside = async (path, rel) => tagsOf((await open(path, her)).html).find((t) => t.attrs.rel === rel)?.attrs.href;
+  const order = books.her.order.map((id) => `/book/${id}`);
+  for (const walk of [order, ['/week/1', '/week/2'], ['/week/25', '/week/26'], ['/day/1', '/day/2'], ['/day/179', '/day/180']]) {
+    for (let i = 1; i < walk.length; i++) {
+      assert.equal(await beside(walk[i - 1], 'next'), walk[i]);
+      assert.equal(await beside(walk[i], 'prev'), walk[i - 1]);
+    }
+  }
+  assert.equal(await beside(order[0], 'prev'), '/cover');
+  assert.equal(await beside(order.at(-1), 'next'), '/week/1');
+  assert.equal(await beside('/day/180', 'next'), '/closing');
+});
+
+test('a link out of the book leaves the page open and doesn’t say where it came from', async () => {
+  const out = tagsOf((await open('/book/opening', her)).html).filter((t) => t.name === 'a' && t.attrs.href.startsWith('http'));
+  assert.deepEqual(out.map(({ attrs: { href, target, rel } }) => [href, target, rel]), [['https://example.com/?a=1&b="2"', '_blank', 'noreferrer']]);
+});
+
+test('one person cannot open the other’s pages', async () => {
+  assert.equal((await open('/book/hers-only', her)).status, 200);
+  const { status, html } = await open('/book/hers-only', his);
+  assert.equal(status, 404);
+  assert.doesNotMatch(html, /her private words/);
+  assert.equal((await open('/book/his-only', her)).status, 404);
+});
+
+test('book text is escaped', async () => {
+  for (const path of ['/book/opening', '/day/1', '/week/1', '/book']) {
+    const { html } = await open(path, her);
+    assert.ok(html.includes('&lt;script&gt;alert(&quot;'), `${path} has none of the test text`);
+    assert.doesNotMatch(html, /<script>/);
+  }
+});
+
+test('drawings, swatches and the skin nights come out as the book has them', async () => {
+  const { html } = await open('/book/opening', her);
+  const book = books.her;
+  const blocks = book.pages.opening.blocks;
+
+  const drawn = [...html.matchAll(/<svg class="drawing"[^]*?<\/svg>/g)].map(([svg]) => tagsOf(svg));
+  const figures = blocks.filter((b) => b.t === 'fig').map((b) => b.svg);
+  assert.equal(drawn.length, figures.length);
+  figures.forEach((figure, i) => {
+    assert.equal(drawn[i][0].attrs.viewBox, `0 0 ${figure.w} ${figure.h}`);
+    const shapes = drawn[i].filter((t) => t.name === 'path' || t.name === 'circle').map((t) => t.attrs);
+    assert.deepEqual(shapes.map((a) => [a.d ?? [a.cx, a.cy, a.r].map(Number), a.stroke ?? null, a.fill]),
+      figure.shapes.map((s) => [s.d ?? s.c, s.s ?? null, s.f ?? 'none']));
+    assert.equal(shapes[2]['stroke-dasharray'], '1 3');
+    assert.equal(shapes[2].opacity, '0.5');
+  });
+
+  const colours = tagsOf(html).filter((t) => t.name === 'rect').map((t) => t.attrs.fill);
+  assert.deepEqual(colours, blocks.find((b) => b.t === 'swatches').items.map(([, colour]) => colour));
+
+  const { legend } = blocks.find((b) => b.t === 'nights');
+  const names = { full: legend[0], ring: legend[1], small: legend[2] };
+  const cells = [...html.matchAll(/<td class="night (\w+)">([^]*?)<\/td>/g)].map(([, kind, inside]) => [kind, textOf(`<body>${inside}`)]);
+  assert.deepEqual(cells, book.days.map((day) => [day.night, names[day.night]]));
+});
+
+test('today moves through before, the days and after', async () => {
+  const says = async (moment) => { await api.setNow(at(moment)); return (await open('/today', her)).html; };
+  assertSays(await says('2026-12-25 12:00'), ['7 days to go', 'her before text'], 'a week before');
+  assertSays(await says('2026-12-31 23:59'), ['1 day to go', 'her before text'], 'the evening before');
+  assertSays(await says('2027-01-01 00:00'), ['Friday 1 January', 'Day 1', 'her body 1'], 'midnight');
+  assertSays(await says('2027-02-11 09:00'), ['Thursday 11 February', 'Day 42', 'her title 42'], 'Day 42');
+  assertSays(await says('2027-06-29 23:59'), ['Day 180', 'her title 180'], 'the last evening');
+  assertSays(await says('2027-06-30 00:00'), ['her closing words'], 'the day after');
+});
+
+test('the flower marks today, and every other day’s page leads back to it', async () => {
+  const marked = having((await open('/flower', her)).html, 'class').filter((t) => /^dot\b.* now\b/.test(t.attrs.class));
+  assert.deepEqual(marked.map((t) => [t.attrs.href, t.attrs['aria-label']]), [['/day/10', 'Day 10, today']]);
+  assert.ok(linksOf((await open('/day/9', her)).html).includes('/today'));
+  assert.ok(!linksOf((await open('/day/10', her)).html).includes('/today'));
+});
+
+// What was recorded
+
+const pressed = (html) => Object.fromEntries(having(html, 'data-mark').map((t) => [t.attrs['data-mark'], t.attrs['aria-pressed'] === 'true']));
+
+test('a day’s page shows what was recorded', async () => {
+  await mark(her, 9);
+  await mark(her, 9, 'skin');
+  await save(her, 'day-9', '\n\nLine </textarea><b>"three"</b>\n');
+  const { html } = await open('/day/9', her);
+  assertSound(html, '/day/9');
+  assert.deepEqual(pressed(html), { skin: true, move: false, mind: false, done: true });
+  assert.ok(having(html, 'data-mark').every((t) => t.attrs['data-day'] === '9'));
+  const [box] = having(html, 'data-note');
+  assert.deepEqual([box.attrs['data-note'], box.attrs['data-rev']], ['day-9', '1']);
+  assert.equal(typedNote(html), '\n\nLine </textarea><b>"three"</b>\n');
+
+  assert.deepEqual(pressed((await open('/day/10', her)).html), { skin: false, move: false, mind: false, done: false });
+  assert.equal(having((await open('/day/10', her)).html, 'data-note')[0].attrs['data-rev'], '0');
+});
+
+test('a person’s pages show only their own days and notes', async () => {
+  await mark(her, 9);
+  await save(her, 'day-9', 'her own thought');
+  assert.equal(coloured((await open('/flower', her)).html), 1);
+  for (const path of ['/flower', '/day/9', '/week/2', '/notes']) {
+    const { html } = await open(path, his);
+    assert.equal(coloured(html), 0, path);
+    assert.doesNotMatch(html, /her own thought/);
+  }
+  assert.equal(pressed((await open('/day/9', his)).html).done, false);
+});
+
+test('a future day can be read, and says when it opens instead of taking anything', async () => {
+  const { status, html } = await open('/day/11', her);
+  assert.equal(status, 200);
+  assertSays(html, ['Day 11', 'her body 11', 'Monday 11 January'], '/day/11');
+  assert.equal(having(html, 'data-mark').length + having(html, 'data-note').length, 0);
+
+  await api.setNow(at('2026-12-31 23:59'));
+  assert.equal(having((await open('/day/1', her)).html, 'data-mark').length, 0);
+});
+
+test('the week’s page shows which of its days are coloured in', async () => {
+  await mark(her, 8);
+  await mark(her, 10);
+  const { html } = await open('/week/2', her);
+  const days = tagsOf(html).filter((t) => t.name === 'a' && /^Day \d+, /.test(t.attrs['aria-label'] ?? ''));
+  assert.deepEqual(days.map((t) => t.attrs.href), [8, 9, 10, 11, 12, 13, 14].map((day) => `/day/${day}`));
+  assert.deepEqual(days.filter((t) => t.attrs['aria-label'].includes('coloured in')).map((t) => t.attrs.href), ['/day/8', '/day/10']);
+  assert.match(days[2].attrs['aria-label'], /today/);
+});
+
+test('a table to fill in shows what was saved in it', async () => {
+  const cells = (html) => having(html, 'data-cell').map((t) => t.attrs.value ?? '');
+  assert.deepEqual(cells((await open('/book/opening', her)).html), Array(9).fill(''));
+  await save(her, 'opening', '1 Jan\t"5" Jan\t<fine>\n\t\tlater');
+  const { html } = await open('/book/opening', her);
+  assertSound(html, '/book/opening');
+  assert.deepEqual(cells(html), ['1 Jan', '"5" Jan', '<fine>', '', '', 'later', '', '', '']);
+  const [table] = having(html, 'data-note');
+  assert.deepEqual([table.attrs['data-note'], table.attrs['data-rev']], ['opening', '1']);
+});
+
+test('the notes page lists every note in the order of the book', async () => {
+  assert.match(textOf((await open('/notes', her)).html), /Nothing written yet/);
+  await save(her, 'day-10', 'tenth <i>day</i>');
+  await save(her, 'day-9', 'ninth\nday');
+  await save(her, 'opening', '1 Jan\t\tfine');
+  const { html } = await open('/notes', her);
+  assertSound(html, '/notes');
+  assertSays(html, ['1 Jan', 'fine', 'Day 9', 'Saturday 9 January', 'ninth day', 'Day 10', 'tenth <i>day</i>'], '/notes');
+  assert.deepEqual(linksOf(html).filter((to) => /^\/(day|book)\/./.test(to)), ['/book/opening', '/day/9', '/day/10']);
+  assert.match(textOf((await open('/notes', his)).html), /Nothing written yet/);
+});
+
+test('a note that can’t be opened says so, and can’t be typed over', async () => {
+  await save(her, 'day-9', 'text');
+  await save(her, 'opening', 'text');
+  await api.db.prepare("UPDATE notes SET sealed = 'AAAA'").run();
+  for (const path of ['/day/9', '/book/opening']) {
+    const { html } = await open(path, her);
+    assert.match(textOf(html), /can’t be opened/, path);
+    assert.equal(having(html, 'data-note').length + having(html, 'data-cell').length, 0, path);
+  }
+  assert.equal(textOf((await open('/notes', her)).html).match(/can’t be opened/g).length, 2);
+});
+
+test('settings and the cover show whether the flower is on the open page', async () => {
+  for (const path of ['/settings', '/cover']) {
+    const isOn = async () => having((await open(path, her)).html, 'data-act').find((t) => t.attrs['data-act'] === 'flower').attrs['aria-checked'];
+    await showFlower(her, false);
+    assert.equal(await isOn(), 'false');
+    await showFlower(her);
+    assert.equal(await isOn(), 'true');
+  }
+});
+
+test('settings carry what a phone needs to work out this person’s own password', async () => {
+  for (const [who, cookie] of [['his', his], ['her', her]]) {
+    const salt = await api.db.prepare('SELECT salt FROM accounts WHERE who = ?').bind(who).first('salt');
+    const { html } = await open('/settings', cookie);
+    assert.deepEqual(having(html, 'data-salt').map((t) => t.attrs['data-salt']), [salt]);
+    assert.equal(tagsOf(html).find((t) => t.attrs.name === 'username').attrs.value, `${who}180`);
+  }
+});
+
+// Every response
+
+test('every response has the security headers and is never kept', async () => {
+  const responses = [
+    ...await Promise.all(['/', '/login', '/start', '/today', '/nope', '/api/nope'].map((path) => api.get(path))),
+    ...await Promise.all([...PRIVATE, '/nope', '/book/nope', '/login'].map((path) => api.get(path, { cookie: her }))),
+    await api.post('/api/mark', { day: 1, what: 'done', on: true }, { cookie: her }),
+    await api.post('/api/mark', {}),
+  ];
+  for (const { headers, url, status } of responses) {
+    const where = `${url} ${status}`;
+    const policy = headers.get('Content-Security-Policy') ?? '';
+    for (const rule of ["default-src 'none'", "script-src 'self'", "style-src 'self'", "frame-ancestors 'none'", "base-uri 'none'", "form-action 'self'"]) {
+      assert.ok(policy.split('; ').includes(rule), `${where}: ${rule}`);
+    }
+    assert.doesNotMatch(policy, /unsafe|\*|http/);
+    assert.equal(headers.get('X-Content-Type-Options'), 'nosniff', where);
+    assert.equal(headers.get('Referrer-Policy'), 'same-origin', where);
+    assert.match(headers.get('Strict-Transport-Security'), /^max-age=\d{8}$/, where);
+    assert.equal(headers.get('Cache-Control'), 'no-store', where);
+  }
+});
+
+test('unknown pages get a plain 404', async () => {
+  for (const path of ['/nope', '/index.html', '/%E0%A4%A', '/today/', '/day', '/day/x', '/constructor']) {
+    const { status, html } = await open(path);
+    assert.equal(status, 404, path);
+    assertSound(html, path);
+    assert.match(textOf(html), /no page here/i);
+  }
+  for (const path of ['/day/0', '/day/181', '/day/01', '/day/1x', '/week/0', '/week/27', '/book/nope', '/book/constructor', '/book/__proto__', '/book/']) {
+    assert.equal((await open(path, her)).status, 404, path);
+  }
+});
+
+test('an address typed without https goes to https', async () => {
+  const response = await api.get('/day/3?x=1', { site: SITE.replace('https', 'http') });
+  assert.deepEqual([response.status, response.headers.get('Location')], [308, `${SITE}/day/3?x=1`]);
+});
+
+test('if the records can’t be reached the page says so', async () => {
+  await api.db.prepare('ALTER TABLE days RENAME TO elsewhere').run();
+  try {
+    const { status, html, headers } = await open('/flower', her);
+    assert.equal(status, 500);
+    assertSound(html, '500');
+    assert.match(textOf(html), /try again/i);
+    assert.equal(headers.get('Cache-Control'), 'no-store');
+    assert.equal((await api.post('/api/mark', { day: 1, what: 'done', on: true }, { cookie: her })).status, 500);
+  } finally {
+    await api.db.prepare('ALTER TABLE elsewhere RENAME TO days').run();
+  }
+});

@@ -1,0 +1,63 @@
+// What every page has: the document around it, the header band, the foot and a few shared parts.
+
+import { html, raw } from '../html.js';
+import { bloom, icon } from '../icons.js';
+
+const PINE = '#0f3028';
+export const ACCENT = { his: '#f5dc4b', her: '#f7a9c2' };
+
+/** `look` is a class for the whole page; `theme` colours the phone's own bar at the top. */
+export function page({ title, who, look, theme = PINE, body }) {
+  return html`<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>${title && `${title}, `}${who ? `${who}180` : 'his & her 180'}</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="${theme}">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="preload" href="/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/app.css">
+<script type="module" src="/record.js"></script>
+</head>
+<body class="${[who, look].filter(Boolean).join(' ')}"${who && html` data-who="${who}"`}>
+${body}
+</body>
+</html>
+`;
+}
+
+/** "her" with "180" in the accent colour, as on the covers. */
+export const wordmark = (who) => html`${who}<b>180</b>`;
+
+/** The band at the top of a page: a small line, the title and its accent line. */
+export function top({ kicker, title: [plain, accent], level = 1, look, id }) {
+  const h = raw(`h${level}`);
+  return html`<header class="top${look && ` ${look}`}"${id && html` id="${id}"`}>
+<div class="wrap"><p class="kicker">${kicker}</p>
+<${h}>${plain} <em>${accent}</em></${h}></div>
+${bloom(0.8)}
+</header>`;
+}
+
+export const theFlower = html`<a href="/flower">${icon('flower')}The flower</a>`;
+export const toToday = html`<a href="/today">Today</a>`;
+
+export const foot = (...links) =>
+  html`<nav class="foot" aria-label="Around the site"><div class="wrap">${links}</div></nav>`;
+
+/** Links to the page before and after, each [address, label] or nothing. */
+export const pager = (before, after) => html`<nav class="pager" aria-label="Before and after">${
+  before && html`<a rel="prev" href="${before[0]}">${before[1]}</a>`}${
+  after && html`<a rel="next" href="${after[0]}">${after[1]}</a>`}</nav>`;
+
+/** A person's switch for showing their flower to everyone. */
+export const flowerSwitch = (on) => html`<div class="switch">
+<div><b id="show">Show your flower on the open page</b>
+<p id="shows">Anyone who opens the site can then see which days you’ve coloured in, and nothing else.</p></div>
+<button type="button" role="switch" data-act="flower" aria-checked="${String(on)}" aria-labelledby="show" aria-describedby="shows"></button>
+<p class="status" role="status"></p>
+</div>`;

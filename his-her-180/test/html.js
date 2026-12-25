@@ -1,0 +1,117 @@
+// Reads the site's own pages. Every value on them is escaped, so a tag never
+// holds a stray < or >, and this can stay small.
+
+import assert from 'node:assert/strict';
+
+const TAG = /<(\/?)([a-z][a-zA-Z0-9]*)((?:\s+[a-zA-Z:-]+(?:="[^"<>]*")?)*)\s*(\/?)>/g;
+const NEVER_CLOSED = new Set(['meta', 'link', 'input', 'br', 'hr', 'img']);
+const ENTITIES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" };
+
+const decode = (text) => text.replace(/&(?:amp|lt|gt|quot|#39);/g, (e) => ENTITIES[e]);
+const collapse = (text) => text.replace(/\s+/g, ' ').trim();
+
+/** Every opening tag, as { name, attrs }. */
+export function tagsOf(html) {
+  return [...html.matchAll(TAG)].filter(([, closing]) => !closing).map(([, , name, attrs]) => ({
+    name,
+    attrs: Object.fromEntries([...attrs.matchAll(/([a-zA-Z:-]+)(?:="([^"]*)")?/g)].map(([, k, v = '']) => [k, decode(v)])),
+  }));
+}
+
+/** The words a person sees. */
+export function textOf(html) {
+  return collapse(decode(html.slice(html.indexOf('<body')).replace(TAG, '')));
+}
+
+export const linksOf = (html) => tagsOf(html).filter((t) => t.name === 'a').map((t) => t.attrs.href);
+
+/** What a browser puts in the page's text box: it drops one line break at the start. */
+export const typedNote = (html) => decode(/<textarea[^>]*>([^]*?)<\/textarea>/.exec(html)[1]).replace(/^\n/, '');
+
+/** Fails unless the page is sound: tags match, one h1, a title, ids used once, nothing inline. */
+export function assertSound(html, where) {
+  const open = [];
+  let count = 0;
+  for (const [tag, closing, name, , selfClosed] of html.matchAll(TAG)) {
+    count++;
+    if (closing) assert.equal(open.pop(), name, `${where}: ${tag} closes the wrong tag`);
+    else if (!selfClosed && !NEVER_CLOSED.has(name)) open.push(name);
+  }
+  assert.deepEqual(open, [], `${where}: tags left open`);
+  assert.equal(html.split('<').length - 2, count, `${where}: a < that is not a tag`);
+  assert.match(html, /^<!doctype html>/);
+
+  const tags = tagsOf(html);
+  const named = (name) => tags.filter((t) => t.name === name);
+  assert.equal(named('h1').length, 1, `${where}: one h1`);
+  assert.equal(named('title').length, 1, `${where}: a title`);
+  for (const script of named('script')) assert.match(script.attrs.src ?? '', /^\/\w+\.js$/, `${where}: an inline script`);
+  assert.equal(named('style').length, 0, `${where}: an inline style`);
+  for (const { name, attrs } of tags) {
+    for (const key of Object.keys(attrs)) assert.doesNotMatch(key, /^(style|on.*)$/, `${where}: <${name} ${key}>`);
+  }
+  const ids = tags.map((t) => t.attrs.id).filter(Boolean);
+  assert.equal(new Set(ids).size, ids.length, `${where}: an id is used twice`);
+}
+
+/** Opens every page that can be reached from `start`. Returns Map of path to HTML. */
+export async function crawl(get, start) {
+  const pages = new Map();
+  let next = [start];
+  while (next.length) {
+    const opened = await Promise.all(next.splice(0, 20).map(async (path) => [path, await get(path)]));
+    for (const [path, response] of opened) {
+      assert.equal(response.status, 200, path);
+      pages.set(path, await response.text());
+    }
+    const found = opened.flatMap(([path]) => linksOf(pages.get(path))).filter((to) => to.startsWith('/')).map((to) => to.split('#')[0]);
+    next = [...new Set([...next, ...found])].filter((path) => !pages.has(path));
+  }
+  return pages;
+}
+
+const inline = (parts) => parts.map((x) => (typeof x === 'string' ? x : x.b ?? x.x));
+
+function blockTexts(block) {
+  switch (block.t) {
+    case 'p': case 'small': return inline(block.x);
+    case 'h': return [block.x];
+    case 'ul': case 'ol': return block.items.flatMap(inline);
+    case 'card': case 'say': return [block.title, ...block.blocks.flatMap(blockTexts)];
+    case 'rows': return block.items.flatMap(([head, text]) => [head, ...inline(text)]);
+    case 'prices': return block.items.flat();
+    case 'swatches': return block.items.map(([name]) => name);
+    case 'fig': return [...block.svg.words.map((w) => w.t), block.head ?? '', ...inline(block.x ?? [])];
+    case 'nights': return block.legend;
+    case 'fill': return block.cols;
+    default: throw new Error(`unknown block ${block.t}`);
+  }
+}
+
+/** Everything a book says, page by page, in reading order: [path, texts]. */
+export function bookTexts(book) {
+  return [
+    ['/cover', [book.cover.kicker, ...book.cover.title, ...book.cover.lines, book.cover.foot]],
+    // The third sentence is about the colour of photo days, which means "done" on the site.
+    ['/flower', book.flower.slice(0, 2)],
+    ['/book', [book.contents.kicker, ...book.contents.title, ...book.contents.items.map(([label]) => label),
+      book.weekList.kicker, ...book.weekList.title,
+      ...book.weeks.flatMap((week, i) => [`${i + 1}. ${week.title.join(' ')}`, `Day ${i * 7 + 1}`])]],
+    ...book.order.map((id) => [`/book/${id}`, [book.pages[id].kicker, ...book.pages[id].title, ...book.pages[id].blocks.flatMap(blockTexts)]]),
+    ...book.weeks.map((week, i) => [`/week/${i + 1}`, [`Week ${i + 1}`, week.dates, ...week.title, ...inline(week.intro), ...week.rows.flat(), ...week.ask]]),
+    ...book.days.map((day, i) => [`/day/${i + 1}`, [day.date, `Day ${i + 1}`, day.title, ...inline(day.body),
+      day.tonight.head, ...day.tonight.chips.map(([text]) => text), day.move.head, ...inline(day.move.text), day.mind.head, ...inline(day.mind.text)]]),
+    ['/closing', [book.closing.text]],
+  ];
+}
+
+/** Fails unless the page says all of `texts`, in that order. */
+export function assertSays(html, texts, where) {
+  const text = textOf(html);
+  let from = 0;
+  for (const piece of texts.map(collapse).filter(Boolean)) {
+    const found = text.indexOf(piece, from);
+    assert.notEqual(found, -1, `${where}: missing or out of order: ${piece}`);
+    from = found + piece.length;
+  }
+}

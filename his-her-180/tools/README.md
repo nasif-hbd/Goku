@@ -48,7 +48,7 @@ Inline: a list of plain strings, {b: bold}, {to: page id | day-N | week-N, x: te
 | `say` (dark card) | `title`, `lang`, `blocks` |
 | `rows` | `items`: [[head, Inline]], `side`: head and text share a line |
 | `prices` | `items`: [[name, price]] |
-| `swatches` | `items`: [[name, colour, struck out]] |
+| `swatches` | `items`: [[name, colour, struck out]], `cols`: how many in a row |
 | `fig` | `svg`, `head`?, `x`?: Inline, `half`: two fit side by side |
 | `nights` | `legend`: names for full, ring and small |
 | `fill` | `cols`, `rows`: a table to fill in |

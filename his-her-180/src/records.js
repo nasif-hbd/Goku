@@ -27,6 +27,11 @@ export async function openFlowers(env) {
   return open;
 }
 
+/** True if this person shows their flower on the open page. */
+export async function flowerIsOn(env, who) {
+  return await env.DB.prepare('SELECT flower_open FROM accounts WHERE who = ?').bind(who).first('flower_open') === 1;
+}
+
 async function mark({ env, now, body, me }) {
   const { day, what, on } = body ?? {};
   if (!Number.isInteger(day) || day < 1 || day > DAYS || !MARKS.includes(what) || typeof on !== 'boolean') return reply(400);

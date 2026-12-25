@@ -387,7 +387,7 @@ class Reference:
             assert name, (self.number, s["box"])
             marks = [t for t in self.drawn if t["stroke"] and not t["fill"] and x0 - 1 <= t["box"][0] and t["box"][2] <= x1 + 1 and y0 - 1 <= t["box"][1] and t["box"][3] <= y1 + 1]
             struck = any(len(t["path"]) == 2 for t in marks)
-            self.add("swatches", [name, s["fill"], struck])
+            self.add("swatches", [name, s["fill"], struck], cols=len(found))
 
 
 # ---------- days, weeks and the pages around them ----------

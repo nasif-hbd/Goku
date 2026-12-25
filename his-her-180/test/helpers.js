@@ -38,8 +38,8 @@ export async function startApi({ now = at('2027-01-10 12:00'), noteKey = secret(
   const db = await mf.getD1Database('DB');
   await db.batch(migrations().map((sql) => db.prepare(sql)));
 
-  const send = (method, to, { body, cookie, origin = SITE, ip = '203.0.113.5', headers = {} } = {}) =>
-    mf.dispatchFetch(SITE + to, {
+  const send = (method, to, { site = SITE, body, cookie, origin = SITE, ip = '203.0.113.5', headers = {} } = {}) =>
+    mf.dispatchFetch(site + to, {
       method,
       redirect: 'manual',
       headers: {
