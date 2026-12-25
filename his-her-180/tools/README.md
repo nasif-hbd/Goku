@@ -1,0 +1,59 @@
+# Getting the books into the site
+
+The two books are PDFs. The site reads them as `private/his.json` and
+`private/her.json`. This repository is public, so `private/` is ignored by git:
+the books' text never goes in here.
+
+```bash
+pip install pypdf pdfplumber        # and poppler (pdftotext)
+python3 tools/books.py --his HIS.pdf --her HER.pdf
+python3 tools/check.py --his HIS.pdf --her HER.pdf
+```
+
+`check.py` reads the PDFs with a different program than `books.py` does, and
+must print `0 differences` for both books.
+
+`flower.py` prints the flower's shape; its numbers are in `src/flower.js`.
+
+## Bangla
+
+The PDFs store Bangla in drawing order, so it can't be copied out. It is typed
+by hand into `private/bangla.json`, by page number, and compared with the page
+by eye:
+
+```json
+{ "her": { "24": { "title": "…", "paragraphs": ["…", "…"] } }, "his": {} }
+```
+
+## Format
+
+```
+{ who, order: [page id], pages: {id: {pdf, kicker, title: [plain, accent], blocks, leftOut?}},
+  cover: {brand, tag, kicker, title, lines, foot}, flower: [sentence], closing: {pdf, text},
+  contents: {kicker, title, items: [[label, page id]]}, weekList: {kicker, title},
+  weeks: 26 × {pdf, dates, title, intro: Inline, rows: [[label, text]], ask: [label, question]},
+  days: 180 × {pdf, date, title, body: Inline, night: "full" | "ring" | "small",
+               tonight: {head, chips: [[text, highlighted]]},
+               move: {head, text: Inline, to?}, mind: {head, text: Inline}} }
+
+Inline: a list of plain strings, {b: bold}, {to: page id | day-N | week-N, x: text} and {url, x: text}
+```
+
+| Block | Fields |
+|---|---|
+| `p`, `small` | `x`: Inline |
+| `h` | `x`: text |
+| `ul`, `ol` | `items`: [Inline] |
+| `card` | `title`, `blocks` |
+| `say` (dark card) | `title`, `lang`, `blocks` |
+| `rows` | `items`: [[head, Inline]], `side`: head and text share a line |
+| `prices` | `items`: [[name, price]] |
+| `swatches` | `items`: [[name, colour, struck out]] |
+| `fig` | `svg`, `head`?, `x`?: Inline, `half`: two fit side by side |
+| `nights` | `legend`: names for full, ring and small |
+| `fill` | `cols`, `rows`: a table to fill in |
+
+`svg` is `{w, h, open?, shapes, words}`. A shape has a path `d` or a circle
+`c: [x, y, r]`, then fill `f`, stroke `s`, width `w`, `cap`, `join`, `dash` and
+opacity `o`. A word has text `t`, place `x` `y`, size `z`, and `bold`, `dark` or
+`end` (its place is its right edge). `open` means it isn't on a card.

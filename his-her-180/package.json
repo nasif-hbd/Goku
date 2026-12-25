@@ -9,5 +9,14 @@
   },
   "scripts": {
     "test": "node --test \"test/*.test.js\""
+  },
+  "devDependencies": {
+    "@fontsource-variable/dm-sans": "6.0.0",
+    "@fontsource/hind-siliguri": "6.0.0",
+    "@fontsource/lora": "6.0.0",
+    "esbuild": "0.28.2",
+    "lucide-static": "1.96.0",
+    "miniflare": "5.20261207.1",
+    "wrangler": "4.172.1"
   }
 }

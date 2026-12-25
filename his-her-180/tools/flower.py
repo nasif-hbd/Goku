@@ -32,7 +32,7 @@ def main(path):
         found[int(inside[0]["text"])] = (x, y, r)
     assert sorted(found) == list(range(1, 181)), len(found)
 
-    shift_x, shift_y = 14.0, 5.0
+    shift_x, shift_y = 14.0, 6.08
     print("radius", sorted({round(r, 2) for *_, r in found.values()}))
     print("DOTS")
     for start in range(1, 181, 10):
