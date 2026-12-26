@@ -177,15 +177,24 @@ async function sendOtherDrafts() {
 
 /** The book's table to fill in, as one text: lines of cells, with tabs between them. */
 function tableText(table) {
-  const lines = [...table.tBodies[0].rows].map((row) => [...row.querySelectorAll('input')]);
+  const lines = [...table.tBodies[0].rows].map((row) => [...row.querySelectorAll('textarea')]);
+  const all = lines.flat();
+  // A line break has no place in a table: the Enter key goes to the next box.
+  table.addEventListener('beforeinput', (event) => {
+    if (event.inputType !== 'insertLineBreak') return;
+    event.preventDefault();
+    const next = all[all.indexOf(event.target) + 1];
+    if (next) next.focus();
+    else event.target.blur();
+  });
   return {
     read: () => lines.map((cells) => cells.map((cell) => cell.value.replace(/\s+/g, ' ')).join('\t')).join('\n').trimEnd(),
     write(text) {
-      const all = text.split('\n').map((line) => line.split('\t'));
-      lines.forEach((cells, l) => cells.forEach((cell, c) => { cell.value = all[l]?.[c] ?? ''; }));
+      const texts = text.split('\n').map((line) => line.split('\t'));
+      lines.forEach((cells, l) => cells.forEach((cell, c) => { cell.value = texts[l]?.[c] ?? ''; }));
     },
     show: (text) => text.split('\n').map((line) => line.split('\t').filter(Boolean).join(', ')).filter(Boolean).join('\n'),
-    first: lines[0][0],
+    boxes: all,
   };
 }
 
@@ -193,14 +202,21 @@ const boxText = (box) => ({
   read: () => box.value,
   write(text) { box.value = text; },
   show: (text) => text,
-  first: box,
+  boxes: [box],
 });
+
+/** Makes boxes as high as what is in them. New browsers do that by themselves, with field-sizing. */
+function grow(boxes) {
+  for (const box of boxes) {
+    if (box.scrollHeight > box.clientHeight) box.style.height = `${box.scrollHeight + box.offsetHeight - box.clientHeight}px`;
+  }
+}
 
 /** Saves a text box or a table by itself: a moment after the last key, and when it is left. */
 function editor(field) {
   const page = field.dataset.note;
   const line = lineAfter(field);
-  const { read, write, show, first } = field.matches('table') ? tableText(field) : boxText(field);
+  const { read, write, show, boxes } = field.matches('table') ? tableText(field) : boxText(field);
   let rev = Number(field.dataset.rev);
   let timer;
   let saving = false;
@@ -236,8 +252,9 @@ function editor(field) {
         choice.remove();
         choice = null;
         line.replaceChildren();
-        first.focus();
+        boxes[0].focus();
         act();
+        grow(boxes);
       });
       return made;
     };
@@ -259,6 +276,7 @@ function editor(field) {
   }
 
   field.addEventListener('input', () => {
+    grow(boxes);
     keepDraft(page, { rev, sent: [], ...draftOf(page), text: read() });
     if (line.textContent.startsWith('Saved')) line.replaceChildren();
     clearTimeout(timer);
@@ -275,6 +293,7 @@ function editor(field) {
     write(draft.text);
     save();
   }
+  document.fonts.ready.then(() => grow(boxes));
 }
 
 for (const field of document.querySelectorAll('[data-note]')) editor(field);

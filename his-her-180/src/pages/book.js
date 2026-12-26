@@ -20,15 +20,13 @@ export async function contentsPage({ me, book }) {
     title: 'Find a page',
     who: me.who,
     body: html`${top({ ...contents, look: 'one' })}
-<main class="wrap">
-<ul class="list">${contents.items.map(([label, id]) => html`<li><a href="/book/${id}">${label}</a></li>
+<main>
+<ul class="wrap list">${contents.items.map(([label, id]) => html`<li><a href="/book/${id}">${label}</a></li>
 `)}<li><a href="/cover">The cover</a></li></ul>
-</main>
 ${top({ ...weekList, look: 'one', level: 2, id: 'weeks' })}
-<section class="wrap body">
-<ul class="list">${weeks.map(({ title }, i) => html`<li><a href="/week/${i + 1}">${i + 1}. ${title.join(' ')} <span>Day ${i * 7 + 1}</span></a></li>
+<ul class="wrap list">${weeks.map(({ title }, i) => html`<li><a href="/week/${i + 1}">${i + 1}. ${title.join(' ')} <span>Day ${i * 7 + 1}</span></a></li>
 `)}</ul>
-</section>
+</main>
 ${foot(theFlower, toToday)}`,
   });
 }

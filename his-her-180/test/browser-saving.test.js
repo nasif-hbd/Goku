@@ -403,6 +403,49 @@ test('the book’s fill-in page saves its lines', async () => {
   await becomes(() => noteOf('her', 'opening'), '');
 });
 
+test('in the fill-in table the Enter key goes to the next box', async () => {
+  const page = await open(await phone('her'), '/book/opening');
+  const cells = page.locator('[data-cell]');
+  await cells.nth(0).click();
+  await page.keyboard.type('19 Jan');
+  await page.keyboard.press('Enter');
+  await expect(cells.nth(1)).toBeFocused();
+  await page.keyboard.type('5 days');
+  await cells.nth(8).click();
+  await page.keyboard.type('last');
+  await page.keyboard.press('Enter');
+  await saved(page);
+  assert.equal(await noteOf('her', 'opening'), '19 Jan\t5 days\t\n\t\t\n\t\tlast');
+});
+
+test('boxes grow with what is written in them, so nothing is cut off', async () => {
+  const long = 'Tired on the first day, a headache on the second, and fine again from the third day on.';
+  const cutOff = (box) => box.evaluate((e) => Math.max(e.scrollHeight - e.clientHeight, e.scrollWidth - e.clientWidth));
+  for (const old of [false, true]) {
+    await site.sql('DELETE FROM notes');
+    const context = await phone('her');
+    // Browsers from before 2026 don't do this by themselves.
+    if (old) await context.route('**/app.css', async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, body: (await response.text()).replaceAll('field-sizing: content;', '') });
+    });
+    const page = await open(context, '/book/opening');
+    const cell = page.locator('[data-cell]').nth(2);
+    await cell.fill(long.slice(0, 80));
+    assert.ok(await cutOff(cell) <= 0, `the table, old: ${old}`);
+    await saved(page);
+    await page.goto('/today');
+    await write(page, `${long}\n`.repeat(12));
+    assert.ok(await cutOff(box(page)) <= 0, `a note, old: ${old}`);
+    await saved(page);
+    for (const [path, field] of [['/today', box(page)], ['/book/opening', cell]]) {
+      await page.goto(path);
+      await expect(field).not.toHaveValue('');
+      await expect.poll(() => cutOff(field), `${path} opened again, old: ${old}`).toBeLessThanOrEqual(0);
+    }
+  }
+});
+
 test('a login that has ended keeps the draft and asks to log in', async () => {
   await site.account('her', PASSWORD);
   const page = await open(await phone('her'), '/today');

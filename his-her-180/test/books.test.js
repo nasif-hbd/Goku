@@ -5,7 +5,7 @@ import { after, before, test as run } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { at, startApi } from './helpers.js';
-import { assertSays, assertSound, bookTexts, crawl, linksOf, tagsOf, textOf } from './html.js';
+import { assertSays, assertSound, bookTexts, crawl, linksOf, tagsOf, textOf, typedCells } from './html.js';
 
 const place = (who) => new URL(`../private/${who}.json`, import.meta.url);
 const here = existsSync(place('his')) && existsSync(place('her'));
@@ -85,8 +85,9 @@ test('every page to fill in, and every day, takes a note and gives it back', asy
       assert.equal((await api.post('/api/note', { page, text, rev: 0 }, { cookie })).status, 200, page);
       assert.equal((await api.read(who, page)).note.text, text);
       if (fill.includes(page)) {
-        const cells = tagsOf(await (await api.get(`/book/${page}`, { cookie })).text()).filter((t) => 'data-cell' in t.attrs);
-        assert.equal(cells[0].attrs.value, text);
+        const html = await (await api.get(`/book/${page}`, { cookie })).text();
+        assert.equal(typedCells(html)[0], text);
+        const cells = tagsOf(html).filter((t) => 'data-cell' in t.attrs);
         assert.ok(cells.reduce((sum, { attrs }) => sum + Number(attrs.maxlength) + 1, 0) <= 4001, `${page} can hold more than a note can`);
       }
     }

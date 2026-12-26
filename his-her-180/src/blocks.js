@@ -57,7 +57,7 @@ function fillIn({ cols, rows }, page, { text, rev, locked }) {
   return html`<table class="fill" data-note="${page}" data-rev="${rev}">
 <thead><tr>${cols.map((name) => html`<th scope="col">${name}</th>`)}</tr></thead>
 <tbody>${lines.map((r) => html`<tr>${cols.map((name, c) =>
-    html`<td><input data-cell autocomplete="off" maxlength="${longest}" aria-label="${name}, line ${r + 1}" value="${cells[r]?.[c]}"></td>`)}</tr>
+    html`<td><textarea data-cell rows="1" autocomplete="off" enterkeyhint="next" maxlength="${longest}" aria-label="${name}, line ${r + 1}">${cells[r]?.[c]}</textarea></td>`)}</tr>
 `)}</tbody></table>
 <p class="hint">Only shown to you. <span role="status"></span></p>`;
 }

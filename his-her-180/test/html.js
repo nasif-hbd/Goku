@@ -28,18 +28,25 @@ export const linksOf = (html) => tagsOf(html).filter((t) => t.name === 'a').map(
 /** What a browser puts in the page's text box: it drops one line break at the start. */
 export const typedNote = (html) => decode(/<textarea[^>]*>([^]*?)<\/textarea>/.exec(html)[1]).replace(/^\n/, '');
 
-/** Fails unless the page is sound: tags match, one h1, a title, ids used once, nothing inline. */
+/** What is in the boxes of a table to fill in. */
+export const typedCells = (html) => [...html.matchAll(/<textarea data-cell[^>]*>([^]*?)<\/textarea>/g)].map(([, text]) => decode(text));
+
+/** Fails unless the page is sound: tags match, one h1, a title, ids used once, nothing inline, every part in its place. */
 export function assertSound(html, where) {
   const open = [];
+  const parts = []; // what the page is made of
   let count = 0;
   for (const [tag, closing, name, , selfClosed] of html.matchAll(TAG)) {
     count++;
+    if (!closing && open.length === 2 && open[1] === 'body') parts.push(name);
     if (closing) assert.equal(open.pop(), name, `${where}: ${tag} closes the wrong tag`);
     else if (!selfClosed && !NEVER_CLOSED.has(name)) open.push(name);
   }
   assert.deepEqual(open, [], `${where}: tags left open`);
   assert.equal(html.split('<').length - 2, count, `${where}: a < that is not a tag`);
   assert.match(html, /^<!doctype html>/);
+  // A screen reader jumps between these: a band at the top, the main part with everything else in it, a bar at the foot.
+  assert.match(parts.filter((name) => name !== 'div').join(' '), /^(header )?main( nav)?$/, `${where}: the parts of the page`);
 
   const tags = tagsOf(html);
   const named = (name) => tags.filter((t) => t.name === name);

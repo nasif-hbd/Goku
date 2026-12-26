@@ -9,27 +9,29 @@
 
 :root {
   --pine: #0f3028; --pine-line: #2b4c43; --pine-edge: #4c6a60; --on-pine: #d6e8df; --on-pine-quiet: #a9c0b6;
-  --mint: #eef2ee; --ink: #11302a; --quiet: #536b64; --line: #d8e2dc; --edge: #b9cbc2; --leaf: #cfe0d4;
+  --mint: #eef2ee; --ink: #11302a; --quiet: #536b64; --line: #d8e2dc; --edge: #b9cbc2; --tap: #748d82; --leaf: #cfe0d4;
   --crimson: #c2255c;
   --sans: 'DM Sans', 'Hind Siliguri', system-ui, sans-serif;
   --serif: 'Lora', 'Hind Siliguri', Georgia, serif;
   --side: 1.625rem;
+  color-scheme: only light; /* browsers that darken pages by themselves would spoil the flower */
 }
 
-/* fill: coloured-in days and buttons. mark: list numbers and bullets. dim: the outlined flower on pine. */
+/* fill: coloured-in days and buttons. mark: list numbers and bullets. dim: the outlined flower on pine.
+   tap: the outline of what can be tapped or typed in, dark enough to see outdoors. */
 .her { --accent: #f7a9c2; --pale: #fbe3ec; --badge: #fbe3ec; --on-badge: #c2255c; --fill: #c2255c; --on-fill: #fff; --mark: #c2255c; --dim: #6f5b63; }
 .his { --accent: #f5dc4b; --pale: #f8ec9c; --badge: #f5dc4b; --on-badge: #0f3028; --fill: #f5dc4b; --on-fill: #0f3028; --mark: #11302a; --dim: #5a6a34; }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 [hidden] { display: none !important; }
 
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
 body {
   min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; overflow-x: hidden;
   background: var(--page); color: var(--text); font: 400 1rem/1.52 var(--sans); overflow-wrap: break-word;
   --page: var(--mint); --text: var(--ink); --rule: var(--line); --soft: var(--quiet); --focus: var(--ink); --link: var(--crimson);
 }
-.dark { --page: var(--pine); --text: #fff; --rule: var(--pine-line); --soft: var(--on-pine-quiet); --focus: #fff; --link: var(--on-pine); }
+.dark { --page: var(--pine); --text: #fff; --rule: var(--pine-line); --soft: var(--on-pine-quiet); --focus: #fff; --link: var(--on-pine); --tap: #6b8a7d; }
 main { flex: 1; }
 .wrap { width: min(100% - 2 * var(--side), 36rem); margin-inline: auto; }
 
@@ -73,7 +75,7 @@ em { display: block; font: italic 500 1em/1.1 var(--serif); letter-spacing: -.01
 
 .button { display: inline-flex; align-items: center; justify-content: center; min-height: 3.25rem; padding: .5rem 1.6rem; border: 0; border-radius: 99px; background: var(--fill, var(--on-pine)); color: var(--on-fill, var(--pine)); font-size: 1rem; font-weight: 600; text-decoration: none; }
 .buttons { display: flex; flex-wrap: wrap; gap: .7rem; margin: .9rem 0 .3rem; }
-.button.quiet { background: none; border: 1.5px solid var(--edge); color: var(--text); }
+.button.quiet { background: none; border: 1.5px solid var(--tap); color: var(--text); }
 .button[disabled], .button[aria-busy=true], [aria-busy=true] .button { opacity: .55; cursor: default; }
 
 /* A day */
@@ -112,7 +114,7 @@ em { display: block; font: italic 500 1em/1.1 var(--serif); letter-spacing: -.01
 .chips li { padding: .22rem .7rem; border: 1px solid var(--edge); border-radius: 99px; font-size: .84rem; font-weight: 500; line-height: 1.35; }
 .chips .key { background: var(--fill); border-color: var(--fill); color: var(--on-fill); font-weight: 600; }
 .tick { position: absolute; top: 0; right: -.55rem; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 0; border-radius: 50%; background: none; }
-.tick .icon { width: 1.75rem; height: 1.75rem; padding: .38rem; border: 1.5px solid var(--edge); border-radius: 50%; color: transparent; }
+.tick .icon { width: 1.75rem; height: 1.75rem; padding: .38rem; border: 1.5px solid var(--tap); border-radius: 50%; color: transparent; }
 .tick[aria-pressed=true] .icon { background: var(--fill); border-color: var(--fill); color: var(--on-fill); }
 
 .record { margin: 1rem -.6rem 0; }
@@ -130,7 +132,7 @@ em { display: block; font: italic 500 1em/1.1 var(--serif); letter-spacing: -.01
 .note label { font-weight: 700; }
 .note .hint { margin-left: .5rem; }
 .choice blockquote { margin-top: .5rem; padding: .85rem 1.1rem; border: 1px solid var(--line); border-radius: 1.25rem; background: var(--pale); white-space: pre-wrap; overflow-wrap: anywhere; }
-.note textarea { display: block; width: calc(100% + 1.2rem); min-height: 7.5rem; margin: .5rem -.6rem .35rem; padding: .85rem 1.1rem; border: 1px solid var(--edge); border-radius: 1.25rem; background: #fff; line-height: 1.5; resize: vertical; field-sizing: content; }
+.note textarea { display: block; width: calc(100% + 1.2rem); min-height: 7.5rem; margin: .5rem -.6rem .35rem; padding: .85rem 1.1rem; border: 1px solid var(--tap); border-radius: 1.25rem; background: #fff; line-height: 1.5; resize: vertical; field-sizing: content; }
 
 /* A week */
 .dark { position: relative; }
@@ -171,7 +173,7 @@ em { display: block; font: italic 500 1em/1.1 var(--serif); letter-spacing: -.01
 .a-flower main { --side: 1.1rem; padding-top: calc(.7rem + env(safe-area-inset-top)); max-width: 24rem; }
 .caption { margin: 1.1rem auto .6rem; max-width: 21rem; color: var(--soft); font-size: .9rem; line-height: 1.4; text-align: center; text-wrap: balance; }
 
-.list { list-style: none; margin: .5rem 0 1.5rem; }
+.list { list-style: none; margin-block: .5rem 1.5rem; }
 .list a { display: flex; justify-content: space-between; gap: 1rem; padding: .7rem 0; border-bottom: 1px solid var(--rule); color: var(--text); font-size: .94rem; font-weight: 500; line-height: 1.35; }
 .list span { flex: none; color: var(--soft); font-weight: 400; }
 
@@ -217,14 +219,14 @@ em { display: block; font: italic 500 1em/1.1 var(--serif); letter-spacing: -.01
 .door p { color: var(--on-pine); }
 .door .small { margin-top: 1.6rem; color: var(--soft); }
 form label { display: block; margin-top: 1.1rem; font-size: .94rem; font-weight: 600; }
-form input:not([type=radio], [type=checkbox], .hide) { display: block; width: 100%; min-height: 3.1rem; margin-top: .4rem; padding: .5rem 1rem; border: 1px solid var(--edge); border-radius: 1rem; background: #fff; color: var(--ink); }
+form input:not([type=radio], [type=checkbox], .hide) { display: block; width: 100%; min-height: 3.1rem; margin-top: .4rem; padding: .5rem 1rem; border: 1px solid var(--tap); border-radius: 1rem; background: #fff; color: var(--ink); }
 form .button { margin-top: 1.4rem; }
 form .status:not(:empty) { margin-top: 1rem; }
 fieldset { border: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
 legend { margin-bottom: .5rem; font-size: .94rem; font-weight: 600; }
 .pick { position: relative; margin: 0; }
-.pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-.pick span { display: grid; place-items: center; min-height: 3.4rem; border: 1.5px solid var(--pine-edge); border-radius: 1rem; font-size: 1.1rem; }
+.pick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.pick span { display: grid; place-items: center; min-height: 3.4rem; border: 1.5px solid var(--tap); border-radius: 1rem; font-size: 1.1rem; }
 .pick b { color: var(--accent); }
 .pick span { grid-auto-flow: column; justify-content: center; }
 .pick input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--ink); }
@@ -255,6 +257,7 @@ form .reveal { display: flex; align-items: center; gap: .6rem; min-height: 2.75r
 article { padding: 1rem 0; }
 article + article { border-top: 1px solid var(--rule); }
 article h2 { font-size: 1.06rem; line-height: 1.35; }
+article h2 a { display: block; width: fit-content; margin-top: -.5rem; padding: .5rem 0 .1rem; }
 .written { margin-top: .4rem; white-space: pre-wrap; }
 .kept { width: 100%; border-spacing: 0; table-layout: fixed; }
 .kept td { padding: .3rem .7rem .15rem 0; vertical-align: top; }
@@ -327,8 +330,8 @@ figure:not(.open) > .drawing { background: #fff; border: 1px solid var(--line); 
 .fill th:last-child { width: 41%; }
 .fill td { border-top: 1px solid var(--line); }
 .fill th + th, .fill td + td { border-left: 1px solid var(--line); }
-.fill input { display: block; width: 100%; min-height: 2.6rem; padding: .3rem .55rem; border: 0; background: none; }
-.fill input:focus-visible { outline-offset: -3px; border-radius: .6rem; }
+.fill textarea { display: block; width: 100%; min-height: 2.6rem; padding: .62rem .55rem; border: 0; background: none; line-height: 1.36; resize: none; field-sizing: content; }
+.fill textarea:focus-visible { outline-offset: -3px; border-radius: .6rem; }
 .fill + .hint { margin-top: .4rem; }
 .reading > :first-child { margin-top: 0; }
 
@@ -336,6 +339,23 @@ figure:not(.open) > .drawing { background: #fff; border: 1px solid var(--line); 
 @media (max-width: 25.5rem) {
   .chips { gap: .25rem; }
   .chips li { padding: .2rem .45rem; font-size: .78rem; }
+}
+
+/* Narrower than any phone, so someone has made everything very large: drawings and columns make room for the words. */
+@media (max-width: 19rem) {
+  :root { --side: 1rem; }
+  .bloom, .where { display: none; }
+  .top h1, .top h2, .a-day .top h1, .a-week h1, .cover h1, .closing h1 { padding: 0; font-size: 1.8rem; }
+  .a-day .top .wrap { min-height: 0; padding-bottom: 1.45rem; }
+  .a-week .kicker, .done, .prices div, .list a, .pager { flex-wrap: wrap; gap: 0 .8rem; }
+  .circles { grid-template-columns: repeat(4, 1fr); }
+  .in-2, .in-3, .in-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .side div, .reading .side div, .switch, .halves { grid-template-columns: 1fr; }
+  .fill, .nights { width: calc(100% + 1.2rem); margin-inline: -.6rem; }
+  .nights { font-size: .7rem; }
+  .nights [scope=col] { padding-inline: 0; font-size: .58rem; }
+  .fill textarea, .fill th { padding-inline: .25rem; }
+  .fill th { font-size: .75rem; }
 }
 
 @media (min-width: 60rem) {
@@ -359,6 +379,14 @@ figure:not(.open) > .drawing { background: #fff; border: 1px solid var(--line); 
   .now h1 { font-size: 4.6rem; }
   .flowers { grid-template-columns: auto auto; gap: 3rem; }
   .both .flower { width: auto; height: min(100vh - 10rem, 44rem, (100vw - 38rem) * .85); }
+}
+
+/* Windows' high-contrast mode takes away every background. What is known by its colour keeps it. */
+@media (forced-colors: active) {
+  .bloom { display: none; }
+  .button:not(.quiet), [role=switch], .circles .on, .circles .now, .pick :checked + span { forced-color-adjust: none; }
+  .mini, .both .flower { --accent: CanvasText; --on-pine: CanvasText; --ink: CanvasText; }
+  .mini .dot.here:not(.on), .both .dot.now:not(.on) circle { fill: Canvas; stroke: CanvasText; stroke-width: 2; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

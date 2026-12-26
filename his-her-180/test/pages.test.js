@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { fileAt } from '../src/files.js';
 import { books } from './fixture.js';
 import { at, SITE, startApi } from './helpers.js';
-import { assertSays, assertSound, bookTexts, crawl, linksOf, tagsOf, textOf, typedNote } from './html.js';
+import { assertSays, assertSound, bookTexts, crawl, linksOf, tagsOf, textOf, typedCells, typedNote } from './html.js';
 
 let api;
 let his;
@@ -332,12 +332,11 @@ test('the week’s page shows which of its days are coloured in', async () => {
 });
 
 test('a table to fill in shows what was saved in it', async () => {
-  const cells = (html) => having(html, 'data-cell').map((t) => t.attrs.value ?? '');
-  assert.deepEqual(cells((await open('/book/opening', her)).html), Array(9).fill(''));
+  assert.deepEqual(typedCells((await open('/book/opening', her)).html), Array(9).fill(''));
   await save(her, 'opening', '1 Jan\t"5" Jan\t<fine>\n\t\tlater');
   const { html } = await open('/book/opening', her);
   assertSound(html, '/book/opening');
-  assert.deepEqual(cells(html), ['1 Jan', '"5" Jan', '<fine>', '', '', 'later', '', '', '']);
+  assert.deepEqual(typedCells(html), ['1 Jan', '"5" Jan', '<fine>', '', '', 'later', '', '', '']);
   const [table] = having(html, 'data-note');
   assert.deepEqual([table.attrs['data-note'], table.attrs['data-rev']], ['opening', '1']);
   const longest = having(html, 'data-cell').reduce((sum, t) => sum + Number(t.attrs.maxlength) + 1, 0);

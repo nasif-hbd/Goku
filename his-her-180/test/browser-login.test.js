@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { becomes, colour, expect, inSight, isOn, kept, launch, logIn, marksOf, noteOf, NOT_SAVED, NOT_SAVED_YET, open,
+import { becomes, colour, ENGINE, expect, inSight, isOn, kept, launch, logIn, marksOf, noteOf, NOT_SAVED, NOT_SAVED_YET, open,
   PASSWORD, phone, press, saved, says, site, test, TWO_COPIES, write } from './browser.js';
 
 // Coming in
@@ -433,16 +433,87 @@ test('on the open page the coloured days light up part by part, unless the phone
   assert.equal(await moving(await open(await phone(null, { reducedMotion: 'reduce' }), '/')), 0);
 });
 
+const SCREENS = [
+  [null, ['/', '/login', '/start', '/nothing-here']],
+  ['her', ['/today', '/day/9', '/day/30', '/day/180', '/week/2', '/flower', '/book', '/book/how', '/book/opening', '/cover',
+    '/closing', '/notes', '/settings']],
+];
+
+test('with everything twice as large on a phone, words stay whole and nothing sticks out', async () => {
+  await site.account('his', PASSWORD);
+  const note = await open(await phone('her'), '/today');
+  await write(note, 'something to find under /notes');
+  await saved(note);
+  for (const [who, paths] of SCREENS) {
+    const page = await (await phone(who, { viewport: { width: 195, height: 422 }, reducedMotion: 'reduce' })).newPage();
+    for (const path of paths) {
+      await page.goto(path);
+      const [out, broken] = await page.evaluate(() => {
+        const visible = (e) => e instanceof HTMLElement && !e.closest('.bloom, .hide') && e.getClientRects().length > 0;
+        const texts = [];
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) if (visible(walker.currentNode.parentElement)) texts.push(walker.currentNode);
+        const isBroken = (text, from, length) => {
+          const range = document.createRange();
+          range.setStart(text, from);
+          range.setEnd(text, from + length);
+          return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1;
+        };
+        // Only what has no space in it for more than 12 letters may have to be broken.
+        const broken = (text) => [...text.data.matchAll(/(?<!\S)\S{1,12}(?!\S)/g)].flatMap((part) =>
+          [...part[0].matchAll(/[\p{L}\p{N}]+/gu)].filter((word) => isBroken(text, part.index + word.index, word[0].length)).map(([word]) => word));
+        return [
+          [...document.querySelectorAll('body *')].filter((e) => visible(e) && (e.getBoundingClientRect().right > innerWidth + 1 || e.getBoundingClientRect().left < -1))
+            .map((e) => e.outerHTML.slice(0, 60)),
+          texts.flatMap(broken),
+        ];
+      });
+      assert.deepEqual(out, [], `${path}: sticks out`);
+      assert.deepEqual(broken, [], `${path}: broken words`);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 195, `${path} scrolls sideways`);
+    }
+  }
+});
+
+test('in Windows’ high contrast, what is chosen or coloured in still looks different', async () => {
+  await site.account('his', PASSWORD);
+  const contrast = { forcedColors: 'active', colorScheme: 'dark', reducedMotion: 'reduce' };
+  const her = await phone('her', contrast);
+  const today = await open(her, '/today');
+  await colour(today).click();
+  await becomes(async () => (await marksOf('her')).done, true);
+  const look = (page, what, how) => page.locator(what).evaluate((e, how) => getComputedStyle(e)[how], how);
+
+  const login = await open(await phone(null, contrast), '/login');
+  await login.locator('.pick.her').click();
+  assert.notEqual(await look(login, 'input[value=her] + span', 'backgroundColor'), await look(login, 'input[value=his] + span', 'backgroundColor'));
+
+  const week = await open(her, '/week/2');
+  assert.notEqual(await look(week, 'a[href="/day/10"]', 'backgroundColor'), await look(week, 'a[href="/day/9"]', 'backgroundColor'));
+
+  const settings = await open(her, '/settings');
+  const off = await look(settings, '[role=switch]', 'backgroundColor');
+  await settings.getByRole('switch').click();
+  await becomes(() => settings.getByRole('switch').getAttribute('aria-checked'), 'true');
+  assert.notEqual(await look(settings, '[role=switch]', 'backgroundColor'), off);
+
+  // The flowers are drawn in the colour of the letters, which is what stands out. Safari has no such mode.
+  if (ENGINE !== 'webkit') {
+    for (const [path, dot] of [['/today', '.mini .dot.on'], ['/day/30', '.mini .petals circle >> nth=0'], ['/', '.her .dot.on circle']]) {
+      const page = await open(her, path);
+      assert.equal(await look(page, dot, path === '/day/30' ? 'stroke' : 'fill'), await look(page, 'h1', 'color'), path);
+    }
+  }
+});
+
 test('every screen works with the keyboard and has no sideways scroll at 320 px', async () => {
   await site.account('his', PASSWORD);
   const narrow = { viewport: { width: 320, height: 640 }, reducedMotion: 'reduce' };
-  const screens = [
-    [await phone(null, narrow), ['/', '/login', '/start', '/nothing-here']],
-    [await phone('her', narrow), ['/today', '/day/9', '/day/30', '/day/180', '/week/2', '/flower', '/book', '/book/how',
-      '/book/opening', '/cover', '/closing', '/notes', '/settings']],
-  ];
-  for (const [context, paths] of screens) {
-    const page = await context.newPage();
+  const note = await open(await phone('her'), '/today');
+  await write(note, 'something to find under /notes');
+  await saved(note);
+  for (const [who, paths] of SCREENS) {
+    const page = await (await phone(who, narrow)).newPage();
     for (const path of paths) {
       await page.goto(path);
       const width = await page.evaluate(() => document.documentElement.scrollWidth);
@@ -450,6 +521,12 @@ test('every screen works with the keyboard and has no sideways scroll at 320 px'
       const small = await page.evaluate(() => [...document.querySelectorAll('input:not([type=radio], [type=checkbox], .hide), textarea')]
         .filter((e) => parseFloat(getComputedStyle(e).fontSize) < 16).length);
       assert.equal(small, 0, `${path}: iPhones zoom in on text boxes with letters under 16 px`);
+      const hardToTap = await page.evaluate(() => [...document.querySelectorAll('a, button, input:not(.hide), textarea')]
+        // A link in the middle of a sentence is as high as the sentence. The flower's dots are as big as 180 of them can be.
+        .filter((e) => e instanceof HTMLElement && e.getClientRects().length && (!e.matches('a') || e.parentElement.textContent.trim() === e.textContent.trim()))
+        .filter((e) => { const { width, height } = e.getBoundingClientRect(); return Math.min(width, height) < 24; })
+        .map((e) => e.outerHTML.slice(0, 60)));
+      assert.deepEqual(hardToTap, [], `${path}: under 24 px`);
       const count = await page.evaluate(() => {
         window.stops = [...document.querySelectorAll('a[href], button, input, textarea')]
           .filter((e) => !e.disabled && e.tabIndex >= 0 && e.getClientRects().length)
@@ -466,6 +543,11 @@ test('every screen works with the keyboard and has no sideways scroll at 320 px'
         });
         assert.equal(at, i, `${path}: Tab ${i + 1} goes to stop ${at + 1}`);
         assert.ok(ring, `${path}: stop ${i + 1} doesn’t show that it has the focus`);
+        // Safari goes to a text box a moment later, and only as far as the line with the cursor.
+        await expect.poll(() => page.evaluate(() => {
+          const [{ x, y, width, height }] = document.activeElement.getClientRects();
+          return document.activeElement.contains(document.elementFromPoint(x + width / 2, y + Math.min(height / 2, 24)));
+        }), `${path}: stop ${i + 1} is not behind the bar at the foot`).toBe(true);
       }
     }
   }
