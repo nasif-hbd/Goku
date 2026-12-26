@@ -131,7 +131,8 @@ em { display: block; font: italic 500 1em/1.1 var(--serif); letter-spacing: -.01
 
 .note { padding: .6rem .6rem 0; }
 .note label { font-weight: 700; }
-.note .hint { margin-left: .5rem; }
+.note label + .hint { margin-left: .5rem; }
+.note p.hint { margin-top: .5rem; }
 .choice blockquote { margin-top: .5rem; padding: .85rem 1.1rem; border: 1px solid var(--line); border-radius: 1.25rem; background: var(--pale); white-space: pre-wrap; overflow-wrap: anywhere; }
 .note textarea { display: block; width: calc(100% + 1.2rem); min-height: 7.5rem; margin: .5rem -.6rem .35rem; padding: .85rem 1.1rem; border: 1px solid var(--tap); border-radius: 1.25rem; background: #fff; line-height: 1.5; resize: vertical; field-sizing: content; }
 

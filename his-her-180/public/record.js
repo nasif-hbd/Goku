@@ -345,7 +345,7 @@ action('copy', async (button) => {
 
   const [{ name }] = parts;
   const file = new File(parts.map(({ html }) => html), name, { type: 'text/html' });
-  const made = Object.assign(link(URL.createObjectURL(file), name), { download: name });
+  const made = Object.assign(link(URL.createObjectURL(file), name), { download: name, className: 'word' });
   const missing = unsaved
     ? ['. You have a note that isn’t saved yet, so it’s missing from the file. ', link(addressOf(unsaved), 'Open it')] : [];
   // An app on an iPhone's Home Screen can't save files. It can hand them on, but only right after a tap.

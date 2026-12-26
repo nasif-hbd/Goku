@@ -2,8 +2,8 @@
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { becomes, colour, ENGINE, expect, inSight, isOn, kept, launch, logIn, marksOf, noteOf, NOT_SAVED, NOT_SAVED_YET, open,
-  PASSWORD, phone, press, saved, says, site, test, TWO_COPIES, write } from './browser.js';
+import { becomes, colour, ENGINE, expect, inSight, isOn, kept, launch, linesOf, logIn, marksOf, noteOf, NOT_SAVED, NOT_SAVED_YET,
+  open, PASSWORD, phone, press, saved, says, site, test, TWO_COPIES, write } from './browser.js';
 
 // Coming in
 
@@ -352,6 +352,10 @@ test('everything can be saved as a file', async () => {
   assert.equal(name, 'her180-2027-01-10.html');
   await says(page, 'Your file is ready. If it wasn’t saved by itself, tap its name: her180-2027-01-10.html');
   assert.deepEqual(await fileFrom(() => page.getByRole('link', { name }).click()), [name, text], 'its name saves it too');
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    assert.equal(await linesOf(page, name), 1, `its name stays in one piece at ${width} px`);
+  }
 
   const file = await (await phone()).newPage();
   await file.setContent(text);
@@ -477,19 +481,11 @@ test('with everything twice as large on a phone, words stay whole and nothing st
 
 test('a title moves a word with a hyphen to the next line rather than break it', async () => {
   const page = await open(await phone('her'), '/day/100');
-  for (const path of ['/day/100', '/closing']) {
+  for (const [path, word] of [['/day/100', 'half-mile'], ['/closing', 'half-year']]) {
     await page.goto(path);
     for (let width = 320; width <= 430; width += 10) {
       await page.setViewportSize({ width, height: 844 });
-      const lines = await page.evaluate(() => {
-        const text = document.createTreeWalker(document.querySelector('h1 em'), NodeFilter.SHOW_TEXT);
-        while (!text.nextNode().data.includes('half-'));
-        const range = document.createRange();
-        range.setStart(text.currentNode, text.currentNode.data.indexOf('half-'));
-        range.setEnd(text.currentNode, range.startOffset + 'half-mile'.length);
-        return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
-      });
-      assert.equal(lines, 1, `${path} at ${width} px`);
+      assert.equal(await linesOf(page, word), 1, `${path} at ${width} px`);
     }
   }
 });

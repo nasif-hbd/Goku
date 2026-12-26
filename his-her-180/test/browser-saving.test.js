@@ -139,6 +139,15 @@ test('a note saves by itself a moment after typing', async () => {
   await becomes(() => noteOf('her'), 'A walk');
 });
 
+test('a note that can’t be opened says so where it would be', async () => {
+  await site.account('her', PASSWORD);
+  await site.sql("INSERT INTO notes (who, page, rev, sealed) VALUES ('her', 'day-10', 1, 'something else')");
+  const page = await open(await phone('her'), '/today');
+  await says(page, 'Something is written here, but it can’t be opened');
+  const edge = (what) => page.locator(what).evaluate((e) => e.getBoundingClientRect().left);
+  assert.equal(await edge('.note p'), await edge('.note label'));
+});
+
 test('a note that is full says so', async () => {
   const page = await open(await phone('her'), '/today');
   await box(page).focus();

@@ -100,6 +100,15 @@ export const inSight = (locator) => expect.poll(() => locator.evaluate((e) => {
   const { x, y, height } = e.getBoundingClientRect();
   return e.contains(document.elementFromPoint(x + 5, y + height / 2));
 })).toBe(true);
+/** Over how many lines `words` are spread where they stand on the page. */
+export const linesOf = (page, words) => page.evaluate((words) => {
+  const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (!texts.nextNode().data.includes(words));
+  const range = document.createRange();
+  range.setStart(texts.currentNode, texts.currentNode.data.indexOf(words));
+  range.setEnd(texts.currentNode, range.startOffset + words.length);
+  return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+}, words);
 export const saved = (page) => expect(page.getByText('Saved', { exact: true })).toBeVisible();
 export const becomes = (read, value) => expect.poll(read).toBe(value);
 export const marksOf = async (who, day = 10) => (await site.read(who)).marks[day] ?? {};
