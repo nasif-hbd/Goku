@@ -6,9 +6,11 @@ import { bloom, icon } from '../icons.js';
 const PINE = '#0f3028';
 export const ACCENT = { his: '#f5dc4b', her: '#f7a9c2' };
 
-/** `look` is a class for the whole page; `theme` colours the phone's own bar at the top. */
-export function page({ title, who, look, theme = PINE, body }) {
-  return html`<!doctype html>
+/**
+ * `look` is a class for the whole page; `theme` colours the phone's own bar at the top; `passwords` is
+ * true if there is one to type. What comes back still needs to know where the files are: see src/files.js.
+ */
+export const page = ({ title, who, look, theme = PINE, passwords = false, body }) => (files) => html`<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -19,16 +21,16 @@ export function page({ title, who, look, theme = PINE, body }) {
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-<link rel="preload" href="/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/app.css">
-<script type="module" src="/record.js"></script>
+<link rel="stylesheet" href="${files}/app.css">
+<script type="module" src="${files}/record.js"></script>
+${passwords && html`<script type="module" src="${files}/account.js"></script>
+`}<link rel="preload" href="/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body class="${[who, look].filter(Boolean).join(' ')}"${who && html` data-who="${who}"`}>
 ${body}
 </body>
 </html>
 `;
-}
 
 /** "her" with "180" in the accent colour, as on the covers. */
 export const wordmark = (who) => html`${who}<b>180</b>`;

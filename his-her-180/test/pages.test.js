@@ -1,5 +1,7 @@
 import { after, before, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileAt } from '../src/files.js';
 import { books } from './fixture.js';
 import { at, SITE, startApi } from './helpers.js';
 import { assertSays, assertSound, bookTexts, crawl, linksOf, tagsOf, textOf, typedNote } from './html.js';
@@ -430,6 +432,44 @@ test('settings are as true on a computer as on a phone, and for both books', asy
     assertSays((await open('/settings', cookie)).html, ['One file with your coloured days, your ticks and everything you’ve written.',
       'This device stays logged in for a year.'], '/settings');
   }
+});
+
+/** The addresses of the style and the scripts that a page loads. */
+const filesOf = (html) => tagsOf(html).map(({ name, attrs }) => (name === 'script' ? attrs.src : attrs.rel === 'stylesheet' && attrs.href)).filter(Boolean);
+
+test('the style and the scripts have an address that changes when they do, so a browser can keep them', async () => {
+  const files = filesOf((await open('/settings', her)).html);
+  assert.deepEqual(files, ['/files/v1/app.css', '/files/v1/record.js', '/files/v1/account.js']);
+  for (const path of files) {
+    const response = await api.get(path);
+    assert.equal(response.status, 200, path);
+    assert.equal(response.headers.get('Cache-Control'), 'public, max-age=31536000, immutable', path);
+    assert.match(response.headers.get('Content-Type'), path.endsWith('.css') ? /^text\/css/ : /^text\/javascript/);
+    assert.equal(await response.text(), readFileSync(new URL(`../public/${path.split('/').at(-1)}`, import.meta.url), 'utf8'), path);
+  }
+  // A page from before an update still asks for its own files. It gets the new ones, which may not be kept at that address.
+  const late = await api.get('/files/v0/app.css');
+  assert.deepEqual([late.status, late.headers.get('Cache-Control')], [200, 'no-store']);
+  await late.text();
+  for (const path of ['/files/v1/sw.js', '/files/v1/', '/files/v1/app.css/x', '/files/app.css']) assert.equal((await api.get(path)).status, 404, path);
+});
+
+test('an answer that isn’t the file is never kept', async () => {
+  const env = { FILES: 'v1', ASSETS: { fetch: async () => new Response('out of order', { status: 503 }) } };
+  const response = await fileAt(env, new URL('/files/v1/app.css', SITE));
+  assert.deepEqual([response.status, response.headers.get('Cache-Control')], [503, 'no-store']);
+});
+
+test('the script for passwords is loaded where there is one to type, and nowhere else', async () => {
+  for (const [path, cookie] of [['/', null], ['/login', null], ['/start', null], ['/settings', her], ['/today', her], ['/flower', her], ['/nowhere', null]]) {
+    const { html } = await open(path, cookie);
+    assert.equal(filesOf(html).includes('/files/v1/account.js'), having(html, 'data-form').length > 0, path);
+  }
+});
+
+test('what a page shows first, it asks for first', async () => {
+  const { html } = await open('/today', her);
+  assert.ok(html.indexOf('rel="stylesheet"') < html.indexOf('rel="preload"'), 'nothing shows without the style, and the font is nine times as big');
 });
 
 test('your notes lead to the button that saves them as a file', async () => {

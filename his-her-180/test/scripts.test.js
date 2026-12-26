@@ -6,13 +6,13 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Stop, configure, isOurs, link, main, online } from '../scripts/cloudflare.mjs';
+import { Stop, configure, fingerprint, isOurs, link, main, online } from '../scripts/cloudflare.mjs';
 import { page } from '../src/pages/layout.js';
 import { sha256 } from './helpers.js';
 
 const SITE = 'https://180.ylarena.online';
 const LINK = /https:\/\/180\.ylarena\.online\/start#([\w-]{43})/g;
-const newSite = { url: `${SITE}/`, text: String(page({ body: '' })) };
+const newSite = { url: `${SITE}/`, text: String(page({ body: '' })('')) };
 const oldSite = { url: `${SITE}/`, text: '<title>Something else</title>' };
 
 /**
@@ -123,16 +123,30 @@ test('uses an existing database instead of making another', async () => {
   assert.ok(w.lines().includes('deploy --config settings with id-of-his-her-180'));
 });
 
-test('the settings for going online are this folder’s own, with the database’s id', () => {
+test('the settings for going online are this folder’s own, with the database’s id and the files’ fingerprint', () => {
   const path = configure('some-id');
   const { $schema, d1_databases: databases, ...rest } = JSON.parse(readFileSync(path, 'utf8'));
   assert.deepEqual(databases, [{ binding: 'DB', database_name: 'his-her-180', database_id: 'some-id' }]);
+  assert.deepEqual(rest.vars, { FILES: fingerprint() });
   assert.equal(rest.name, 'his-her-180');
   assert.deepEqual(rest.routes, [{ pattern: '180.ylarena.online', custom_domain: true }]);
   // Next to wrangler.jsonc, because the paths in it are read from there.
   assert.equal(dirname(path), dirname(fileURLToPath(import.meta.url)).replace(/[/\\]test$/, ''));
   assert.match(readFileSync(new URL('../.gitignore', import.meta.url), 'utf8'), new RegExp(`^${basename(path)}$`, 'm'));
   rmSync(path);
+});
+
+test('the files’ fingerprint changes when one of them does, and only then', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'hh180-'));
+  const names = ['app.css', 'record.js', 'account.js'];
+  const print = (changed) => {
+    for (const name of names) writeFileSync(join(folder, name), name === changed ? `${name}, changed` : name);
+    return fingerprint(folder);
+  };
+  assert.match(print(), /^[0-9a-f]{12}$/);
+  assert.equal(new Set([print(), ...names.map(print)]).size, 4);
+  assert.equal(print(), print());
+  rmSync(folder, { recursive: true });
 });
 
 test('makes the note key once and never again', async () => {

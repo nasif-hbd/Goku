@@ -231,8 +231,8 @@ legend { margin-bottom: .5rem; font-size: .94rem; font-weight: 600; }
 .pick input:checked + span b { color: inherit; }
 .pick input:focus-visible + span { outline: 3px solid #fff; outline-offset: 3px; }
 .pick input:disabled + span { opacity: .45; }
-form .reveal { display: flex; align-items: center; gap: .55rem; margin-top: .7rem; font-weight: 400; }
-.reveal input { width: 1.2rem; height: 1.2rem; accent-color: var(--fill, var(--on-pine)); }
+form .reveal { display: flex; align-items: center; gap: .6rem; min-height: 2.75rem; margin-top: .2rem; font-weight: 400; }
+.reveal input { width: 1.5rem; height: 1.5rem; accent-color: var(--fill, var(--on-pine)); }
 .message main { display: grid; align-content: center; justify-items: start; gap: 1rem; }
 
 /* Settings and notes */

@@ -360,5 +360,3 @@ navigator.serviceWorker?.getRegistrations().then(async (workers) => {
     await worker.unregister();
   }
 });
-
-if (document.querySelector('[data-form]')) import('./account.js');

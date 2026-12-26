@@ -130,7 +130,7 @@ async function countTry({ env, now }, limits) {
 
 const forgetTries = ({ env }, [[name]]) => env.DB.prepare('DELETE FROM attempts WHERE bucket = ?').bind(name);
 
-const saltOf = (env, who) => env.DB.prepare('SELECT salt FROM accounts WHERE who = ?').bind(who).first('salt');
+export const saltOf = (env, who) => env.DB.prepare('SELECT salt FROM accounts WHERE who = ?').bind(who).first('salt');
 
 async function login(context) {
   const { env, now, body, request } = context;

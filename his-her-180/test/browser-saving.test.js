@@ -102,6 +102,16 @@ test('the switch puts a flower on the open page and takes it off again', async (
   await becomes(async () => (await site.read('her')).open.her, null);
 });
 
+test('after the first page, the next one needs nothing but itself', async () => {
+  const context = await phone('her');
+  const page = await open(context, '/today');
+  await page.goto('/flower');
+  await expect(page.getByRole('link', { name: 'Day 10, today' })).toBeVisible();
+  const loaded = await page.evaluate(() => performance.getEntriesByType('resource').filter((file) => file.transferSize > 0).map((file) => file.name));
+  // Safari always asks for the manifest again, once the page is there.
+  assert.deepEqual(loaded.filter((name) => !name.endsWith('/manifest.json')), []);
+});
+
 // Notes
 
 test('a note saves by itself a moment after typing', async () => {

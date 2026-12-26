@@ -35,7 +35,7 @@ function writeConfig(folder) {
     main: file('test/entry.js'),
     // Asked first, so that it can answer as the app that was at this address before.
     assets: { directory: file('public'), binding: 'ASSETS', run_worker_first: ['/sw.js'] },
-    vars: { NOTE_KEY: secret() },
+    vars: { NOTE_KEY: secret(), FILES: 'v1' },
   }));
   return path;
 }

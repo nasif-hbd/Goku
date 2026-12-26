@@ -33,7 +33,8 @@ export async function startApi({ now = at('2027-01-10 12:00'), noteKey = secret(
     script: outputFiles[0].text,
     compatibilityDate: '2026-12-01',
     d1Databases: ['DB', 'EMPTY'],
-    bindings: noteKey ? { NOTE_KEY: noteKey } : {},
+    bindings: { FILES: 'v1', ...(noteKey && { NOTE_KEY: noteKey }) },
+    assets: { directory: path('../public'), binding: 'ASSETS', routerConfig: { has_user_worker: true } },
   }));
   const db = await mf.getD1Database('DB');
   await db.batch(migrations().map((sql) => db.prepare(sql)));

@@ -2,6 +2,7 @@
 
 import * as accounts from './accounts.js';
 import { DAYS, today } from './calendar.js';
+import { fileAt, folderOf } from './files.js';
 import { reply } from './http.js';
 import { beforePage, bookPage, closingPage, contentsPage, coverPage } from './pages/book.js';
 import * as copies from './pages/copy.js';
@@ -47,8 +48,7 @@ function memberPage(path) {
   return null;
 }
 
-// Nothing runs or loads from anywhere but this site, and no page is kept by the
-// browser, so the back button shows nothing after logging out.
+// Nothing runs or loads from anywhere but this site.
 const HEADERS = {
   'Content-Security-Policy': [
     "default-src 'none'", "script-src 'self'", "style-src 'self'", "font-src 'self'", "img-src 'self'",
@@ -57,13 +57,14 @@ const HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'same-origin',
   'Strict-Transport-Security': 'max-age=31536000',
-  'Cache-Control': 'no-store',
 };
 
-const show = (page, status = 200) =>
-  new Response(String(page), { status, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+// No page is kept by the browser, so the back button shows nothing after logging out.
+const show = (env, page, status = 200) => new Response(String(page(folderOf(env))),
+  { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
 
-const goTo = (address, status = 303) => new Response(null, { status, headers: { Location: address } });
+const goTo = (address, status = 303) =>
+  new Response(null, { status, headers: { Location: address, 'Cache-Control': 'no-store' } });
 
 /** `books` is { his, her } in the format of tools/README.md; `now` returns milliseconds. */
 export function createApp({ books, now = Date.now }) {
@@ -84,21 +85,21 @@ export function createApp({ books, now = Date.now }) {
   async function pages(request, env, url) {
     const path = url.pathname;
     const make = memberPage(path);
-    if (!make && !['/', '/login', '/start'].includes(path)) return show(lostPage(), 404);
+    if (!make && !['/', '/login', '/start'].includes(path)) return show(env, lostPage(), 404);
     const time = now();
     const me = await accounts.session(request, env, time);
     const context = { env, now: time, me, book: me && books[me.who] };
 
-    if (path === '/') return show(await openPage(context));
-    if (path === '/start') return show(startPage());
+    if (path === '/') return show(env, await openPage(context));
+    if (path === '/start') return show(env, startPage());
     if (path === '/login') {
       const wanted = url.searchParams.get('to') ?? '';
       const to = memberPage(wanted) ? wanted : '/today';
-      return me ? goTo(to) : show(await loginPage(context, to));
+      return me ? goTo(to) : show(env, await loginPage(context, to));
     }
     if (!me) return goTo(`/login?to=${encodeURIComponent(path)}`);
     const page = await make(context);
-    return page ? show(page) : show(lostPage(), 404);
+    return page ? show(env, page) : show(env, lostPage(), 404);
   }
 
   async function answer(request, env) {
@@ -107,10 +108,10 @@ export function createApp({ books, now = Date.now }) {
     if (url.protocol === 'http:') return goTo(url.href.replace('http:', 'https:'), 308);
     const isApi = url.pathname.startsWith('/api/');
     try {
-      return await (isApi ? api : pages)(request, env, url);
+      return await fileAt(env, url) ?? await (isApi ? api : pages)(request, env, url);
     } catch (error) {
       console.error(error);
-      return isApi ? reply(500) : show(brokenPage(), 500);
+      return isApi ? reply(500) : show(env, brokenPage(), 500);
     }
   }
 

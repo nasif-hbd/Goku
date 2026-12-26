@@ -9,6 +9,6 @@
   "preview_urls": false,
   "observability": { "enabled": false },
   "send_metrics": false,
-  "assets": { "directory": "public" },
+  "assets": { "directory": "public", "binding": "ASSETS" },
   "d1_databases": [{ "binding": "DB", "database_name": "his-her-180" }]
 }

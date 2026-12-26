@@ -45,7 +45,7 @@ export function assertSound(html, where) {
   const named = (name) => tags.filter((t) => t.name === name);
   assert.equal(named('h1').length, 1, `${where}: one h1`);
   assert.equal(named('title').length, 1, `${where}: a title`);
-  for (const script of named('script')) assert.match(script.attrs.src ?? '', /^\/\w+\.js$/, `${where}: an inline script`);
+  for (const script of named('script')) assert.match(script.attrs.src ?? '', /^\/files\/\w+\/\w+\.js$/, `${where}: an inline script`);
   assert.equal(named('style').length, 0, `${where}: an inline style`);
   for (const { name, attrs } of tags) {
     for (const key of Object.keys(attrs)) assert.doesNotMatch(key, /^(style|on.*)$/, `${where}: <${name} ${key}>`);

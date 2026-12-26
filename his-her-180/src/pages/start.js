@@ -8,6 +8,7 @@ import { needsScript, passwordBox } from './login.js';
 export const startPage = () => page({
   title: 'Choose a password',
   look: 'dark door',
+  passwords: true,
   body: html`<main class="wrap">
 <p class="brand">his &amp; her <b>180</b></p>
 <h1>Choose <em>a password.</em></h1>

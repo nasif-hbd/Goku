@@ -17,6 +17,7 @@ export async function loginPage({ env }, to) {
   return page({
     title: 'Log in',
     look: 'dark door',
+    passwords: true,
     body: html`<main class="wrap">
 <p class="brand"><a href="/">his &amp; her <b>180</b></a></p>
 <h1>Log in</h1>

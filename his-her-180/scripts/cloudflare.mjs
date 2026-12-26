@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { setTimeout as pause } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
+import { FILES } from '../src/files.js';
 
 const SITE = 'https://180.ylarena.online';
 const NAME = 'his-her-180'; // the Worker, and its database
@@ -114,12 +115,20 @@ the same command again. It goes on from where it stopped.`);
   };
 }
 
+/** Changes whenever the style or a script does. See src/files.js. */
+export function fingerprint(folder = join(root, 'public')) {
+  const hash = createHash('sha256');
+  for (const name of FILES) hash.update(readFileSync(join(folder, name)));
+  return hash.digest('hex').slice(0, 12);
+}
+
 /**
- * The settings in wrangler.jsonc with the database's id, as a file of their own. Wrangler can
- * find the database by its name too, but the second time it uses a field Cloudflare is phasing out.
+ * The settings in wrangler.jsonc, as a file of their own, with the files' fingerprint and the database's id. Wrangler
+ * can find the database by its name too, but the second time it uses a field Cloudflare is phasing out.
  */
 export function configure(databaseId) {
   const settings = JSON.parse(readFileSync(join(root, 'wrangler.jsonc'), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
+  settings.vars = { FILES: fingerprint() };
   settings.d1_databases[0].database_id = databaseId;
   const path = join(root, 'wrangler.online.json');
   writeFileSync(path, JSON.stringify(settings, null, 2));
