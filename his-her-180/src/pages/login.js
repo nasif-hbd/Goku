@@ -11,17 +11,19 @@ export async function loginPage({ env }, to) {
   const { results } = await env.DB.prepare('SELECT who, salt FROM accounts').all();
   const salts = Object.fromEntries(results.map(({ who, salt }) => [who, salt]));
   const missing = ['his', 'her'].filter((who) => !salts[who]);
+  const nobody = missing.length === 2;
   const choice = (who) => html`<label class="pick ${who}"><input type="radio" name="who" value="${who}" required${
     salts[who] ? html` data-salt="${salts[who]}"` : html` disabled`}><span>${wordmark(who)}</span></label>`;
 
   return page({
     title: 'Log in',
     look: 'dark door',
-    passwords: true,
+    passwords: !nobody,
     body: html`<main class="wrap">
 <p class="brand"><a href="/">his &amp; her <b>180</b></a></p>
 <h1>Log in</h1>
-<form method="post" data-form="login" data-to="${to}">
+${nobody ? html`<p>Neither book is set up yet. Each has its own set-up link, which has to be opened first.</p>`
+    : html`<form method="post" data-form="login" data-to="${to}">
 <fieldset><legend>Whose book?</legend>${choice('his')}${choice('her')}</fieldset>
 ${missing.map((who) => html`<p>${who}180 isn’t set up yet. Its set-up link has to be opened first.</p>`)}
 <input class="hide" name="username" autocomplete="username" tabindex="-1" aria-hidden="true">
@@ -31,7 +33,7 @@ ${passwordBox('password', { label: 'Password' })}
 <button class="button">Log in</button>
 </form>
 ${needsScript}
-<p class="small">Forgotten your password? A new set-up link lets you choose another. The one you had stops working then, and your days and notes stay.</p>
+<p class="small">Forgotten your password? A new set-up link lets you choose another. The one you had stops working then, and your days and notes stay.</p>`}
 </main>`,
   });
 }

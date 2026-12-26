@@ -5,7 +5,7 @@ import { html } from '../html.js';
 import { icon } from '../icons.js';
 import { LONGEST_NOTE, marks, note } from '../records.js';
 import { labelOf } from './book.js';
-import { ACCENT, foot, page, pager, theFlower, toToday } from './layout.js';
+import { ACCENT, foot, page, pager, theFlower, toToday, whole } from './layout.js';
 
 const NONE = { done: false, skin: false, move: false, mind: false };
 
@@ -41,7 +41,7 @@ export async function dayPage({ env, now, me, book }, day) {
     theme: photo ? ACCENT[who] : undefined,
     body: html`<header class="top${photo && ' photo'}"><div class="wrap">
 <p class="kicker">${date}</p>
-<h1>Day ${day} <em>${title}</em></h1>
+<h1>Day ${day} <em>${whole(title)}</em></h1>
 <a class="where" href="/flower" aria-label="Your flower">${miniFlower({ who, done: doneDays(all), day })}</a>
 </div></header>
 <main class="wrap">

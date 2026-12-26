@@ -166,6 +166,14 @@ test('before someone has used their set-up link, the login page says so', async 
   assert.doesNotMatch(textOf(html), /her180 isn’t set up yet/);
 });
 
+test('while nobody has used a set-up link, the login page has nothing to fill in', async () => {
+  await api.clear();
+  const { html } = await open('/login');
+  assert.match(textOf(html), /Neither book is set up yet\. Each has its own set-up link, which has to be opened first\./);
+  assert.deepEqual(tagsOf(html).filter((t) => ['form', 'input', 'button', 'noscript'].includes(t.name)), []);
+  assert.doesNotMatch(textOf(html), /password/i);
+});
+
 // Each person's own book
 
 test('every page of the book renders, says what the book says, and every link on it opens', async () => {
@@ -251,7 +259,9 @@ test('drawings, swatches and the skin nights come out as the book has them', asy
 test('today moves through before, the days and after', async () => {
   const says = async (moment) => { await api.setNow(at(moment)); return (await open('/today', her)).html; };
   assertSays(await says('2026-12-25 12:00'), ['7 days to go', 'her before text'], 'a week before');
-  assertSays(await says('2026-12-31 23:59'), ['1 day to go', 'her before text'], 'the evening before');
+  const evening = await says('2026-12-31 23:59');
+  assertSays(evening, ['1 day to go', 'her before text'], 'the evening before');
+  assert.ok(linksOf(evening).includes('/book') && !linksOf(evening).includes('/today'), 'it leads to the pages that can be read, and not to itself');
   assertSays(await says('2027-01-01 00:00'), ['Friday 1 January', 'Day 1', 'her body 1'], 'midnight');
   assertSays(await says('2027-02-11 09:00'), ['Thursday 11 February', 'Day 42', 'her title 42'], 'Day 42');
   assertSays(await says('2027-06-29 23:59'), ['Day 180', 'her title 180'], 'the last evening');

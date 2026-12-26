@@ -5,7 +5,7 @@ import { blocksOf } from '../blocks.js';
 import { html } from '../html.js';
 import { bloom, icon } from '../icons.js';
 import { flowerIsOn, note } from '../records.js';
-import { flowerSwitch, foot, page, pager, theFlower, top, toToday, wordmark } from './layout.js';
+import { flowerSwitch, foot, page, pager, theFlower, top, toPages, toToday, whole, wordmark } from './layout.js';
 import { days } from './open.js';
 
 /** What the book's own list calls a page. Pages it doesn't list go by their title. */
@@ -31,7 +31,7 @@ ${foot(theFlower, toToday)}`,
   });
 }
 
-/** One page of the book. `first` goes above its text. */
+/** One page of the book. `first` goes above its text, and is only there on today's page. */
 export async function bookPage({ env, me, book }, id, first) {
   if (!Object.hasOwn(book.pages, id)) return null;
   const { kicker, title, blocks } = book.pages[id];
@@ -49,7 +49,7 @@ ${first}
 ${blocksOf(blocks, { days: book.days, page: id, saved })}
 ${pager(before, after)}
 </main>
-${foot(theFlower, toToday)}`,
+${foot(theFlower, first ? toPages : toToday)}`,
   });
 }
 
@@ -86,7 +86,7 @@ export async function closingPage({ me, book }) {
     title: 'The last page',
     who: me.who,
     look: 'dark closing',
-    body: html`<main class="wrap"><h1><em>${book.closing.text}</em></h1></main>
+    body: html`<main class="wrap"><h1><em>${whole(book.closing.text)}</em></h1></main>
 ${bloom()}
 ${foot(theFlower, html`<a href="/day/180">Day 180</a>`)}`,
   });

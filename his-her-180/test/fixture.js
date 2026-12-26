@@ -66,14 +66,14 @@ function book(who) {
       ask: ['Together', `${who} question ${week}?`],
     })),
     days: range(180).map((day) => ({
-      pdf: 40 + day, date: dateOf(day).long, title: day === 1 ? X('day title') : `${who} title ${day}`,
+      pdf: 40 + day, date: dateOf(day).long, title: day === 1 ? X('day title') : day === 100 ? 'Walk a half-mile further' : `${who} title ${day}`,
       body: [`${who} body ${day}, see `, { to: day % 2 ? 'second' : own, x: 'that page' }, day === 1 ? X('body') : '.'],
       night: night(day),
       tonight: { head: day === 1 ? X('tonight') : `${who} tonight ${day}`, chips: [[day === 1 ? X('chip') : 'First step', false], ['Special step', night(day) !== 'small'], ['First step', false]] },
       move: { head: day === 1 ? X('move') : `${who} move ${day}`, text: [day === 1 ? X('move text') : `Go ${day}`], ...(day % 2 ? { to: 'opening' } : {}) },
       mind: { head: day === 1 ? X('mind') : `${who} mind ${day}`, text: [day === 1 ? X('mind text') : `Think ${day}`] },
     })),
-    closing: { pdf: 256, text: `${who} closing words` },
+    closing: { pdf: 256, text: `${who} closing words, after a half-year. Take a break.` },
   };
 }
 

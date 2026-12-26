@@ -1,7 +1,7 @@
 // Colouring in days and writing notes in a real browser, on good and bad connections.
 
 import assert from 'node:assert/strict';
-import { becomes, box, colour, DAY_TEN, expect, inSight, isOn, kept, launch, logIn, marksOf, noteOf, NOT_SAVED, NOT_SAVED_YET,
+import { becomes, box, colour, DAY_TEN, ENGINE, expect, inSight, isOn, kept, launch, logIn, marksOf, noteOf, NOT_SAVED, NOT_SAVED_YET,
   open, PASSWORD, phone, press, saved, says, site, test, tick, turn, TWO_COPIES, write } from './browser.js';
 import { at } from './helpers.js';
 
@@ -105,11 +105,14 @@ test('the switch puts a flower on the open page and takes it off again', async (
 test('after the first page, the next one needs nothing but itself', async () => {
   const context = await phone('her');
   const page = await open(context, '/today');
+  const loaded = () => page.evaluate(() => performance.getEntriesByType('resource').filter((file) => file.transferSize > 0).map((file) => file.name));
+  // Firefox gets the two icons a moment after the page.
+  if (ENGINE === 'firefox') await becomes(async () => (await loaded()).filter((name) => name.includes('/icons/')).length, 2);
   await page.goto('/flower');
   await expect(page.getByRole('link', { name: 'Day 10, today' })).toBeVisible();
-  const loaded = await page.evaluate(() => performance.getEntriesByType('resource').filter((file) => file.transferSize > 0).map((file) => file.name));
+  await page.waitForTimeout(500);
   // Safari always asks for the manifest again, once the page is there.
-  assert.deepEqual(loaded.filter((name) => !name.endsWith('/manifest.json')), []);
+  assert.deepEqual((await loaded()).filter((name) => !name.endsWith('/manifest.json')), []);
 });
 
 // Notes

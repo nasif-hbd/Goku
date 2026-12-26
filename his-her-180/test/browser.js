@@ -63,8 +63,9 @@ export async function phone(who, options = {}) {
   context.setDefaultTimeout(4000);
   context.on('weberror', (error) => errors.push(String(error.error())));
   context.on('console', (message) => {
-    // The browser itself reports every request that fails; the tests make some fail on purpose.
-    if (message.type() === 'error' && !message.text().startsWith('Failed to load resource')) errors.push(message.text());
+    // The browser itself reports every request that fails, and the tests make some fail on purpose. Firefox also
+    // reports a font that was still on its way when a page was left (2152398850 stands for "aborted").
+    if (message.type() === 'error' && !/^Failed to load resource|font: download failed .* status=2152398850 /.test(message.text())) errors.push(message.text());
   });
   if (who) await context.addCookies([await site.login(who)]);
   phones.push(context);

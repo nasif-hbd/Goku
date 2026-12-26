@@ -475,6 +475,25 @@ test('with everything twice as large on a phone, words stay whole and nothing st
   }
 });
 
+test('a title moves a word with a hyphen to the next line rather than break it', async () => {
+  const page = await open(await phone('her'), '/day/100');
+  for (const path of ['/day/100', '/closing']) {
+    await page.goto(path);
+    for (let width = 320; width <= 430; width += 10) {
+      await page.setViewportSize({ width, height: 844 });
+      const lines = await page.evaluate(() => {
+        const text = document.createTreeWalker(document.querySelector('h1 em'), NodeFilter.SHOW_TEXT);
+        while (!text.nextNode().data.includes('half-'));
+        const range = document.createRange();
+        range.setStart(text.currentNode, text.currentNode.data.indexOf('half-'));
+        range.setEnd(text.currentNode, range.startOffset + 'half-mile'.length);
+        return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+      });
+      assert.equal(lines, 1, `${path} at ${width} px`);
+    }
+  }
+});
+
 test('in Windows’ high contrast, what is chosen or coloured in still looks different', async () => {
   await site.account('his', PASSWORD);
   const contrast = { forcedColors: 'active', colorScheme: 'dark', reducedMotion: 'reduce' };

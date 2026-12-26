@@ -3,7 +3,7 @@ import { flower } from '../flower.js';
 import { html } from '../html.js';
 import { marks } from '../records.js';
 import { doneDays } from './day.js';
-import { foot, page, toToday } from './layout.js';
+import { foot, page, toPages, toToday } from './layout.js';
 
 /** A person's own flower: the way to every other page. */
 export async function flowerPage({ env, now, me, book }) {
@@ -29,6 +29,6 @@ ${flower({ who: me.who, done, today: day, link: true, numbers: true })}
 </ul>
 </div>
 </main>
-${foot(html`<a href="/book">Find a page</a>`, toToday)}`,
+${foot(toPages, toToday)}`,
   });
 }

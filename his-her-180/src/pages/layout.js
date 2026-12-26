@@ -35,6 +35,9 @@ ${body}
 /** "her" with "180" in the accent colour, as on the covers. */
 export const wordmark = (who) => html`${who}<b>180</b>`;
 
+/** A title in which a word with a hyphen goes to the next line in one piece. */
+export const whole = (title) => title.split(/(\S+-\S+)/).map((part, i) => (i % 2 ? html`<span class="word">${part}</span>` : part));
+
 /** The band at the top of a page: a small line, the title and its accent line. */
 export function top({ kicker, title: [plain, accent], level = 1, look, id }) {
   const h = raw(`h${level}`);
@@ -47,6 +50,7 @@ ${bloom(0.8)}
 
 export const theFlower = html`<a href="/flower">${icon('flower')}The flower</a>`;
 export const toToday = html`<a href="/today">Today</a>`;
+export const toPages = html`<a href="/book">Find a page</a>`;
 
 export const foot = (...links) =>
   html`<nav class="foot" aria-label="Around the site"><div class="wrap">${links}</div></nav>`;
