@@ -91,9 +91,10 @@ test('each person’s file has only their own records', async () => {
   await save(his, 'day-9', 'only his');
   await mark(his, 9);
   await save(her, 'day-9', 'only hers');
+  await save(her, 'day-12', 'only hers');
   const [hisFile, herFile] = [await copy(his), await copy(her)];
   assert.match(hisFile.html, /only his/);
-  assert.doesNotMatch(hisFile.html, /hers|her180/);
+  assert.doesNotMatch(hisFile.html, /hers|her180|Day 12/);
   assert.match(herFile.html, /only hers/);
   assert.doesNotMatch(herFile.html, /only his|his180/);
   assert.equal((await api.post('/api/copy', { part: 0 })).status, 401);

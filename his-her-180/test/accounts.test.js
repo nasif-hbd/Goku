@@ -179,6 +179,22 @@ test('a device is only known to the accounts that logged in on it', async () => 
   }
 });
 
+test('a device is forgotten a year after its last login', async () => {
+  const key = secret();
+  const phone = await api.account('his', { key });
+  const logIn = () => api.post('/api/login', { who: 'his', key }, { cookie: phone });
+  await api.setNow(START + 365 * DAY - 1);
+  await useUp('his');
+  assert.equal((await logIn()).status, 200, 'still known');
+
+  await api.setNow(START + 730 * DAY);
+  await useUp('his');
+  assert.equal((await logIn()).status, 429, 'a stranger again');
+  await api.setNow(START + 730 * DAY + 60 * MINUTE);
+  assert.equal((await logIn()).status, 200);
+  assert.equal(await api.db.prepare('SELECT count(*) AS n FROM devices').first('n'), 1, 'only the new one is still there');
+});
+
 test('a made-up device has no tries of its own', async () => {
   await api.account('his');
   const wrong = () => api.post('/api/login', { who: 'his', key: secret() }, { cookie: `__Host-hh180-device=${secret()}` });

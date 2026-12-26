@@ -67,14 +67,14 @@ test('a password that gets guessed first is refused before it is sent', async ()
   assert.equal(asked, 1);
 });
 
-test('a password made up by the phone, or in Bangla, is fine', async () => {
+test('a password made up by the phone, of two words or in Bangla is fine', async () => {
   await site.account('her', PASSWORD);
   const page = await open(await phone('her'), '/settings');
   await change(page, PASSWORD, '01712-345678');
   await says(page, EASY);
   await expect(page.getByLabel('New password')).toBeFocused();
   let old = PASSWORD;
-  for (const good of ['kQzvBnwmRtLpx7', 'hofqyx-numpo7-xyhnaw', 'আমি ফুল ভালোবাসি']) {
+  for (const good of ['kQzvBnwmRtLpx7', 'hofqyx-numpo7-xyhnaw', 'blue elephant', 'আমি ফুল ভালোবাসি']) {
     await change(page, old, good);
     await expect(page.getByLabel('Current password')).toHaveValue('');
     await says(page, 'Password changed.');

@@ -172,6 +172,7 @@ test('while nobody has used a set-up link, the login page has nothing to fill in
   assert.match(textOf(html), /Neither book is set up yet\. Each has its own set-up link, which has to be opened first\./);
   assert.deepEqual(tagsOf(html).filter((t) => ['form', 'input', 'button', 'noscript'].includes(t.name)), []);
   assert.doesNotMatch(textOf(html), /password/i);
+  assert.ok(!filesOf(html).includes('/files/v1/account.js'));
 });
 
 // Each person's own book
