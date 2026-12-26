@@ -26,6 +26,19 @@ the wrong call.
 - **Colour samples stand as many in a row as in each book.** Cost: none.
 - **Days light up part by part on the open page** with CSS, so that page needs no
   script. Cost: none.
+- **A title moves a word with a hyphen to the next line in one piece.** The books break
+  some of them. Cost: a gap at the end of a line.
+- **The outlines of what can be tapped or typed in are darker than in the books**, at
+  least 3 to 1 against what is around them. Cost: slightly stronger lines than on paper.
+- **Everything also works at twice the letter size, with a keyboard, a screen reader and
+  Windows' high contrast.** Cost: some CSS that most people never use.
+- **The boxes of the table to fill in grow with what is written in them**, and Enter goes
+  to the next one. Cost: a box can't have a line break.
+- **Everything a person has recorded can be saved as one file** that opens without the
+  site. It's made ten days at a time, because all of it at once takes more processing
+  than the free plan allows. Cost: 20 requests for each file.
+- **While nobody has a password yet, the login page has no form**, because no password
+  would work. Cost: none.
 - **Every step on a day's page has its own message line.** One line for all three would
   be off the screen, or look like another step's. Cost: none.
 - **A note doesn't say when it was written.** No screen needed it. Cost: one column to
@@ -42,8 +55,19 @@ the wrong call.
   Cost: none.
 - **A link that no longer works leads to the login page.** That's what most people who
   open one again want. Cost: none.
-- **An address with too many wrong passwords stops counting towards the account's
-  limit.** Otherwise one stranger could lock a person out for an hour. Cost: none found.
+- **A phone that has logged in before has tries of its own.** Everyone else gets 10 in
+  15 minutes from one address, and shares 100 an hour for each book. Otherwise strangers
+  could lock a person out. Cost: a second cookie, which stays after logging out. While
+  someone is guessing, a person may have to wait up to an hour on a phone that is new.
+- **A try that is refused is not written down.** Otherwise a flood of them could use up
+  what the free plan lets a database write. Cost: none.
+- **A password that gets guessed first is refused** (one word, a number, keys in a row).
+  That happens in the browser, as the site never sees a password. Cost: whoever goes
+  around the page can still choose one for their own book.
+- **A password change can be sent twice**, and if its answer gets lost, the page says what
+  may have happened. Cost: none.
+- **A browser that keeps no cookies is told so**, instead of seeing the login page again.
+  Cost: none.
 - **A refused login sends the account's current salt**, because a login page opened
   before a password change would refuse the right password. Cost: none, as the login
   page shows the salt anyway.
@@ -57,17 +81,35 @@ the wrong call.
 - **An unsent note remembers what already went out**, any page can send it, and logging
   out asks before one is lost. Otherwise a lost answer looks like a change made
   somewhere else. Cost: more code than planned.
+- **A phone without any room left can still save a note.** The page then says that it has
+  to stay open until the site has it. Cost: none.
 - **An emptied note is stored as nothing**, so months without notes can be left out
   without opening any. Cost: whoever looks in the database can tell that a note was
   emptied.
 - **A note over 4,000 characters answers 413**, and one for a page that takes no note
   404. Cost: none.
 
+## Speed and the free plan
+
+- **The style and the scripts have an address that changes when they do**, so a phone
+  keeps them and the next page needs one request instead of three. `npm run online`
+  works that address out itself, because Cloudflare's own number for a version was
+  still being tested. Cost: the Worker hands these files out the first time.
+- **The coloured days are also kept as one list for each person.** The open page then
+  reads 2 rows instead of up to 363, and anyone can open that page as often as they
+  like. Cost: the same thing is stored twice.
+- **A request is read up to 50,000 bytes.** The longest note needs less. Cost: none.
+
 ## Going online
 
 - **It was tried with the real Wrangler against a stand-in for Cloudflare**, not against
-  Cloudflare, because there was no login. Cost: a difference would first show on the
-  owner's computer. The script then stops, and can be run again.
+  Cloudflare, because there was no login. The Windows steps were tried with Node.js for
+  Windows under Wine. Cost: a difference would first show on the owner's computer. The
+  script then stops, and can be run again.
+- **The script waits a tenth of a second after a question.** On Windows, Wrangler would
+  otherwise miss the next key. Cost: none.
+- **Packages can't run scripts while they are installed** (`.npmrc`). None of them needs
+  to. Cost: one that needs it later has to be allowed first.
 - **The database's id goes into a settings file of its own** (`wrangler.online.json`, not
   in git). Without it, Wrangler uses a field that Cloudflare is phasing out. Cost: one
   more file.
@@ -86,18 +128,15 @@ the wrong call.
   Cost: none.
 - **Two checks moved to where they fit**: that private pages are never kept by the browser
   is tested with the pages, and the test site shows which flowers are on. Cost: none.
-- **The browser tests are two files that run side by side.** Cost: none.
+- **The browser tests are two files that run side by side**, in Chromium, Safari's engine
+  or Firefox. Cost: three runs to see all three.
 - **Playwright isn't installed with the rest**, because putting the site online would then
   download browsers too. Without it those tests are skipped, and say so. Cost: someone
   could change the browser code without having run them.
 - **A test opens every page of the real books**, where `private/` is there. Cost: none.
 
-## Small things left as they are
+## What this code can't prevent
 
-- There's no button that saves all notes as a file. They can only be read on the site.
-- 100 wrong passwords in an hour from many different places block new logins to that
-  book for up to an hour. Phones that are logged in already aren't affected.
-- If the connection drops at the very moment a password is changed, the page says that
-  the site can't be reached although the new password already counts.
-- If Wrangler ever prints something unexpected, `npm run online` stops with a technical
-  error instead of a plain sentence.
+- Someone who sends 100,000 requests in one day uses up Cloudflare's free plan. The site
+  then stays closed until midnight UTC, which is 6 in the morning in Bangladesh. Nothing
+  that was saved is lost.

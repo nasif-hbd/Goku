@@ -33,6 +33,10 @@ they are missing. Putting the site online needs them.
 - **Notes** are encrypted with a key that is a secret of the Worker. Each save
   carries the version it was typed on, so an older copy never replaces a newer one.
   Until the site has a note, it is kept in the browser.
+- **Save a copy** in the settings makes one file with everything a person has recorded
+  (`src/pages/copy.js`).
+- **The style and the scripts** have an address that changes when they do, so browsers
+  can keep them (`src/files.js`).
 - **Pages** run no inline script or style (Content-Security-Policy).
 
 The reasons are in [docs/2026-12-25-design.md](docs/2026-12-25-design.md), and what was
