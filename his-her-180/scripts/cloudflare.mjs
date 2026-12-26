@@ -21,8 +21,22 @@ const WRANGLER = join(root, 'node_modules/wrangler/bin/wrangler.js');
 /** Something the person has to sort out. Its message says what. */
 export class Stop extends Error {}
 
-/** The JSON a command printed, without the warnings that can stand above it. */
-const jsonIn = (out) => JSON.parse(out.slice(out.search(/^[[{]/m)));
+const AGAIN_IS_SAFE = `It’s safe to run
+the same command again. If it stops there again, this text helps whoever looks
+into it.`;
+
+/** What `pick` takes from the JSON a command printed. Warnings can stand above it. */
+function read(out, pick) {
+  try {
+    return pick(JSON.parse(out.slice(out.search(/^[[{]/m))));
+  } catch {
+    throw new Stop(`Wrangler said something that this command didn’t expect:
+
+${out.trim() || '(nothing at all)'}
+
+Nothing after that was done. ${AGAIN_IS_SAFE}`);
+  }
+}
 
 const secret = () => randomBytes(32).toString('base64url');
 
@@ -41,7 +55,7 @@ That step didn’t work, and nothing after it was done. Once it’s sorted out, 
 the same command again. It goes on from where it stopped.`);
   }
 
-  const sql = (text) => jsonIn(wrangler(['d1', 'execute', NAME, '--remote', '--yes', '--json', '--command', text]));
+  const sql = (text) => wrangler(['d1', 'execute', NAME, '--remote', '--yes', '--json', '--command', text]);
 
   return {
     /** Makes sure that Wrangler is logged in, and which account it should use. */
@@ -53,7 +67,7 @@ the same command again. It goes on from where it stopped.`);
         if (ok) who = run(['whoami', '--json']);
         if (!who.ok) throw new Stop('Nothing was changed. Run the same command again, and log in to Cloudflare in\nthe browser window it opens.');
       }
-      const { accounts } = jsonIn(who.out);
+      const accounts = read(who.out, (said) => said.accounts.map(({ id, name }) => ({ id, name })));
       let [mine] = accounts;
       if (accounts.length > 1) {
         print(`This login can use more than one Cloudflare account:\n${accounts.map(({ name }, i) => `  ${i + 1}. ${name}`).join('\n')}`);
@@ -64,7 +78,7 @@ the same command again. It goes on from where it stopped.`);
     },
 
     database() {
-      const find = () => jsonIn(wrangler(['d1', 'list', '--json'])).find(({ name }) => name === NAME)?.uuid;
+      const find = () => read(wrangler(['d1', 'list', '--json']), (all) => all.find(({ name }) => name === NAME)?.uuid);
       databaseId = find();
       if (databaseId) return;
       // In Asia, near its readers. Otherwise it would be near whoever runs this.
@@ -83,12 +97,12 @@ the same command again. It goes on from where it stopped.`);
 
     /** Only made when Cloudflare says there is none. A new one would make every older note unreadable. */
     noteKey() {
-      if (jsonIn(wrangler(['secret', 'list', '--format', 'json'])).some(({ name }) => name === 'NOTE_KEY')) return;
+      if (read(wrangler(['secret', 'list', '--format', 'json']), (all) => all.some(({ name }) => name === 'NOTE_KEY'))) return;
       wrangler(['secret', 'put', 'NOTE_KEY'], { input: secret() });
     },
 
     /** Who has chosen a password already. */
-    ready: () => sql('SELECT who FROM accounts')[0].results.map(({ who }) => who),
+    ready: () => read(sql('SELECT who FROM accounts'), ([{ results }]) => results.map(({ who }) => who)),
 
     /** Prints a new set-up link. The site gets its SHA-256 only, and forgets the links before it. */
     link(who) {
@@ -210,8 +224,8 @@ export async function main(command) {
     if (!existsSync(WRANGLER)) throw new Stop('Type this first, in the same window:\n  npm ci');
     await command({ run, ask, print: console.log, configure, look, pause, folder: join(root, 'private') });
   } catch (error) {
-    if (!(error instanceof Stop)) throw error;
-    console.error(`\n${error.message}`);
+    console.error(error instanceof Stop ? `\n${error.message}`
+      : `\nSomething happened that this command didn’t expect, and it stopped:\n\n${error.stack}\n\n${AGAIN_IS_SAFE}`);
     process.exitCode = 1;
   }
 }

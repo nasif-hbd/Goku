@@ -1,6 +1,8 @@
 import { after, before, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { at, secret, startApi } from './helpers.js';
+import { readdirSync } from 'node:fs';
+import { openFlowers } from '../src/records.js';
+import { at, migrations, secret, startApi } from './helpers.js';
 
 let api;
 let his;
@@ -212,6 +214,19 @@ test('a flower is private until its owner switches it on', async () => {
 test('an open flower with no days yet is empty, not hidden', async () => {
   await api.post('/api/flower', { on: true }, { cookie: her });
   assert.deepEqual((await api.read('her')).open, { his: null, her: [] });
+});
+
+test('flowers from before the open page had its own list keep their days', async () => {
+  const db = await api.empty();
+  const run = (statements) => db.batch(statements.map((sql) => db.prepare(sql)));
+  const [first, ...later] = readdirSync(new URL('../migrations', import.meta.url)).sort();
+  await run(migrations([first]));
+  await run([
+    "INSERT INTO accounts (who, salt, verifier, flower_open) VALUES ('his', 's', 'v', 1), ('her', 's', 'v', 1)",
+    "INSERT INTO days (who, day, done) VALUES ('his', 12, 1), ('his', 3, 1), ('his', 4, 0)",
+  ]);
+  await run(migrations(later));
+  assert.deepEqual(await openFlowers({ DB: db }), { his: new Set([3, 12]), her: new Set() });
 });
 
 test('resetting a password keeps the records', async () => {

@@ -145,25 +145,49 @@ test('a login page opened before the password changed still takes the new one', 
   await page.waitForURL('/today');
 });
 
+async function change(page, from, to) {
+  await page.getByLabel('Current password').fill(from);
+  await page.getByLabel('New password').fill(to);
+  await press(page, 'Change password');
+}
+
 test('changing the password works, twice in a row too', async () => {
   await site.account('her', PASSWORD);
   const page = await open(await phone('her'), '/settings');
-  const change = async (from, to) => {
-    await page.getByLabel('Current password').fill(from);
-    await page.getByLabel('New password').fill(to);
-    await press(page, 'Change password');
-  };
-  await change('something else', 'a second password');
+  await change(page, 'something else', 'a second password');
   await says(page, 'Your current password isn’t right.');
-  await change(PASSWORD, 'a second password');
+  await change(page, PASSWORD, 'a second password');
   await says(page, 'Password changed.');
   await expect(page.getByLabel('Current password')).toHaveValue('');
-  await change('a second password', 'a third password');
+  await change(page, 'a second password', 'a third password');
   await says(page, 'Password changed.');
 
   const other = await open(await phone(), '/login');
   await logIn(other, 'her', 'a third password');
   await other.waitForURL('/today');
+});
+
+test('when the answer to a new password gets lost, the page says so and trying again ends well', async () => {
+  const lost = 'No answer came back, so your password may have changed already. Check your connection, then tap the button again.';
+  const changeAndLose = async () => {
+    await site.account('her', PASSWORD);
+    const page = await open(await phone('her'), '/settings');
+    await page.route('**/api/password', async (route) => { await route.fetch(); await route.abort(); }, { times: 1 });
+    await change(page, PASSWORD, 'a second password');
+    await says(page, lost);
+    return page;
+  };
+  const page = await changeAndLose();
+  await press(page, 'Change password');
+  await says(page, 'Password changed.');
+  const other = await open(await phone(), '/login');
+  await logIn(other, 'her', 'a second password');
+  await other.waitForURL('/today');
+
+  // Or it is taken as changed, without loading the page again.
+  const sure = await changeAndLose();
+  await change(sure, 'a second password', 'a third password');
+  await says(sure, 'Password changed.');
 });
 
 // One phone for both
@@ -236,7 +260,7 @@ test('logging out needs a connection, and says so', async () => {
   const page = await open(context, '/settings');
   await context.setOffline(true);
   await press(page, 'Log out');
-  await says(page, 'You’re still logged in. Check your connection, then try again.');
+  await says(page, 'You may still be logged in. Check your connection, then try again.');
   await context.setOffline(false);
   await site.slow(300);
   const others = page.getByRole('button', { name: 'Log out everywhere else' });
@@ -296,8 +320,7 @@ test('the old app’s service worker is removed, and its reminders with it', asy
 });
 
 test('on the open page the coloured days light up part by part, unless the phone asks for less motion', async () => {
-  await site.sql("INSERT INTO accounts (who, salt, verifier, flower_open) VALUES ('his', 'none', 'none', 1)");
-  for (const day of [1, 2, 5]) await site.sql("INSERT INTO days (who, day, done) VALUES ('his', ?, 1)", day);
+  await site.sql("INSERT INTO accounts (who, salt, verifier, flower_open, coloured) VALUES ('his', 'none', 'none', 1, '[1,2,5]')");
   const moving = (page) => page.evaluate(() => document.getAnimations().filter((a) => a instanceof CSSAnimation).length);
   const page = await open(await phone(), '/');
   assert.equal(await moving(page), 3);

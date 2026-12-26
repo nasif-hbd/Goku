@@ -7,7 +7,31 @@ import { marks, note, notes, openFlowers, written } from '../src/records.js';
 /** What the app that was at this address before had as its sw.js, in short. */
 const SW_BEFORE = "self.addEventListener('install', () => self.skipWaiting()); self.addEventListener('push', () => {});";
 
+/** A database that adds up the rows it reads and writes, which is what Cloudflare's free plan counts. */
+function counting(db, rows) {
+  const add = (result) => {
+    rows.read += result.meta.rows_read;
+    rows.written += result.meta.rows_written;
+    return result;
+  };
+  const statement = (real) => ({
+    real,
+    bind: (...values) => statement(real.bind(...values)),
+    all: async () => add(await real.all()),
+    run: async () => add(await real.run()),
+    async first(column) {
+      const [row] = (await this.all()).results;
+      return row ? (column ? row[column] : row) : null;
+    },
+  });
+  return {
+    prepare: (sql) => statement(db.prepare(sql)),
+    batch: async (statements) => (await db.batch(statements.map(({ real }) => real))).map(add),
+  };
+}
+
 export function testWorker(books) {
+  const rows = { read: 0, written: 0 };
   let ms = 0;
   let slow = 0;
   let before = false;
@@ -18,6 +42,11 @@ export function testWorker(books) {
     if (url.pathname === '/__now') {
       ms = Number(url.searchParams.get('ms'));
       return new Response('ok');
+    }
+    if (url.pathname === '/__rows') {
+      const response = Response.json(rows);
+      Object.assign(rows, { read: 0, written: 0 });
+      return response;
     }
     if (url.pathname === '/__read') {
       const { who, page } = Object.fromEntries(url.searchParams);
@@ -45,7 +74,7 @@ export function testWorker(books) {
     if (url.pathname === '/sw.js') {
       return before ? new Response(SW_BEFORE, { headers: { 'Content-Type': 'text/javascript' } }) : env.ASSETS.fetch(request);
     }
-    const response = await app.fetch(request, env);
+    const response = await app.fetch(request, { ...env, DB: counting(env.DB, rows) });
     if (slow && url.pathname.startsWith('/api/')) await new Promise((next) => setTimeout(next, slow));
     return response;
   }

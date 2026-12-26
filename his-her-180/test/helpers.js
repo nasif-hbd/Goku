@@ -1,7 +1,7 @@
 // Runs the site in Miniflare, the same runtime Cloudflare uses, with a clock
 // the test sets and, unless told otherwise, made-up books.
 
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { createHash, randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { buildSync } from 'esbuild';
@@ -18,10 +18,10 @@ export const sha256 = (text) => createHash('sha256').update(text).digest('hex');
 
 const path = (name) => fileURLToPath(new URL(name, import.meta.url));
 
-/** The SQL in migrations/, one statement at a time. */
-export function migrations() {
-  return readFileSync(path('../migrations/0001_start.sql'), 'utf8')
-    .replace(/--.*$/gm, '').split(';').map((s) => s.trim()).filter(Boolean);
+/** The SQL in migrations/, one statement at a time and in order. `files` are the names to take. */
+export function migrations(files = readdirSync(path('../migrations')).sort()) {
+  return files.flatMap((name) => readFileSync(path(`../migrations/${name}`), 'utf8')
+    .replace(/--.*$/gm, '').split(';').map((s) => s.trim()).filter(Boolean));
 }
 
 export async function startApi({ now = at('2027-01-10 12:00'), noteKey = secret(), entry = './entry.js' } = {}) {
@@ -32,7 +32,7 @@ export async function startApi({ now = at('2027-01-10 12:00'), noteKey = secret(
     modules: true,
     script: outputFiles[0].text,
     compatibilityDate: '2026-12-01',
-    d1Databases: ['DB'],
+    d1Databases: ['DB', 'EMPTY'],
     bindings: noteKey ? { NOTE_KEY: noteKey } : {},
   }));
   const db = await mf.getD1Database('DB');
@@ -57,6 +57,8 @@ export async function startApi({ now = at('2027-01-10 12:00'), noteKey = secret(
     post: (to, body = {}, options = {}) => send('POST', to, { body, ...options }),
     get: (to, options = {}) => send('GET', to, options),
     async setNow(ms) { now = ms; await send('GET', `/__now?ms=${ms}`); },
+    /** The rows of the database that were { read, written } since the last time this was asked. */
+    rows: async () => (await send('GET', '/__rows')).json(),
 
     /** Makes a set-up link the way scripts/link.mjs does, and returns its token. */
     async link(who, days = 14) {
@@ -85,17 +87,18 @@ export async function startApi({ now = at('2027-01-10 12:00'), noteKey = secret(
     read: async (who, page = '') => (await send('GET', `/__read?who=${who}&page=${page}`)).json(),
 
     async clear() {
-      await db.batch(['notes', 'days', 'sessions', 'links', 'attempts', 'accounts']
+      await db.batch(['notes', 'days', 'sessions', 'links', 'attempts', 'devices', 'accounts']
         .map((table) => db.prepare(`DELETE FROM ${table}`)));
     },
+    /** A database without any tables. */
+    empty: () => mf.getD1Database('EMPTY'),
     stop: () => mf.dispose(),
   };
   await api.setNow(now);
   return api;
 }
 
-/** The name=value part of the cookie a response sets, or null. */
+/** The cookies a response sets, as the browser sends them back, or null. */
 export function cookieOf(response) {
-  const set = response.headers.get('Set-Cookie');
-  return set && set.split(';')[0];
+  return response.headers.getSetCookie().map((set) => set.split(';')[0]).join('; ') || null;
 }

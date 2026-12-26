@@ -6,7 +6,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Stop, configure, isOurs, link, online } from '../scripts/cloudflare.mjs';
+import { Stop, configure, isOurs, link, main, online } from '../scripts/cloudflare.mjs';
 import { page } from '../src/pages/layout.js';
 import { sha256 } from './helpers.js';
 
@@ -15,8 +15,11 @@ const LINK = /https:\/\/180\.ylarena\.online\/start#([\w-]{43})/g;
 const newSite = { url: `${SITE}/`, text: String(page({ body: '' })) };
 const oldSite = { url: `${SITE}/`, text: '<title>Something else</title>' };
 
-/** A Cloudflare account and a person at the keyboard. `fails` is how the command starts that goes wrong. */
-function world({ databases = ['another'], secrets = [], passwords = [], loggedIn = true, accounts = [{ id: 'a1', name: 'One' }], answers = ['yes'], fails, sees = [newSite] } = {}) {
+/**
+ * A Cloudflare account and a person at the keyboard. `fails` is how the command starts that goes wrong,
+ * and `odd` how the ones start that work but print `prints`.
+ */
+function world({ databases = ['another'], secrets = [], passwords = [], loggedIn = true, accounts = [{ id: 'a1', name: 'One' }], answers = ['yes'], fails, odd, prints, sees = [newSite] } = {}) {
   const commands = [];
   const said = [];
   const asked = [];
@@ -49,6 +52,7 @@ function world({ databases = ['another'], secrets = [], passwords = [], loggedIn
         // What it says in a terminal of its own is not passed on: the person has read it there.
         if (fails && args.join(' ').startsWith(fails)) return { ok: false, out: '', err: terminal ? '' : 'what Cloudflare said' };
         const out = answer(args, input);
+        if (odd && args.join(' ').startsWith(odd)) return { ok: true, out: prints, err: '' };
         // Wrangler can print warnings above the JSON it was asked for.
         return { ok: out !== null, out: typeof out === 'string' ? out : `A warning\n\n${JSON.stringify(out, null, 2)}\n`, err: '' };
       },
@@ -215,6 +219,28 @@ test('a failed step stops the rest and says what to do', async () => {
     assert.ok(w.lines().at(-1).startsWith(step), `${step} should have been the last`);
     assert.deepEqual(w.links(), []);
   }
+});
+
+test('an answer from Wrangler that can’t be read stops everything, in plain words', async () => {
+  for (const prints of ['Something new\n', '{}', '[{}]', '']) {
+    for (const step of ['whoami', 'd1 list', 'secret list', 'd1 execute his-her-180 --remote --yes --json --command SELECT']) {
+      const w = world({ odd: step, prints, databases: ['his-her-180'] });
+      if (prints === '[{}]' && step !== 'whoami' && !step.includes('SELECT')) continue; // a list without what is looked for
+      await stops(online(w.tools), /didn’t expect[^]*run\nthe same command again/);
+      assert.ok(w.lines().at(-1).startsWith(step), `${step} should have been the last`);
+      assert.deepEqual(w.links(), []);
+    }
+  }
+  await stops(online(world({ odd: 'd1 list', prints: 'Something new\n' }).tools), /Something new/);
+});
+
+test('any other surprise ends in plain words too, with what a helper needs to see', async (t) => {
+  const said = t.mock.method(console, 'error', () => {});
+  await main(async () => { throw new TypeError('x is not a function'); });
+  assert.equal(process.exitCode, 1);
+  process.exitCode = 0;
+  const words = said.mock.calls.map(({ arguments: [text] }) => text).join('\n');
+  assert.match(words, /didn’t expect[^]*TypeError: x is not a function[^]*scripts\.test\.js/);
 });
 
 test('what Cloudflare said is passed on, except where the person has seen it already', async () => {

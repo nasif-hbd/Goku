@@ -16,14 +16,9 @@ export async function marks(env, who) {
 
 /** The coloured days of each flower that its owner has switched on, or null. */
 export async function openFlowers(env) {
-  const { results } = await env.DB.prepare(
-    `SELECT accounts.who, day FROM accounts LEFT JOIN days ON days.who = accounts.who AND done = 1
-     WHERE flower_open = 1`).all();
+  const { results } = await env.DB.prepare('SELECT who, coloured FROM accounts WHERE flower_open = 1').all();
   const open = { his: null, her: null };
-  for (const { who, day } of results) {
-    open[who] ??= new Set();
-    if (day) open[who].add(day);
-  }
+  for (const { who, coloured } of results) open[who] = new Set(JSON.parse(coloured));
   return open;
 }
 
@@ -36,10 +31,16 @@ async function mark({ env, now, body, me }) {
   const { day, what, on } = body ?? {};
   if (!Number.isInteger(day) || day < 1 || day > DAYS || !MARKS.includes(what) || typeof on !== 'boolean') return reply(400);
   if (day > today(now)) return reply(403);
-  const row = await env.DB.prepare(
-    `INSERT INTO days (who, day, ${what}) VALUES (?, ?, ?)
-     ON CONFLICT (who, day) DO UPDATE SET ${what} = excluded.${what} RETURNING ${MARKS}`)
-    .bind(me.who, day, Number(on)).first();
+  const [{ results: [row] }] = await env.DB.batch([
+    env.DB.prepare(
+      `INSERT INTO days (who, day, ${what}) VALUES (?, ?, ?)
+       ON CONFLICT (who, day) DO UPDATE SET ${what} = excluded.${what} RETURNING ${MARKS}`)
+      .bind(me.who, day, Number(on)),
+    // The open page's list. Made anew each time, so it can't drift away from the days.
+    ...(what === 'done' ? [env.DB.prepare(
+      `UPDATE accounts SET coloured = (SELECT json_group_array(day) FROM days WHERE who = ?1 AND done = 1) WHERE who = ?1`)
+      .bind(me.who)] : []),
+  ]);
   return reply(200, asMarks(row));
 }
 

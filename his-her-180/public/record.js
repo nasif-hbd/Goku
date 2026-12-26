@@ -286,7 +286,7 @@ action('logout', async (button) => {
     return ['You have a note that isn’t saved yet. ', link(addressOf(unsaved), 'Open it'), ', or log out and lose it.'];
   }
   const { status } = await post('/api/logout');
-  if (status !== 200) return ['You’re still logged in. Check your connection, then try again.'];
+  if (status !== 200) return ['You may still be logged in. Check your connection, then try again.'];
   for (const page of draftPages()) dropDraft(page);
   localStorage.removeItem(READER);
   location.replace('/');

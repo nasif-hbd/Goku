@@ -82,7 +82,7 @@ export async function startSite(request) {
     /** What src/records.js reads for a person: { marks, notes, note, open }. */
     read: async (who, page = '') => (await ask.get(`/__read?who=${who}&page=${page}`)).json(),
     async clear() {
-      for (const table of ['notes', 'days', 'sessions', 'links', 'attempts', 'accounts']) await sql(`DELETE FROM ${table}`);
+      for (const table of ['notes', 'days', 'sessions', 'links', 'attempts', 'devices', 'accounts']) await sql(`DELETE FROM ${table}`);
     },
     /** A set-up link, as scripts/link.mjs makes it. */
     async link(who, days = 14) {

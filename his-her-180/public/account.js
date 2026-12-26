@@ -55,13 +55,26 @@ const FORMS = {
 
   async password(form) {
     const { elements, dataset } = form;
-    const salt = newSalt();
-    const [key, newKey] = await Promise.all([keyFrom(elements.password.value, dataset.salt), keyFrom(elements.new.value, salt)]);
-    const answer = await post('/api/password', { key, salt, newKey });
+    // Kept until it has worked. If an answer gets lost, the next try is the same request again,
+    // and the site can tell that this change is made already.
+    const salt = dataset.newSalt ??= newSalt();
+    const newKey = keyFrom(elements.new.value, salt);
+    const attempt = async () => {
+      const key = keyFrom(elements.password.value, dataset.salt);
+      return post('/api/password', { key: await key, salt, newKey: await newKey });
+    };
+    let answer = await attempt();
+    if (answer.status === 403 && answer.salt !== dataset.salt) {
+      // The password was changed after this page was opened.
+      dataset.salt = answer.salt;
+      answer = await attempt();
+    }
     if (answer.status === 403) return 'Your current password isn’t right.';
     if (answer.status === 401) return location.reload();
+    if (answer.status === 0) return 'No answer came back, so your password may have changed already. Check your connection, then tap the button again.';
     if (answer.status !== 200) return whyNot(answer);
     dataset.salt = salt;
+    delete dataset.newSalt;
     form.reset();
     return 'Password changed. Anywhere else you were logged in, you’ll have to log in again.';
   },

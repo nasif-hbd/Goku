@@ -67,6 +67,19 @@ test('the open page shows both flowers and nothing private', async () => {
   assert.match(flowerNamed(html, 'her180'), /1 day coloured in/);
 });
 
+test('the open page costs the same after 180 days as after one', async () => {
+  // Anyone can open it as often as they like, and the free plan counts every row that is read.
+  await api.setNow(at('2027-06-29 20:00'));
+  for (const cookie of [his, her]) {
+    await showFlower(cookie);
+    for (let day = 1; day <= 180; day++) await mark(cookie, day);
+  }
+  await api.rows();
+  const { html } = await open('/');
+  assert.equal(coloured(html), 360);
+  assert.deepEqual(await api.rows(), { read: 2, written: 0 });
+});
+
 test('a flower that is off says so and shows no days', async () => {
   await mark(his, 3);
   await mark(his, 5);

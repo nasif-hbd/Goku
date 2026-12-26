@@ -8,14 +8,14 @@ import { fits, reply } from './http.js';
 
 const MINUTE = 60_000;
 const YEAR = 365 * 86_400_000;
-const COOKIE = '__Host-hh180';
+
+// Cookies
+const LOGIN = '__Host-hh180';
+const DEVICE = '__Host-hh180-device'; // stays after logging out
 
 const WHO = /^(his|her)$/;
 const KEY = /^[\w-]{43}$/; // 32 bytes in base64url
 const SALT = /^[\w-]{22}$/; // 16 bytes
-
-const ADDRESS_LIMIT = 10; // in 15 minutes
-const ACCOUNT_LIMIT = 100; // in an hour
 
 export async function digest(text) {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
@@ -24,24 +24,43 @@ export async function digest(text) {
 
 const verifier = (salt, key) => digest(`${salt}.${key}`);
 
+/** A new random secret for a cookie, and the digest that goes in the database. */
+async function newToken() {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  const token = btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace('=', '');
+  return { token, id: await digest(token) };
+}
+
+const tokenIn = (request, name) =>
+  request.headers.get('Cookie')?.match(new RegExp(`(?:^|;\\s*)${name}=([\\w-]{43})(?:;|$)`))?.[1];
+
+const cookie = (name, value, seconds) =>
+  `${name}=${value}; Path=/; Max-Age=${seconds}; HttpOnly; Secure; SameSite=Lax`;
+
 /** The login a request carries: { who, digest }, or null. */
 export async function session(request, env, now) {
-  const token = request.headers.get('Cookie')?.match(/(?:^|;\s*)__Host-hh180=([\w-]{43})(?:;|$)/)?.[1];
+  const token = tokenIn(request, LOGIN);
   if (!token) return null;
   const id = await digest(token);
   const row = await env.DB.prepare('SELECT who FROM sessions WHERE digest = ? AND expires_at > ?').bind(id, now).first();
   return row && { who: row.who, digest: id };
 }
 
-/** A new random login: its cookie, and the digest that goes in the database. */
-async function newLogin() {
-  const bytes = crypto.getRandomValues(new Uint8Array(32));
-  const token = btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace('=', '');
-  return { cookie: setCookie(token, YEAR / 1000), id: await digest(token) };
+/**
+ * What this browser is known by, also after logging out: { token, id, knows }. `knows` says who has
+ * logged in on it. One that isn't known yet gets a new secret, which counts from its first login.
+ */
+async function deviceOf({ request, env, now }) {
+  const token = tokenIn(request, DEVICE);
+  if (token) {
+    const id = await digest(token);
+    const { results } = await env.DB.prepare('SELECT who FROM devices WHERE digest = ? AND expires_at > ?').bind(id, now).all();
+    if (results.length) return { token, id, knows: results.map(({ who }) => who) };
+  }
+  return { ...await newToken(), knows: [] };
 }
 
-const setCookie = (value, seconds) =>
-  ({ 'Set-Cookie': `${COOKIE}=${value}; Path=/; Max-Age=${seconds}; HttpOnly; Secure; SameSite=Lax` });
+const loggedIn = (login, device) => [cookie(LOGIN, login.token, YEAR / 1000), cookie(DEVICE, device.token, YEAR / 1000)];
 
 // Set-up links
 
@@ -54,10 +73,10 @@ async function look({ env, now, body }) {
 }
 
 /** Sets the password. One transaction, and every part needs the link to be unused. */
-async function start({ env, now, body }) {
+async function start(context) {
+  const { env, now, body } = context;
   if (!fits(body, { token: KEY, salt: SALT, key: KEY })) return reply(400);
-  const link = await digest(body.token);
-  const login = await newLogin();
+  const [link, login, device] = await Promise.all([digest(body.token), newToken(), deviceOf(context)]);
   const run = (sql, ...values) => env.DB.prepare(sql).bind(link, now, ...values);
   const results = await env.DB.batch([
     run(`INSERT INTO accounts (who, salt, verifier) SELECT who, ?3, ?4 ${LINK}
@@ -65,10 +84,11 @@ async function start({ env, now, body }) {
     body.salt, await verifier(body.salt, body.key)),
     run(`DELETE FROM sessions WHERE who = (SELECT who ${LINK})`),
     run(`INSERT INTO sessions (digest, who, expires_at) SELECT ?3, who, ?4 ${LINK}`, login.id, now + YEAR),
+    run(`INSERT OR REPLACE INTO devices (digest, who, expires_at) SELECT ?3, who, ?4 ${LINK}`, device.id, now + YEAR),
     run(`DELETE FROM links WHERE who = (SELECT who ${LINK}) RETURNING who`),
   ]);
   const used = results.at(-1).results[0];
-  return used ? reply(200, { who: used.who }, login.cookie) : reply(410);
+  return used ? reply(200, { who: used.who }, loggedIn(login, device)) : reply(410);
 }
 
 // Passwords
@@ -81,41 +101,45 @@ function network(ip) {
   return [...left, ...gap, ...(right ?? [])].slice(0, 4).join(':');
 }
 
-const addressOf = (request) => `address ${network(request.headers.get('CF-Connecting-IP') ?? '')}`;
+// Where tries are counted: [name, how many, in how many minutes]. Strangers share those of the
+// account. Whoever is known here has their own, so no stranger can use them up.
+const byAddress = (request) => [`address ${network(request.headers.get('CF-Connecting-IP') ?? '')}`, 10, 15];
+const byAccount = (who) => [`account ${who}`, 100, 60];
+const byDevice = ({ id }) => [`device ${id}`, 10, 15];
+const byLogin = (me) => [`login ${me.digest}`, 10, 15];
 
 /**
- * Counts a try before the password is looked at, so tries made at the same
- * moment can't slip past. Returns the minutes to wait, or 0.
+ * Counts a try before the password is looked at, so tries made at the same moment can't slip past.
+ * If one of the limits is reached it returns the minutes to wait and counts nothing: one address can't
+ * use up an account's tries, and a flood of tries can't use up what the free plan lets a database write.
  */
-async function countTry({ env, now, request }, who) {
-  const address = addressOf(request);
-  const count = 'ON CONFLICT (bucket) DO UPDATE SET count = count + 1 RETURNING count, resets_at';
-  const [, ...counted] = await env.DB.batch([
-    env.DB.prepare('DELETE FROM attempts WHERE resets_at <= ?').bind(now),
-    env.DB.prepare(`INSERT INTO attempts (bucket, count, resets_at) VALUES (?, 1, ?) ${count}`)
-      .bind(address, now + 15 * MINUTE),
-    // An address over its limit doesn't count here, or it could lock the account for everyone.
+async function countTry({ env, now }, limits) {
+  const list = JSON.stringify(limits);
+  const reached = `SELECT max(resets_at) AS ends FROM json_each(?1) CROSS JOIN attempts
+                   ON bucket = value ->> 0 AND count >= value ->> 1 AND resets_at > ?2`;
+  const [{ results: [{ ends }] }] = await env.DB.batch([
+    env.DB.prepare(reached).bind(list, now),
     env.DB.prepare(`INSERT INTO attempts (bucket, count, resets_at)
-                    SELECT ?1, 1, ?2 FROM attempts WHERE bucket = ?3 AND count <= ${ADDRESS_LIMIT} ${count}`)
-      .bind(`account ${who}`, now + 60 * MINUTE, address),
+                    SELECT value ->> 0, 1, ?2 + (value ->> 2) * ${MINUTE} FROM json_each(?1) WHERE (${reached}) IS NULL
+                    ON CONFLICT (bucket) DO UPDATE SET count = iif(resets_at > ?2, count + 1, 1),
+                                                       resets_at = iif(resets_at > ?2, resets_at, excluded.resets_at)`)
+      .bind(list, now),
   ]);
-  const [byAddress, byAccount] = counted.map((r) => r.results[0]);
-  const over = byAddress.count > ADDRESS_LIMIT ? byAddress : byAccount.count > ACCOUNT_LIMIT ? byAccount : null;
-  return over ? Math.ceil((over.resets_at - now) / MINUTE) : 0;
+  return ends ? Math.ceil((ends - now) / MINUTE) : 0;
 }
 
-const forgetTries = ({ env, request }) =>
-  env.DB.prepare('DELETE FROM attempts WHERE bucket = ?').bind(addressOf(request));
+const forgetTries = ({ env }, [[name]]) => env.DB.prepare('DELETE FROM attempts WHERE bucket = ?').bind(name);
 
 const saltOf = (env, who) => env.DB.prepare('SELECT salt FROM accounts WHERE who = ?').bind(who).first('salt');
 
 async function login(context) {
-  const { env, now, body } = context;
+  const { env, now, body, request } = context;
   if (!fits(body, { who: WHO, key: KEY })) return reply(400);
-  const minutes = await countTry(context, body.who);
+  const [made, device] = await Promise.all([newToken(), deviceOf(context)]);
+  const limits = device.knows.includes(body.who) ? [byDevice(device)] : [byAddress(request), byAccount(body.who)];
+  const minutes = await countTry(context, limits);
   if (minutes) return reply(429, { minutes });
 
-  const made = await newLogin();
   // Compared as it is stored, so a password changed at this moment can't leave the old one logged in.
   const salt = await saltOf(env, body.who);
   const row = await env.DB.prepare(
@@ -124,35 +148,41 @@ async function login(context) {
     .bind(made.id, now + YEAR, body.who, await verifier(salt, body.key)).first();
   if (!row) return reply(401, { salt }); // the browser may have used the one from before a new password
   await env.DB.batch([
-    forgetTries(context),
-    env.DB.prepare('DELETE FROM sessions WHERE expires_at <= ?').bind(now),
+    forgetTries(context, limits),
+    env.DB.prepare('INSERT OR REPLACE INTO devices (digest, who, expires_at) VALUES (?, ?, ?)').bind(device.id, row.who, now + YEAR),
+    ...['sessions WHERE expires_at', 'devices WHERE expires_at', 'attempts WHERE resets_at']
+      .map((old) => env.DB.prepare(`DELETE FROM ${old} <= ?`).bind(now)),
   ]);
-  return reply(200, { who: row.who }, made.cookie);
+  return reply(200, { who: row.who }, loggedIn(made, device));
 }
 
 async function password(context) {
   const { env, body, me } = context;
   if (!fits(body, { key: KEY, salt: SALT, newKey: KEY })) return reply(400);
-  const minutes = await countTry(context, me.who);
+  const limits = [byLogin(me)];
+  const minutes = await countTry(context, limits);
   if (minutes) return reply(429, { minutes });
 
-  const old = await verifier(await saltOf(env, me.who), body.key);
+  const salt = await saltOf(env, me.who);
+  const old = await verifier(salt, body.key);
   const next = await verifier(body.salt, body.newKey);
-  const [changed] = await env.DB.batch([
-    env.DB.prepare('UPDATE accounts SET salt = ?, verifier = ? WHERE who = ? AND verifier = ? RETURNING who')
+  const changed = 'SELECT 1 FROM accounts WHERE who = ?1 AND verifier = ?2';
+  const results = await env.DB.batch([
+    env.DB.prepare('UPDATE accounts SET salt = ?, verifier = ? WHERE who = ? AND verifier = ?')
       .bind(body.salt, next, me.who, old),
-    env.DB.prepare(`DELETE FROM sessions WHERE who = ?1 AND digest <> ?2
-                    AND EXISTS (SELECT 1 FROM accounts WHERE who = ?1 AND verifier = ?3)`)
-      .bind(me.who, me.digest, next),
+    env.DB.prepare(`DELETE FROM sessions WHERE who = ?1 AND digest <> ?3 AND EXISTS (${changed})`)
+      .bind(me.who, next, me.digest),
+    // Also true when it was changed by the same request before, whose answer got lost.
+    env.DB.prepare(changed).bind(me.who, next),
   ]);
-  if (!changed.results.length) return reply(403);
-  await forgetTries(context).run();
+  if (!results.at(-1).results.length) return reply(403, { salt });
+  await forgetTries(context, limits).run();
   return reply(200);
 }
 
 async function logout({ env, me }) {
   if (me) await env.DB.prepare('DELETE FROM sessions WHERE digest = ?').bind(me.digest).run();
-  return reply(200, {}, setCookie('', 0));
+  return reply(200, {}, [cookie(LOGIN, '', 0)]);
 }
 
 async function logoutOthers({ env, me }) {

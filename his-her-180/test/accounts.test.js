@@ -124,6 +124,88 @@ test('an account stops after 100 tries in an hour from any number of addresses',
   assert.equal((await api.post('/api/login', { who: 'his', key })).status, 200);
 });
 
+// Strangers
+
+/** Uses up every try at an account, from as many addresses as that takes. */
+async function useUp(who) {
+  for (let i = 0; i < 100; i++) await api.post('/api/login', { who, key: secret() }, { ip: `198.51.100.${i % 20}` });
+  assert.equal((await api.post('/api/login', { who, key: secret() }, { ip: '192.0.2.1' })).status, 429);
+}
+
+test('strangers can’t keep out a device that has logged in before', async () => {
+  const key = secret();
+  for (const phone of [
+    await api.account('his', { key }),
+    cookieOf(await api.post('/api/login', { who: 'his', key })),
+  ]) {
+    await api.post('/api/logout', {}, { cookie: phone });
+    await useUp('his');
+    assert.equal((await api.post('/api/login', { who: 'his', key })).status, 429, 'a new device has to wait');
+    const again = await api.post('/api/login', { who: 'his', key }, { cookie: phone });
+    assert.equal(again.status, 200);
+    assert.ok(await loggedIn(cookieOf(again)));
+    await api.setNow(START + 60 * MINUTE);
+  }
+});
+
+test('a device that has logged in before has ten tries of its own', async () => {
+  const key = secret();
+  const phone = await api.account('his', { key });
+  const wrong = (cookie, ip) => api.post('/api/login', { who: 'his', key: secret() }, { cookie, ip });
+  for (let i = 0; i < 10; i++) assert.equal((await wrong(phone, `198.51.100.${i}`)).status, 401);
+  const eleventh = await wrong(phone, '198.51.100.99');
+  assert.equal(eleventh.status, 429);
+  assert.deepEqual(await eleventh.json(), { minutes: 15 });
+  assert.equal((await wrong(null, '198.51.100.99')).status, 401, 'others are not affected');
+  await api.setNow(START + 15 * MINUTE);
+  assert.equal((await api.post('/api/login', { who: 'his', key }, { cookie: phone })).status, 200);
+});
+
+test('a device is only known to the accounts that logged in on it', async () => {
+  const key = secret();
+  await api.account('her', { key });
+  const his = await api.account('his');
+  await useUp('her');
+  assert.equal((await api.post('/api/login', { who: 'her', key }, { cookie: his })).status, 429);
+
+  // One phone for both: her login doesn't make the phone forget him.
+  await api.setNow(START + 60 * MINUTE);
+  const both = await api.post('/api/login', { who: 'her', key }, { cookie: his });
+  assert.equal(both.status, 200);
+  await useUp('his');
+  await useUp('her');
+  for (const who of ['his', 'her']) {
+    assert.equal((await api.post('/api/login', { who, key: secret() }, { cookie: cookieOf(both) })).status, 401, who);
+  }
+});
+
+test('a made-up device has no tries of its own', async () => {
+  await api.account('his');
+  const wrong = () => api.post('/api/login', { who: 'his', key: secret() }, { cookie: `__Host-hh180-device=${secret()}` });
+  for (let i = 0; i < 10; i++) assert.equal((await wrong()).status, 401);
+  assert.equal((await wrong()).status, 429);
+});
+
+test('strangers can’t stop someone who is logged in from changing the password', async () => {
+  const key = secret();
+  const cookie = await api.account('her', { key });
+  await useUp('her');
+  assert.equal((await api.post('/api/password', { key, salt: secret(16), newKey: secret() }, { cookie })).status, 200);
+});
+
+test('however many tries strangers make, they can’t use up the database’s free allowance', async () => {
+  await api.account('his');
+  const wrong = (n) => api.post('/api/login', { who: 'his', key: secret() }, { ip: `2001:db8:0:${n.toString(16)}::1` });
+  await Promise.all(Array.from({ length: 95 }, (_, n) => wrong(n)));
+  await api.rows();
+  assert.equal((await wrong(95)).status, 401);
+  assert.ok((await api.rows()).read <= 20, 'a try doesn’t look at every other one');
+  for (let n = 96; n < 100; n++) await wrong(n);
+  await api.rows();
+  for (let n = 100; n < 150; n++) assert.equal((await wrong(n)).status, 429);
+  assert.equal((await api.rows()).written, 0, 'once an account has no tries left, nothing more is written');
+});
+
 test('phones on the same IPv6 network share their tries', async () => {
   await api.account('his');
   const wrong = (ip) => api.post('/api/login', { who: 'his', key: secret() }, { ip });
@@ -168,6 +250,21 @@ test('changing the password needs the old one and logs the other phones out', as
   assert.equal((await api.post('/api/login', { who: 'her', key: newKey })).status, 200);
 });
 
+test('the same password change sent twice counts once', async () => {
+  // What happens when the first answer gets lost and the button is tapped again.
+  const [key, newKey, salt] = [secret(), secret(), secret(16)];
+  const cookie = await api.account('her', { key });
+  const change = () => api.post('/api/password', { key, salt, newKey }, { cookie });
+  assert.equal((await change()).status, 200);
+  assert.equal((await change()).status, 200);
+  assert.equal((await api.post('/api/login', { who: 'her', key: newKey })).status, 200);
+
+  const other = await api.post('/api/password', { key, salt, newKey: secret() }, { cookie });
+  assert.equal(other.status, 403, 'the old password is no way in, even right after');
+  assert.deepEqual(await other.json(), { salt }, 'the page may not know which salt is in use');
+  assert.equal((await api.post('/api/login', { who: 'her', key: newKey })).status, 200);
+});
+
 test('guessing the old password in settings is limited too', async () => {
   const cookie = await api.account('her');
   const guess = () => api.post('/api/password', { key: secret(), salt: secret(16), newKey: secret() }, { cookie });
@@ -201,18 +298,22 @@ test('nothing secret is stored readable', async () => {
   const token = await api.link('her');
   const key = secret();
   const start = await api.post('/api/start', { token, salt: secret(16), key });
-  const cookie = cookieOf(start).split('=')[1];
+  const cookies = cookieOf(start).split('; ').map((cookie) => cookie.split('=')[1]);
+  assert.equal(cookies.length, 2);
   const unused = await api.link('his');
   const all = await api.everything();
-  for (const hidden of [token, key, cookie, unused]) assert.ok(!all.includes(hidden));
+  for (const hidden of [token, key, ...cookies, unused]) assert.ok(!all.includes(hidden));
 });
 
-test('the login cookie can’t be read by scripts, sent insecurely or set by a sister site', async () => {
+test('cookies can’t be read by scripts, sent insecurely or set by a sister site', async () => {
   const start = await api.post('/api/start', { token: await api.link('her'), salt: secret(16), key: secret() });
-  const parts = start.headers.get('Set-Cookie').split('; ');
-  assert.match(parts[0], /^__Host-hh180=[\w-]{43}$/);
-  for (const part of ['Path=/', 'HttpOnly', 'Secure', 'SameSite=Lax', 'Max-Age=31536000']) {
-    assert.ok(parts.includes(part), part);
+  const cookies = start.headers.getSetCookie().map((cookie) => cookie.split('; '));
+  assert.deepEqual(cookies.map(([first]) => first.split('=')[0]), ['__Host-hh180', '__Host-hh180-device']);
+  for (const [first, ...parts] of cookies) {
+    assert.match(first, /=[\w-]{43}$/);
+    for (const part of ['Path=/', 'HttpOnly', 'Secure', 'SameSite=Lax', 'Max-Age=31536000']) {
+      assert.ok(parts.includes(part), part);
+    }
   }
 });
 
