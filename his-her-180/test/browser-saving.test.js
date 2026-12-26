@@ -1,7 +1,7 @@
 // Colouring in days and writing notes in a real browser, on good and bad connections.
 
 import assert from 'node:assert/strict';
-import { becomes, box, colour, DAY_TEN, ENGINE, expect, inSight, isOn, kept, launch, logIn, marksOf, noteOf, NOT_SAVED, NOT_SAVED_YET,
+import { becomes, box, colour, DAY_TEN, ENGINE, expect, inSight, isOn, kept, logIn, marksOf, noteOf, NOT_SAVED, NOT_SAVED_YET,
   open, PASSWORD, phone, press, saved, says, site, test, tick, turn, TWO_COPIES, write } from './browser.js';
 import { at } from './helpers.js';
 
@@ -29,12 +29,19 @@ test('several quick taps end as the last tap shows', async () => {
 });
 
 test('the last of two quick taps is saved even if the page is left at once', async () => {
-  const page = await open(await phone('her'), '/today');
-  await site.slow(400);
-  await colour(page).click();
-  await colour(page).click();
-  await page.goto('about:blank');
-  await becomes(async () => (await marksOf('her')).done, false);
+  const phones = [await phone('her'), await phone('her', { keepsPages: true })];
+  for (const [i, next] of ['/flower', 'about:blank'].entries()) {
+    for (const [j, context] of phones.entries()) {
+      const day = 1 + 2 * i + j;
+      const page = await open(context, `/day/${day}`);
+      await site.slow(400);
+      await colour(page).click();
+      await colour(page).click();
+      await page.goto(next);
+      await becomes(async () => (await marksOf('her', day)).done, false);
+      await site.slow(0);
+    }
+  }
 });
 
 test('a failed save says so next to what was tapped, and puts it back', async () => {
@@ -479,18 +486,13 @@ test('a login that has ended keeps the draft and asks to log in', async () => {
 // Coming back to a page
 
 test('going back to the flower shows the day that was just coloured in', async () => {
-  const keeping = await launch({ ignoreDefaultArgs: ['--disable-back-forward-cache'] });
-  try {
-    const page = await open(await phone('her', { browser: keeping }), '/flower');
-    await page.getByRole('link', { name: 'Day 9', exact: true }).click();
-    await page.waitForURL('/day/9');
-    await colour(page).click();
-    await becomes(async () => (await marksOf('her', 9)).done, true);
-    await page.goBack();
-    await expect(page.getByRole('link', { name: 'Day 9, coloured in' })).toBeVisible();
-  } finally {
-    await keeping.close();
-  }
+  const page = await open(await phone('her', { keepsPages: true }), '/flower');
+  await page.getByRole('link', { name: 'Day 9', exact: true }).click();
+  await page.waitForURL('/day/9');
+  await colour(page).click();
+  await becomes(async () => (await marksOf('her', 9)).done, true);
+  await page.goBack();
+  await expect(page.getByRole('link', { name: 'Day 9, coloured in' })).toBeVisible();
 });
 
 test('a page left open overnight shows the new day when you come back', async () => {
@@ -535,5 +537,28 @@ test('coming back never throws away what is being typed', async () => {
   await page.waitForTimeout(300);
   assert.equal(await page.evaluate(() => window.sameLoad), true);
   await says(page, TWO_COPIES);
+  await expect(box(page)).toHaveValue('half a thought');
+});
+
+test('coming back never throws away what is typed while the page is being renewed', async () => {
+  const page = await (await phone('her')).newPage();
+  await page.clock.install({ time: DAY_TEN });
+  await page.goto('/today');
+  await page.evaluate(() => { window.sameLoad = true; });
+  let arrive;
+  const onItsWay = new Promise((resolve) => { arrive = resolve; });
+  await page.route('**/today', async (route) => {
+    await onItsWay;
+    await route.continue();
+  });
+  await turn(page, 'hidden');
+  await page.clock.fastForward('02:00:00');
+  const asked = page.waitForRequest('**/today');
+  await turn(page, 'visible');
+  await asked;
+  await box(page).fill('half a thought');
+  arrive();
+  await page.waitForTimeout(500);
+  assert.equal(await page.evaluate(() => window.sameLoad), true);
   await expect(box(page)).toHaveValue('half a thought');
 });

@@ -1,6 +1,7 @@
 import { after, before, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import { fileAt } from '../src/files.js';
 import { books } from './fixture.js';
 import { at, SITE, startApi } from './helpers.js';
@@ -573,4 +574,28 @@ test('if the records can’t be reached the page says so', async () => {
   } finally {
     await api.db.prepare('ALTER TABLE elsewhere RENAME TO days').run();
   }
+});
+
+test('the worker that takes the place of the old app’s ends its reminders and removes itself', async () => {
+  const code = readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8');
+  const run = async (pushManager) => {
+    const did = [];
+    const on = {};
+    runInNewContext(code, {
+      addEventListener: (name, listener) => { on[name] = listener; },
+      skipWaiting: () => did.push('starts at once'),
+      registration: { pushManager: pushManager?.(did), unregister: async () => did.push('removes itself') },
+    });
+    on.install();
+    let work;
+    on.activate({ waitUntil: (promise) => { work = promise; } });
+    await work;
+    return did;
+  };
+  const subscribed = (did) => ({ getSubscription: async () => ({ unsubscribe: async () => did.push('ends the reminders') }) });
+  assert.deepEqual(await run(subscribed), ['starts at once', 'ends the reminders', 'removes itself']);
+  const without = ['starts at once', 'removes itself'];
+  assert.deepEqual(await run(() => ({ getSubscription: async () => null })), without, 'never subscribed');
+  assert.deepEqual(await run(() => ({ getSubscription: async () => { throw new Error('no'); } })), without, 'the browser refuses');
+  assert.deepEqual(await run(), without, 'a browser without reminders');
 });

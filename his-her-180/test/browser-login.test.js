@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { becomes, colour, ENGINE, expect, inSight, isOn, kept, launch, linesOf, logIn, marksOf, noteOf, NOT_SAVED, NOT_SAVED_YET,
+import { becomes, colour, ENGINE, expect, inSight, isOn, kept, linesOf, logIn, marksOf, noteOf, NOT_SAVED, NOT_SAVED_YET,
   open, PASSWORD, phone, press, saved, says, site, test, TWO_COPIES, write } from './browser.js';
 
 // Coming in
@@ -241,28 +241,22 @@ test('when the answer to a new password gets lost, the page says so and trying a
 // One phone for both
 
 test('logging out clears drafts and the back button shows nothing', async () => {
-  // As real browsers do, this one keeps pages it has left; Playwright turns that off.
-  const keeping = await launch({ ignoreDefaultArgs: ['--disable-back-forward-cache'] });
-  try {
-    const context = await phone('her', { browser: keeping });
-    const page = await open(context, '/today');
-    await page.evaluate(() => localStorage.setItem('hh180:his:day-9', '{"text":"his own","rev":0}'));
-    await context.route('**/api/note', (route) => route.abort());
-    await write(page, 'only for me');
-    await says(page, NOT_SAVED_YET);
-    await page.goto('/settings');
-    await context.unrouteAll();
-    await press(page, 'Log out');
-    await page.waitForURL('/');
-    assert.equal(await noteOf('her'), 'only for me', 'saved on the way out');
-    assert.deepEqual(await kept(page), ['hh180:his:day-9'], 'only hers are gone');
+  const context = await phone('her', { keepsPages: true });
+  const page = await open(context, '/today');
+  await page.evaluate(() => localStorage.setItem('hh180:his:day-9', '{"text":"his own","rev":0}'));
+  await context.route('**/api/note', (route) => route.abort());
+  await write(page, 'only for me');
+  await says(page, NOT_SAVED_YET);
+  await page.goto('/settings');
+  await context.unrouteAll();
+  await press(page, 'Log out');
+  await page.waitForURL('/');
+  assert.equal(await noteOf('her'), 'only for me', 'saved on the way out');
+  assert.deepEqual(await kept(page), ['hh180:his:day-9'], 'only hers are gone');
 
-    await page.goBack();
-    await expect(page).toHaveURL('/login?to=%2Ftoday');
-    assert.doesNotMatch(await page.content(), /only for me|her title/);
-  } finally {
-    await keeping.close();
-  }
+  await page.goBack();
+  await expect(page).toHaveURL('/login?to=%2Ftoday');
+  assert.doesNotMatch(await page.content(), /only for me|her title/);
 });
 
 test('a page left open by one never saves into the book of the other', async () => {

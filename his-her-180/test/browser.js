@@ -28,15 +28,24 @@ export const PASSWORD = 'three plain words';
 export const ENGINE = process.env.TEST_BROWSER || 'chromium';
 
 /** The site's certificate is signed by nobody, and in Chromium a service worker needs the whole browser to accept that. */
-export const launch = (options) => playwright[ENGINE].launch({ args: ENGINE === 'chromium' ? ['--ignore-certificate-errors'] : [], ...options });
+const CHROMIUM = { args: ['--ignore-certificate-errors'] };
+
+/**
+ * Chromium as people have it: it keeps a page that was left, for the back button. Playwright turns that off, and its
+ * own small Chromium can't do it at all. Safari and Firefox don't keep pages like this site's, which say "no-store".
+ */
+const KEEPING = { ...CHROMIUM, channel: 'chromium', ignoreDefaultArgs: ['--disable-back-forward-cache'] };
+
+const launch = (options) => playwright[ENGINE].launch(ENGINE === 'chromium' ? options : {});
 
 export let site;
 let browser;
+let keeping;
 let phones = [];
 let errors = [];
 
 before(async () => {
-  if (playwright) [site, browser] = await Promise.all([startSite(playwright.request), launch()]);
+  if (playwright) [site, browser] = await Promise.all([startSite(playwright.request), launch(CHROMIUM)]);
 });
 beforeEach(async () => {
   if (!playwright) return;
@@ -50,12 +59,13 @@ afterEach(async () => {
   assert.deepEqual(errors.splice(0), [], 'errors in the browser');
 });
 after(async () => {
-  await Promise.all([browser?.close(), site?.stop()]);
+  await Promise.all([browser?.close(), keeping?.close(), site?.stop()]);
 });
 
 /** A phone with nothing on it, or logged in as someone. It is set to another time zone on purpose. */
-export async function phone(who, options = {}) {
-  const context = await (options.browser ?? browser).newContext({
+export async function phone(who, { keepsPages = false, ...options } = {}) {
+  if (keepsPages) keeping ??= await launch(KEEPING);
+  const context = await (keepsPages ? keeping : browser).newContext({
     baseURL: site.url, ignoreHTTPSErrors: true, viewport: { width: 390, height: 844 }, hasTouch: true,
     ...(ENGINE !== 'firefox' && { isMobile: true }), // Playwright's Firefox doesn't know it
     timezoneId: 'America/Los_Angeles', ...options,
