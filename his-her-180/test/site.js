@@ -63,7 +63,11 @@ export async function startSite(request) {
 
   const url = `https://localhost:${port}`;
   const ask = await request.newContext({ baseURL: url, ignoreHTTPSErrors: true });
-  const sql = async (text, ...values) => (await ask.post('/__sql', { data: { text, values } })).json();
+  const sql = async (text, ...values) => {
+    const answer = await ask.post('/__sql', { data: { text, values } });
+    if (!answer.ok()) throw new Error(`${text}: ${/\w+ERR\w*: [^<]+/.exec(await answer.text())?.[0] ?? answer.status()}`);
+    return answer.json();
+  };
   for (const statement of migrations()) await sql(statement);
   let now = 0;
 

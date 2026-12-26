@@ -122,6 +122,7 @@ test('a note saves by itself a moment after typing', async () => {
   const sent = page.waitForRequest('**/api/note', { timeout: 700 });
   await write(page, 'A walk');
   await sent;
+  await becomes(() => noteOf('her'), 'A walk');
 });
 
 test('a note that is full says so', async () => {

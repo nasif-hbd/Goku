@@ -278,7 +278,9 @@ test('the old app’s service worker is removed, and its reminders with it', asy
 
   // On a phone that opens the new site. A real subscription needs Google's servers, so this one is made up.
   await context.addInitScript(() => {
-    PushManager.prototype.getSubscription = async () => ({ unsubscribe: async () => { localStorage.setItem('unsubscribed', 'yes'); } });
+    if (!isSecureContext) return; // the empty page every tab starts with
+    const getSubscription = async () => ({ unsubscribe: async () => { localStorage.setItem('unsubscribed', 'yes'); } });
+    Object.defineProperty(ServiceWorkerRegistration.prototype, 'pushManager', { get: () => ({ getSubscription }) });
   });
   assert.equal(await workers(await register()), 1);
   const page = await open(context, '/');

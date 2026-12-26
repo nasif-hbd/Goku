@@ -1,7 +1,8 @@
 // What the browser tests share: the site, phones to open it on, and what to look for.
 //
-// They need Playwright and its Chromium, which `npm install` doesn't bring.
-// Without them the tests are skipped; README.md says how to get them.
+// They need Playwright and a browser, which `npm install` doesn't bring. Without
+// them the tests are skipped; README.md says how to get them, and how to run
+// the tests in Safari's engine or in Firefox.
 
 import { after, afterEach, before, beforeEach, test as run } from 'node:test';
 import assert from 'node:assert/strict';
@@ -23,8 +24,11 @@ export const test = (name, body) => run(name, { skip: !playwright && 'Playwright
 export const DAY_TEN = at('2027-01-10 20:00');
 export const PASSWORD = 'three plain words';
 
-/** The site's certificate is signed by nobody, and its service worker needs the whole browser to accept that. */
-export const launch = (options) => playwright.chromium.launch({ args: ['--ignore-certificate-errors'], ...options });
+/** chromium, webkit (Safari's) or firefox. */
+export const ENGINE = process.env.TEST_BROWSER || 'chromium';
+
+/** The site's certificate is signed by nobody, and in Chromium a service worker needs the whole browser to accept that. */
+export const launch = (options) => playwright[ENGINE].launch({ args: ENGINE === 'chromium' ? ['--ignore-certificate-errors'] : [], ...options });
 
 export let site;
 let browser;
@@ -52,7 +56,8 @@ after(async () => {
 /** A phone with nothing on it, or logged in as someone. It is set to another time zone on purpose. */
 export async function phone(who, options = {}) {
   const context = await (options.browser ?? browser).newContext({
-    baseURL: site.url, ignoreHTTPSErrors: true, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    baseURL: site.url, ignoreHTTPSErrors: true, viewport: { width: 390, height: 844 }, hasTouch: true,
+    ...(ENGINE !== 'firefox' && { isMobile: true }), // Playwright's Firefox doesn't know it
     timezoneId: 'America/Los_Angeles', ...options,
   });
   context.setDefaultTimeout(4000);

@@ -58,5 +58,8 @@ npm install --no-save playwright@1.63.0
 ```
 
 ```bash
-npx playwright install chromium
+npx playwright install chromium webkit firefox
 ```
+
+They run in Chromium. For Safari's engine or Firefox, set `TEST_BROWSER` to `webkit`
+or `firefox`.
