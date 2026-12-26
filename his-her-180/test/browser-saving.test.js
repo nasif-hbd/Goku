@@ -303,6 +303,32 @@ test('a note that couldn’t be saved is saved once the phone is online again', 
   assert.equal(await noteOf('her'), 'in the lift again');
 });
 
+test('a phone without any room left still saves a note, and never says that it keeps it', async () => {
+  const context = await phone('her');
+  await context.addInitScript(() => {
+    Storage.prototype.setItem = () => { throw new DOMException('No room', 'QuotaExceededError'); };
+  });
+  const page = await open(context, '/today');
+  await write(page, 'A walk');
+  await saved(page);
+  await becomes(() => noteOf('her'), 'A walk');
+
+  await context.setOffline(true);
+  await write(page, 'A walk, then tea');
+  await says(page, 'Not saved yet. This device has no room to keep it, so leave this page open until the site can be reached.');
+  // Looking something up in another app must not load the page again, as that would lose the note.
+  await turn(page, 'hidden');
+  await turn(page, 'visible');
+  await page.waitForTimeout(300);
+  await expect(box(page)).toHaveValue('A walk, then tea');
+  await context.setOffline(false);
+  await becomes(() => noteOf('her'), 'A walk, then tea');
+
+  await site.sql('DELETE FROM sessions');
+  await write(page, 'A walk, tea and a book');
+  await says(page, 'You’re logged out. Log in to save this. Copy what you typed first, as this device has no room to keep it.');
+});
+
 test('the list of notes has one that was still on the phone', async () => {
   const context = await phone('her');
   for (const [list, text] of [['/notes', 'typed on the bus'], ['/notes/january', 'typed on the train']]) {

@@ -17,6 +17,26 @@ async function keyFrom(password, salt) {
   return base64(new Uint8Array(await crypto.subtle.deriveBits(how, typed, 256)));
 }
 
+/**
+ * True for what gets guessed first: one word or number, also with digits around it, and keys in a row.
+ * The site never sees a password, so nothing but this page can tell.
+ */
+function isEasy(password) {
+  const words = password.match(/\p{Lu}*[\p{Ll}\p{Lo}\p{M}]+|\p{Lu}+/gu) ?? [];
+  const letters = words.join('');
+  return (words.length < 2 && letters.length < 15) || /^(qwe|qaz[wx]|asd|zxc|abcd|(.)\2{3})/iu.test(letters);
+}
+
+const EASY = 'That’s easy to guess. Use a few words in a row, with spaces between them.';
+
+/** False if the browser keeps no cookies for this site. It may say that it does, so this tries it out. */
+async function staysLoggedIn(page) {
+  document.cookie = 'hh180-test=1; Max-Age=5; Path=/; Secure; SameSite=Lax';
+  if (document.cookie.includes('hh180-test')) return true;
+  const answer = await fetch(page, { redirect: 'manual' }).catch(() => null);
+  return !answer || answer.ok;
+}
+
 function whyNot({ status, minutes }) {
   if (status === 429) return `Too many tries. Try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`;
   if (status === 0) return 'The site can’t be reached. Check your connection, then try again.';
@@ -41,11 +61,14 @@ const FORMS = {
       pick.dataset.salt = answer.salt;
       answer = await attempt();
     }
-    if (answer.status === 200) return location.replace(dataset.to);
-    return answer.status === 401 ? 'That password isn’t right.' : whyNot(answer);
+    if (answer.status === 401) return 'That password isn’t right.';
+    if (answer.status !== 200) return whyNot(answer);
+    return await staysLoggedIn(dataset.to) ? location.replace(dataset.to)
+      : 'Your password is right, but this browser keeps no cookies for this site. Allow them, then log in again.';
   },
 
   async start({ elements }) {
+    if (isEasy(elements.new.value)) return EASY;
     const salt = newSalt();
     const answer = await post('/api/start', { token, salt, key: await keyFrom(elements.new.value, salt) });
     if (answer.status === 200) return location.replace('/cover');
@@ -55,6 +78,7 @@ const FORMS = {
 
   async password(form) {
     const { elements, dataset } = form;
+    if (isEasy(elements.new.value)) return EASY;
     // Kept until it has worked. If an answer gets lost, the next try is the same request again,
     // and the site can tell that this change is made already.
     const salt = dataset.newSalt ??= newSalt();
@@ -97,7 +121,8 @@ for (const form of document.querySelectorAll('[data-form]')) {
     look();
     line.textContent = await FORMS[form.dataset.form](form) ?? '';
     form.removeAttribute('aria-busy');
-    if (passwords[0].value) passwords[0].focus();
+    const wrong = line.textContent === EASY ? passwords.at(-1) : passwords[0];
+    if (wrong.value) wrong.focus();
   });
 }
 

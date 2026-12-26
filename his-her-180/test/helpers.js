@@ -39,7 +39,7 @@ export async function startApi({ now = at('2027-01-10 12:00'), noteKey = secret(
   const db = await mf.getD1Database('DB');
   await db.batch(migrations().map((sql) => db.prepare(sql)));
 
-  const send = (method, to, { site = SITE, body, cookie, origin = SITE, ip = '203.0.113.5', headers = {} } = {}) =>
+  const send = (method, to, { site = SITE, body, stream, cookie, origin = SITE, ip = '203.0.113.5', headers = {} } = {}) =>
     mf.dispatchFetch(site + to, {
       method,
       redirect: 'manual',
@@ -50,7 +50,8 @@ export async function startApi({ now = at('2027-01-10 12:00'), noteKey = secret(
         ...(body !== undefined && { 'Content-Type': 'application/json' }),
         ...headers,
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: stream ? new Blob([JSON.stringify(body)]).stream() : body === undefined ? undefined : JSON.stringify(body),
+      ...(stream && { duplex: 'half' }), // sent bit by bit, without saying how long it is
     });
 
   const api = {

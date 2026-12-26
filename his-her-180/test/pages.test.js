@@ -524,6 +524,12 @@ test('every response has the security headers and is never kept', async () => {
     assert.equal(headers.get('X-Content-Type-Options'), 'nosniff', where);
     assert.equal(headers.get('Referrer-Policy'), 'same-origin', where);
     assert.match(headers.get('Strict-Transport-Security'), /^max-age=\d{8}$/, where);
+    assert.equal(headers.get('X-Frame-Options'), 'DENY', where);
+    assert.equal(headers.get('Cross-Origin-Opener-Policy'), 'same-origin', where);
+    assert.equal(headers.get('Cross-Origin-Resource-Policy'), 'same-origin', where);
+    for (const what of ['camera', 'microphone', 'geolocation']) {
+      assert.ok(headers.get('Permissions-Policy')?.split(', ').includes(`${what}=()`), `${where}: ${what}`);
+    }
     assert.equal(headers.get('Cache-Control'), 'no-store', where);
   }
 });

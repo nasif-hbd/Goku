@@ -8,6 +8,16 @@ const READER = 'hh180'; // whose book this browser has open, for its other tabs
 const DRAFTS = `hh180:${who}:`;
 const LONG_AWAY = 10 * 60_000;
 
+/** Keeps something on the phone. False if there is no room for it. */
+function store(key, value) {
+  try {
+    localStorage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // Talking to the site
 
 let unanswered = 0;
@@ -112,9 +122,16 @@ for (const button of document.querySelectorAll('[data-act=flower]')) {
 // fingerprint of every text that has gone out since. An answer can get lost, so what
 // the site then has may be one of those texts, and nobody else's.
 
-const draftOf = (page) => JSON.parse(localStorage.getItem(DRAFTS + page));
-const keepDraft = (page, draft) => localStorage.setItem(DRAFTS + page, JSON.stringify(draft));
-const dropDraft = (page) => localStorage.removeItem(DRAFTS + page);
+const unkept = new Map(); // drafts that the phone has no room for; they last as long as this page is open
+const draftOf = (page) => unkept.get(page) ?? JSON.parse(localStorage.getItem(DRAFTS + page));
+const keepDraft = (page, draft) => {
+  if (store(DRAFTS + page, JSON.stringify(draft))) unkept.delete(page);
+  else unkept.set(page, draft);
+};
+const dropDraft = (page) => {
+  unkept.delete(page);
+  localStorage.removeItem(DRAFTS + page);
+};
 const draftPages = () => Object.keys(localStorage)
   .filter((key) => key.startsWith(DRAFTS)).map((key) => key.slice(DRAFTS.length));
 
@@ -202,8 +219,11 @@ function editor(field) {
     } else if (answer.status === 409 && !answer.locked) {
       choose(answer);
     } else {
-      line.replaceChildren(...(answer.status === 401 ? [...loggedOut(), ' It’s kept on this device.']
-        : ['Not saved yet. It’s kept on this device until the site can be reached.']));
+      const isKept = !unkept.has(page);
+      line.replaceChildren(...(answer.status === 401
+        ? [...loggedOut(), isKept ? ' It’s kept on this device.' : ' Copy what you typed first, as this device has no room to keep it.']
+        : [isKept ? 'Not saved yet. It’s kept on this device until the site can be reached.'
+          : 'Not saved yet. This device has no room to keep it, so leave this page open until the site can be reached.']));
       timer = setTimeout(save, 10_000);
     }
   }
@@ -323,9 +343,12 @@ action('copy', async (button) => {
 
 // Coming back to a page
 
+if (who) store(READER, who);
+const reader = who && localStorage.getItem(READER); // null if there was no room for it
+
 /** False, and the page goes, if its reader has logged out or someone else has logged in. */
 function stillMine() {
-  if (!who || localStorage.getItem(READER) === who) return true;
+  if (!who || localStorage.getItem(READER) === reader) return true;
   document.body.hidden = true;
   location.reload();
   return false;
@@ -348,7 +371,6 @@ addEventListener('pageshow', (event) => { if (event.persisted && stillMine()) re
 addEventListener('storage', stillMine);
 
 if (who) {
-  localStorage.setItem(READER, who);
   const before = draftPages().length;
   sendOtherDrafts().then((left) => { if (left.length < before && location.pathname.startsWith('/notes')) location.reload(); });
 }
@@ -359,4 +381,4 @@ navigator.serviceWorker?.getRegistrations().then(async (workers) => {
     await worker.pushManager?.getSubscription().then((subscription) => subscription?.unsubscribe()).catch(() => {});
     await worker.unregister();
   }
-});
+}).catch(() => {}); // a browser that keeps nothing for this site has none

@@ -50,6 +50,53 @@ test('the password from a set-up link logs in, whichever way its letters are put
   await other.waitForURL('/today');
 });
 
+const EASY = 'That’s easy to guess. Use a few words in a row, with spaces between them.';
+
+test('a password that gets guessed first is refused before it is sent', async () => {
+  const page = await open(await phone(), await site.link('his'));
+  let asked = 0;
+  page.on('request', (request) => { if (request.url().endsWith('/api/start')) asked++; });
+  for (const easy of ['1234567890', '01712-345678', 'Password 2027!', 'qwertyuiop', '1q2w3e4r5t', 'a'.repeat(16)]) {
+    await page.getByLabel('New password').fill(easy);
+    await press(page, 'Save password');
+    await says(page, EASY);
+  }
+  await page.getByLabel('New password').fill(PASSWORD);
+  await press(page, 'Save password');
+  await page.waitForURL('/cover');
+  assert.equal(asked, 1);
+});
+
+test('a password made up by the phone, or in Bangla, is fine', async () => {
+  await site.account('her', PASSWORD);
+  const page = await open(await phone('her'), '/settings');
+  await change(page, PASSWORD, '01712-345678');
+  await says(page, EASY);
+  await expect(page.getByLabel('New password')).toBeFocused();
+  let old = PASSWORD;
+  for (const good of ['kQzvBnwmRtLpx7', 'hofqyx-numpo7-xyhnaw', 'আমি ফুল ভালোবাসি']) {
+    await change(page, old, good);
+    await expect(page.getByLabel('Current password')).toHaveValue('');
+    await says(page, 'Password changed.');
+    old = good;
+  }
+});
+
+test('a browser that keeps no cookies says why nobody can log in', async () => {
+  await site.account('her', PASSWORD);
+  const context = await phone();
+  await context.addInitScript(() => Object.defineProperty(Document.prototype, 'cookie', { get: () => '', set() {} }));
+  const page = await open(context, '/login');
+  await page.route('**/api/login', async (route) => {
+    const response = await route.fetch();
+    const { 'set-cookie': _, ...headers } = response.headers();
+    await context.clearCookies();
+    await route.fulfill({ response, headers });
+  });
+  await logIn(page, 'her');
+  await says(page, 'Your password is right, but this browser keeps no cookies for this site. Allow them, then log in again.');
+});
+
 test('tapping twice saves a password once', async () => {
   const page = await open(await phone(), await site.link('his'));
   let asked = 0;

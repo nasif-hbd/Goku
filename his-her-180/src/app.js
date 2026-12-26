@@ -18,7 +18,7 @@ import * as records from './records.js';
 
 const OPEN = new Map(Object.entries(accounts.open));
 const MEMBERS = new Map(Object.entries({ ...accounts.members, ...records.members, ...copies.members }));
-const LARGEST_BODY = 50_000;
+const LONGEST_REQUEST = 50_000; // bytes; the longest this site makes is a note of 4,000 letters
 
 /** Today's page: the book's opening pages until Day 1, then each day's page, then the last page. */
 function todayPage(context) {
@@ -55,9 +55,33 @@ const HEADERS = {
     "connect-src 'self'", "manifest-src 'self'", "form-action 'self'", "frame-ancestors 'none'", "base-uri 'none'",
   ].join('; '),
   'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY', // frame-ancestors, for old browsers
   'Referrer-Policy': 'same-origin',
   'Strict-Transport-Security': 'max-age=31536000',
+  'Cross-Origin-Opener-Policy': 'same-origin',
+  'Cross-Origin-Resource-Policy': 'same-origin',
+  'Permissions-Policy': 'camera=(), geolocation=(), microphone=(), payment=(), usb=()',
 };
+
+/** What a request says, or null if it's longer than any this site makes. It doesn't have to state its size. */
+async function textOf(request) {
+  const pieces = [];
+  let size = 0;
+  for await (const piece of request.body ?? []) {
+    size += piece.length;
+    if (size > LONGEST_REQUEST) return null;
+    pieces.push(piece);
+  }
+  return new Blob(pieces).text();
+}
+
+function parsed(text) {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
 
 // No page is kept by the browser, so the back button shows nothing after logging out.
 const show = (env, page, status = 200) => new Response(String(page(folderOf(env))),
@@ -73,10 +97,11 @@ export function createApp({ books, now = Date.now }) {
     if (!handler || request.method !== 'POST') return reply(404);
     // Browsers name the site a request comes from, so another site can't act for a logged-in person.
     if (request.headers.get('Origin') !== url.origin) return reply(403);
-    if (Number(request.headers.get('Content-Length')) > LARGEST_BODY) return reply(413);
+    const text = await textOf(request);
+    if (text === null) return reply(413);
+    const body = parsed(text);
     const time = now();
     const me = await accounts.session(request, env, time);
-    const body = await request.json().catch(() => null);
     // A page says whose it is. One left open by her can't save into his book once he has logged in.
     if (MEMBERS.has(url.pathname) && (!me || (body?.who ?? me.who) !== me.who)) return reply(401);
     return handler({ request, env, now: time, body, me, books });

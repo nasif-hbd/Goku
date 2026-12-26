@@ -343,6 +343,16 @@ test('answers are never kept by the browser', async () => {
   ]) assert.equal(response.headers.get('Cache-Control'), 'no-store');
 });
 
+test('a request that is longer than any this site makes is not read', async () => {
+  const cookie = await api.account('his');
+  for (const stream of [false, true]) {
+    const send = (letters) => api.post('/api/note', { page: 'day-1', text: 'a', rev: 0, more: 'a'.repeat(letters) }, { cookie, stream });
+    assert.equal((await send(60_000)).status, 413, `stream: ${stream}`);
+    assert.equal((await send(40_000)).status, 200, `stream: ${stream}`);
+    await api.db.prepare('DELETE FROM notes').run();
+  }
+});
+
 test('malformed requests are refused and change nothing', async () => {
   const token = await api.link('her');
   const good = { token, salt: secret(16), key: secret() };
