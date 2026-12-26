@@ -81,10 +81,11 @@ test('yesterday’s page, still open after midnight, colours in yesterday', asyn
 });
 
 test('the switch puts a flower on the open page and takes it off again', async () => {
-  await site.sql("INSERT INTO accounts (who, salt, verifier) VALUES ('her', 'none', 'none')");
-  await site.sql("INSERT INTO days (who, day, done) VALUES ('her', 3, 1)");
   const context = await phone('her');
-  const page = await open(context, '/settings');
+  const page = await open(context, '/day/3');
+  await colour(page).click();
+  await becomes(async () => (await marksOf('her', 3)).done, true);
+  await page.goto('/settings');
   const show = page.getByRole('switch');
   await expect(show).not.toBeChecked();
   await show.click();

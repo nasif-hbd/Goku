@@ -1,7 +1,8 @@
 // Logging in and out, and every screen, in a real browser.
 
 import assert from 'node:assert/strict';
-import { becomes, colour, expect, inSight, isOn, kept, launch, logIn, marksOf, noteOf, NOT_SAVED_YET, open,
+import { readFileSync } from 'node:fs';
+import { becomes, colour, expect, inSight, isOn, kept, launch, logIn, marksOf, noteOf, NOT_SAVED, NOT_SAVED_YET, open,
   PASSWORD, phone, press, saved, says, site, test, TWO_COPIES, write } from './browser.js';
 
 // Coming in
@@ -286,6 +287,63 @@ test('other open tabs stop showing a book once its owner logs out', async () => 
   await context.addCookies([await site.login('her')]);
   await tab.goto('/day/9');
   await expect(left.getByText('her body 8')).toBeVisible();
+});
+
+// A file to keep
+
+test('everything can be saved as a file', async () => {
+  const page = await open(await phone('her'), '/today');
+  await colour(page).click();
+  await write(page, 'A walk & <b>tea</b>, বাংলা');
+  await saved(page);
+  await page.goto('/settings');
+  const fileFrom = async (tap) => {
+    const [download] = await Promise.all([page.waitForEvent('download'), tap()]);
+    return [download.suggestedFilename(), readFileSync(await download.path(), 'utf8')];
+  };
+  const [name, text] = await fileFrom(() => press(page, 'Save a copy'));
+  assert.equal(name, 'her180-2027-01-10.html');
+  await says(page, 'Your file is ready. If it wasn’t saved by itself, tap its name: her180-2027-01-10.html');
+  assert.deepEqual(await fileFrom(() => page.getByRole('link', { name }).click()), [name, text], 'its name saves it too');
+
+  const file = await (await phone()).newPage();
+  await file.setContent(text);
+  await expect(file.getByRole('heading', { name: 'Day 10' })).toBeVisible();
+  await expect(file.getByText('A walk & <b>tea</b>, বাংলা')).toBeVisible();
+  // Its style is allowed by its own policy, and nothing else is.
+  assert.equal(await file.evaluate(() => getComputedStyle(document.querySelector('header')).backgroundColor), 'rgb(15, 48, 40)');
+});
+
+test('from an iPhone’s Home Screen the file goes where its owner chooses', async () => {
+  // There a web page can’t save files. It can hand one to the share sheet, but only right after a tap.
+  const context = await phone('his');
+  await context.addInitScript(() => {
+    Object.defineProperty(navigator, 'standalone', { value: true });
+    navigator.canShare = ({ files }) => files.length === 1;
+    navigator.share = async ({ files: [file] }) => { window.shared = [file.name, file.type, (await file.text()).slice(0, 15)]; };
+  });
+  const page = await open(context, '/settings');
+  await press(page, 'Save a copy');
+  await says(page, 'Your file is ready. Tap its name to choose where it goes: his180-2027-01-10.html');
+  assert.equal(await page.evaluate(() => window.shared), undefined);
+  await page.getByRole('link', { name: 'his180-2027-01-10.html' }).click();
+  await expect.poll(() => page.evaluate(() => window.shared)).toEqual(['his180-2027-01-10.html', 'text/html', '<!doctype html>']);
+});
+
+test('without a connection there is no file, and a note that isn’t in it is named', async () => {
+  const context = await phone('her');
+  const page = await open(context, '/settings');
+  await context.setOffline(true);
+  await press(page, 'Save a copy');
+  await says(page, NOT_SAVED);
+  await expect(page.getByRole('link', { name: /html/ })).toBeHidden();
+  await context.setOffline(false);
+
+  await context.route('**/api/note', (route) => route.fulfill({ status: 409, json: { text: 'from elsewhere', rev: 5 } }));
+  await page.evaluate(() => localStorage.setItem('hh180:her:day-9', '{"text":"typed here","rev":0,"sent":[]}'));
+  await Promise.all([page.waitForEvent('download'), press(page, 'Save a copy')]);
+  await says(page, 'You have a note that isn’t saved yet, so it’s missing from the file.');
+  await expect(page.getByRole('link', { name: 'Open it' })).toHaveAttribute('href', '/day/9');
 });
 
 // The rest

@@ -1,5 +1,6 @@
 import { html } from '../html.js';
 import { flowerIsOn } from '../records.js';
+import { COPY_PARTS } from './copy.js';
 import { flowerSwitch, foot, page, theFlower, top, toToday } from './layout.js';
 import { passwordBox } from './login.js';
 
@@ -11,6 +12,10 @@ export async function settingsPage({ env, me }) {
     body: html`${top({ kicker: `${me.who}180`, title: ['Your', 'settings.'], look: 'one' })}
 <main class="wrap reading">
 <section class="card">${flowerSwitch(await flowerIsOn(env, me.who))}</section>
+<section class="card" id="copy"><h2>Save a copy</h2>
+<p>One file with your coloured days, your ticks and everything you’ve written. Anyone who has the file can read it, so keep it somewhere private.</p>
+<div class="buttons"><button type="button" class="button" data-act="copy" data-parts="${COPY_PARTS}">Save a copy</button></div>
+<p class="status" role="status"></p></section>
 <section class="card"><h2>Change your password</h2>
 <form method="post" data-form="password" data-salt="${salt}">
 <input class="hide" name="username" autocomplete="username" value="${me.who}180" tabindex="-1" aria-hidden="true">

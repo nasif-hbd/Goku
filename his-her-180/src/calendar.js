@@ -23,8 +23,11 @@ export function dateOf(day) {
   const weekday = WEEKDAYS[d.getUTCDay()];
   const date = d.getUTCDate();
   const month = MONTHS[d.getUTCMonth()];
-  return { weekday, date, month, short: weekday.slice(0, 3), long: `${weekday} ${date} ${month}` };
+  return { weekday, date, month, year: d.getUTCFullYear(), short: weekday.slice(0, 3), long: `${weekday} ${date} ${month}` };
 }
+
+/** The date in Bangladesh at this moment, as in 2027-01-10. */
+export const isoDate = (ms) => new Date(ms + BANGLADESH_MS).toISOString().slice(0, 10);
 
 export function weekOf(day) {
   return Math.ceil(day / 7);

@@ -259,7 +259,7 @@ function editor(field) {
 
 for (const field of document.querySelectorAll('[data-note]')) editor(field);
 
-// Logging out
+// Buttons that do one thing
 
 function action(name, act) {
   for (const button of document.querySelectorAll(`[data-act=${name}]`)) {
@@ -295,6 +295,30 @@ action('logout', async (button) => {
 action('logout-others', async () => {
   const { status } = await post('/api/logout-others');
   return status === 200 ? ['Logged out everywhere else.'] : notSaved(status);
+});
+
+/** Everything that is recorded, as one file. The site makes it in parts. */
+action('copy', async (button) => {
+  const [unsaved] = await sendOtherDrafts();
+  const parts = await Promise.all(Array.from({ length: button.dataset.parts }, (_, part) => post('/api/copy', { part })));
+  const failed = parts.find(({ status }) => status !== 200);
+  if (failed) return notSaved(failed.status);
+
+  const [{ name }] = parts;
+  const file = new File(parts.map(({ html }) => html), name, { type: 'text/html' });
+  const made = Object.assign(link(URL.createObjectURL(file), name), { download: name });
+  const missing = unsaved
+    ? ['. You have a note that isn’t saved yet, so it’s missing from the file. ', link(addressOf(unsaved), 'Open it')] : [];
+  // An app on an iPhone's Home Screen can't save files. It can hand them on, but only right after a tap.
+  if (navigator.standalone && navigator.canShare?.({ files: [file] })) {
+    made.addEventListener('click', (event) => {
+      event.preventDefault();
+      navigator.share({ files: [file] }).catch(() => {});
+    });
+    return ['Your file is ready. Tap its name to choose where it goes: ', made, ...missing];
+  }
+  made.click();
+  return ['Your file is ready. If it wasn’t saved by itself, tap its name: ', made, ...missing];
 });
 
 // Coming back to a page

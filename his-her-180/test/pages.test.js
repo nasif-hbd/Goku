@@ -424,8 +424,22 @@ test('settings and the cover show whether the flower is on the open page', async
   }
 });
 
-test('settings are as true on a computer as on a phone', async () => {
-  assertSays((await open('/settings', her)).html, ['This device stays logged in for a year.'], '/settings');
+test('settings are as true on a computer as on a phone, and for both books', async () => {
+  for (const cookie of [his, her]) {
+    // Only one of the books has something to fill in.
+    assertSays((await open('/settings', cookie)).html, ['One file with your coloured days, your ticks and everything you’ve written.',
+      'This device stays logged in for a year.'], '/settings');
+  }
+});
+
+test('your notes lead to the button that saves them as a file', async () => {
+  for (const text of ['', 'a note']) {
+    await save(her, 'day-9', text);
+    const { html } = await open('/notes', her);
+    assert.equal(linksOf(html).includes('/settings#copy'), text !== '', `with "${text}"`);
+    await api.db.prepare('DELETE FROM notes').run();
+  }
+  assert.ok(having((await open('/settings', her)).html, 'id').some((t) => t.attrs.id === 'copy'));
 });
 
 test('settings carry what a phone needs to work out this person’s own password', async () => {

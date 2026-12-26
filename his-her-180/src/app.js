@@ -4,6 +4,7 @@ import * as accounts from './accounts.js';
 import { DAYS, today } from './calendar.js';
 import { reply } from './http.js';
 import { beforePage, bookPage, closingPage, contentsPage, coverPage } from './pages/book.js';
+import * as copies from './pages/copy.js';
 import { dayPage } from './pages/day.js';
 import { flowerPage } from './pages/flower.js';
 import { loginPage } from './pages/login.js';
@@ -15,7 +16,7 @@ import { weekPage } from './pages/week.js';
 import * as records from './records.js';
 
 const OPEN = new Map(Object.entries(accounts.open));
-const MEMBERS = new Map(Object.entries({ ...accounts.members, ...records.members }));
+const MEMBERS = new Map(Object.entries({ ...accounts.members, ...records.members, ...copies.members }));
 const LARGEST_BODY = 50_000;
 
 /** Today's page: the book's opening pages until Day 1, then each day's page, then the last page. */
