@@ -2,6 +2,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
@@ -113,6 +114,18 @@ test('stops unless the person types yes to replacing the running app', async () 
   // The second time this site is there already.
   await online(w.tools);
   assert.match(w.asked[1], /Days, notes and passwords stay/);
+});
+
+test('once a question is answered the keyboard is free, so that Wrangler gets the next key', async () => {
+  // On Windows a key goes to whoever reads, and that would still be this command. Seen with the "y" for the address.
+  const code = `import { ask } from ${JSON.stringify(new URL('../scripts/cloudflare.mjs', import.meta.url))};
+    console.log(JSON.stringify([await ask('Yes? '), process.stdin._handle.reading]));`;
+  const command = spawn(process.execPath, ['--input-type=module', '--eval', code], { stdio: ['pipe', 'pipe', 'inherit'] });
+  command.stdin.write('yes\n');
+  let out = '';
+  for await (const part of command.stdout) if ((out += part).includes(']')) break;
+  command.kill();
+  assert.deepEqual(JSON.parse(out.slice(out.indexOf('['))), ['yes', false]);
 });
 
 test('uses an existing database instead of making another', async () => {

@@ -208,10 +208,11 @@ function run(args, { input, terminal, env } = {}) {
   return { ok: status === 0, out: stdout ?? '', err: stderr ?? '' };
 }
 
-async function ask(question) {
+export async function ask(question) {
   const terminal = createInterface({ input: process.stdin, output: process.stdout });
   const answer = await Promise.race([terminal.question(question), once(terminal, 'close').then(() => '')]);
   terminal.close();
+  await pause(100); // Node.js lets go of the keyboard in its next free moment. On Windows, Wrangler would miss the next key.
   return answer;
 }
 
