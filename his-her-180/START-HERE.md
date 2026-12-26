@@ -49,9 +49,13 @@ At the end you see two links, one for his180 and one for her180. Whoever opens a
 link chooses the password for that book, so send each person only their own link,
 and send it privately. Each link works once, for 14 days.
 
-After that the phone stays logged in. To open the site like an app, choose **Add to
-Home Screen** in the phone’s browser. An iPhone may ask for the password once more
-there.
+After that the phone stays logged in, in the browser where the password was chosen.
+Some apps, such as Messenger, open links in a small browser of their own. Its menu
+has a way to open the link in the phone's own browser. Use that before choosing a
+password.
+
+To open the site like an app, choose **Add to Home Screen** in the phone's browser.
+An iPhone may ask for the password once more there.
 
 Day 1 is Friday 1 January 2027. Until then the books can be read, and nothing can
 be coloured in yet.
@@ -71,6 +75,27 @@ npm run link -- her
 
 The new link replaces any older one and lets that person choose a new password.
 Their days and notes stay.
+
+**A copy of what you've recorded.** On the site, open **Settings** and press **Save a
+copy**. You get one file with your coloured days, your ticks and everything you've
+written. Each person can do that for their own book only.
+
+**A newer version of the site.** Extract the new zip to a folder of its own and do
+steps 2 and 3 in there. Days, notes and passwords stay. You can then delete the old
+folder.
+
+**Something that has gone missing.** Cloudflare can put the database back to how it
+was at any minute of the last 7 days. That goes for both books at once, and whatever
+was saved after that minute is lost, even a new password. So both of you save a copy
+first. Then open the black window in this folder again and type this, with your own
+date and time in it. The `+06:00` stands for Bangladesh time.
+
+```bash
+npx wrangler d1 time-travel restore his-her-180 --timestamp=2027-01-05T21:30:00+06:00
+```
+
+Type `y` when it asks. At the end it says how to undo it. If you have put a newer
+version of the site online since that minute, also run `npm run online` once more.
 
 **This folder.** Keep it, because new links are made from here. Don't put it on
 GitHub or share it: the folder `private` holds the text of both books.
@@ -99,8 +124,8 @@ old app.
   The key that locks the notes is in the Worker. Without it, nobody can read the
   notes again.
 - **Who can read the notes.** On the site, only the person who wrote them. In the
-  database they are locked. But whoever has the Cloudflare login could put a changed
-  version of the site online that shows them.
+  database they are locked. But whoever has the Cloudflare login could make a new
+  link for either book, or put a changed version of the site online.
 - **If the site asks for an emailed code** before it opens, Cloudflare Access is
   switched on for the address. In the dashboard, open **Zero Trust**, **Access**,
   **Applications**, and take 180.ylarena.online off the application that has it.
