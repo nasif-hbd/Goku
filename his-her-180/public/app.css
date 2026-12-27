@@ -89,8 +89,9 @@ em { display: block; font: italic 500 1em/1.1 var(--serif); letter-spacing: -.01
 .button[disabled], .button[aria-busy=true], [aria-busy=true] .button { opacity: .55; cursor: default; }
 
 /* A day. Once it is coloured in, there is light behind the flower. */
-.a-day .top { padding-bottom: 0; }
-.a-day .top::before { content: ''; position: absolute; inset: 0; background: radial-gradient(11.5rem 9.5rem at calc(50% + min(50%, var(--half)) - 4.4rem) calc(100% - 9.6rem), #6cc0a08c, #6cc0a04d 40%, #6cc0a01a 72%, #6cc0a000); opacity: 0; }
+.a-day .top { padding-bottom: 0; --behind: calc(50% + min(50%, var(--half)) - 4.4rem) calc(100% - 9.6rem); }
+.a-day .top::before { content: ''; position: absolute; inset: 0; background: radial-gradient(11.5rem 9.5rem at var(--behind), #6cc0a08c, #6cc0a04d 40%, #6cc0a01a 72%, #6cc0a000); opacity: 0; }
+.a-day .photo::before { background: radial-gradient(11.5rem 9.5rem at var(--behind), #fffd, #fff9 40%, #fff3 72%, #fff0); }
 .a-day:has(.colour[aria-pressed=true]) .top::before { opacity: 1; }
 .a-day .top .wrap { min-height: 13rem; padding-bottom: 2rem; }
 .a-day .top h1 { padding-right: 6.6rem; font-size: 2.6rem; line-height: 1.12; letter-spacing: 0; }
@@ -197,8 +198,8 @@ em { display: block; font: italic 500 1em/1.1 var(--serif); letter-spacing: -.01
 .a-flower .now circle { stroke: #fff; stroke-width: 3; }
 .flower .dot:focus-visible { outline: 0; }
 .flower .dot:focus-visible circle { stroke: #fff; stroke-width: 6; }
-.a-flower main { position: relative; z-index: 0; --side: 1.1rem; padding-top: calc(1rem + env(safe-area-inset-top)); max-width: 24rem; }
-.a-flower main > div { position: relative; margin-top: -1.5rem; padding: 1.9rem .5rem .8rem; }
+.a-flower main { position: relative; z-index: 0; display: flex; flex-direction: column; --side: 1.1rem; padding-top: calc(1rem + env(safe-area-inset-top)); max-width: 24rem; }
+.a-flower main > div { flex: 1; position: relative; margin-top: -1.5rem; padding: 1.9rem .5rem .8rem; }
 .a-flower main > div::before { z-index: 0; }
 .a-flower main::after { inset-block: 100% auto; }
 .a-flower main > div > * { position: relative; }
@@ -404,6 +405,13 @@ figure:not(.open) > .drawing { background: #fff; border: 1px solid var(--line); 
   .chips li { padding: .2rem .45rem; font-size: .78rem; }
 }
 
+/* The smallest phones */
+@media (max-width: 21.5rem) {
+  .begin .plant { right: -.7rem; height: min(100% + .4rem, 12.5rem); }
+  .begin .intro { max-width: 11rem; }
+  .circles a { font-size: .86rem; }
+}
+
 /* Narrower than any phone, so someone has made everything very large: drawings and columns make room for the words. */
 @media (max-width: 19rem) {
   :root { --side: 1rem; }
@@ -456,13 +464,18 @@ figure:not(.open) > .drawing { background: #fff; border: 1px solid var(--line); 
   .words { align-self: center; width: auto; margin: 0; padding-block: 1.5rem var(--names); }
   .words h1 { font-size: clamp(3rem, 7vw, 6rem); }
   .flowers::after { width: 240vw; border-radius: 50% 50% 0 0 / 5rem 5rem 0 0; }
+  .closing { --tall: clamp(13rem, 100vh - 8.5rem, 42rem); }
+  .closing .wrap { width: min(100% - 6rem, 60rem); }
+  .closing main { flex-direction: row; justify-content: space-between; align-items: end; }
+  .closing h1 { align-self: center; padding: 0 0 2.6rem; font-size: clamp(2.3rem, 5vw, 4.2rem); }
+  .closing .flower { width: auto; margin: 0 0 calc(2.5rem - var(--tall) * .06); }
 }
 
 /* Windows' high-contrast mode takes away every background. What is known by its colour keeps it. */
 @media (forced-colors: active) {
-  .button:not(.quiet), [role=switch], .circles .on, .circles .now, .pick :checked + span { forced-color-adjust: none; }
-  .mini, .both .flower { --accent: CanvasText; --on-pine: CanvasText; --ink: CanvasText; }
-  .mini .dot.here:not(.on), .both .dot.now:not(.on) circle { fill: Canvas; stroke: CanvasText; stroke-width: 2; }
+  .button:not(.quiet), [role=switch], .circles .on, .circles .now, .pick :checked + span, .parts [aria-current] { forced-color-adjust: none; }
+  article.on::after, .full.night::before, .small.night::before, ul.points li::before { background: CanvasText; }
+  .parts [aria-current] { background: Highlight; color: HighlightText; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

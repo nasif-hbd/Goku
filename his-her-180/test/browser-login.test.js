@@ -525,13 +525,24 @@ test('in Windows’ high contrast, what is chosen or coloured in still looks dif
   await becomes(() => settings.getByRole('switch').getAttribute('aria-checked'), 'true');
   assert.notEqual(await look(settings, '[role=switch]', 'backgroundColor'), off);
 
-  // The flowers are drawn in the colour of the letters, which is what stands out. Safari has no such mode.
-  if (ENGINE !== 'webkit') {
-    for (const [path, dot] of [['/today', '.mini .dot.on'], ['/day/30', '.mini .petals circle >> nth=0'], ['/', '.her .dot.on circle']]) {
-      const page = await open(her, path);
-      assert.equal(await look(page, dot, path === '/day/30' ? 'stroke' : 'fill'), await look(page, 'h1', 'color'), path);
-    }
-  }
+  // Colours that say something beside words are taken away unless they are asked for.
+  await write(today, 'coloured in');
+  await saved(today);
+  const other = await open(her, '/day/9');
+  await write(other, 'not coloured in');
+  await saved(other);
+  const book = await open(her, '/book/opening');
+  await book.locator('[data-cell]').first().fill('in a table');
+  await saved(book);
+  const ground = (page, what, part) => page.locator(what).first().evaluate((e, part) => getComputedStyle(e, part).backgroundColor, part);
+  const notes = await open(her, '/notes/january');
+  assert.notEqual(await ground(notes, 'article.on', '::after'), await ground(notes, 'article:not(.on)', '::after'), 'the dot of a coloured day');
+  assert.notEqual(await ground(notes, '.parts [aria-current]'), await ground(notes, '.parts a:not([aria-current])'), 'the chosen month');
+  const none = await ground(book, 'td.ring', '::before');
+  for (const what of ['td.full', 'td.small', 'ul.points li']) assert.notEqual(await ground(book, what, '::before'), none, what);
+
+  // The flowers are drawings and keep their colours: light dots on dark petals.
+  assert.equal(await look(today, '.mini .dot.on', 'fill'), 'rgb(247, 169, 194)');
 });
 
 test('every screen works with the keyboard and has no sideways scroll at 320 px', async () => {
