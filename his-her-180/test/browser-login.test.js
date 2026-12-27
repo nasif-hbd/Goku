@@ -487,7 +487,9 @@ test('with everything twice as large on a phone, words stay whole and nothing st
       });
       assert.deepEqual(out, [], `${path}: sticks out`);
       assert.deepEqual(broken, [], `${path}: broken words`);
-      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 195, `${path} scrolls sideways`);
+      // Drawings that go on beyond the screen are cut off by the part they belong to. Phones are lax about it at the body.
+      const wide = await page.evaluate(() => [document.documentElement, document.body].map((e) => e.scrollWidth));
+      assert.deepEqual(wide, [195, 195], `${path} scrolls sideways`);
     }
   }
 });
