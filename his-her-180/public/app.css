@@ -44,6 +44,7 @@ body {
 main { flex: 1; }
 .wrap { width: min(100% - 2 * var(--side), 36rem); margin-inline: auto; }
 
+p, li, dd, figcaption { text-wrap: pretty; } /* no word alone on the last line */
 b { font-weight: 700; }
 a { color: var(--link); font-weight: 600; text-underline-offset: .18em; }
 main a:not([class]) { text-decoration: none; }

@@ -1,5 +1,5 @@
 // A template tag that escapes every value put into it, so book text and notes
-// can never turn into markup.
+// can never turn into markup. And, at the end, a rule for where lines may end.
 
 class Raw {
   constructor(text) { this.text = text; }
@@ -25,3 +25,7 @@ export function html(strings, ...values) {
 export function raw(text) {
   return new Raw(text);
 }
+
+/** Text in which no line ends between a number and its unit, or inside "1 January" or "Day 30". */
+export const together = (text) =>
+  text.replace(/(?<=\d) (?=(?:mm|cm|ml|m|g|January|February|March|April|May|June)\b)|(?<=\b(?:Day|Week)) (?=\d)/g, '\u00a0');

@@ -1,7 +1,7 @@
 // Turns the blocks of a book's page (tools/README.md) into HTML.
 
 import { dateOf, weekDays, WEEKS } from './calendar.js';
-import { html } from './html.js';
+import { html, together } from './html.js';
 import { LONGEST_NOTE } from './records.js';
 
 const address = (to) => (/^(day|week)-\d+$/.test(to) ? `/${to.replace('-', '/')}` : `/book/${to}`);
@@ -9,10 +9,10 @@ const address = (to) => (/^(day|week)-\d+$/.test(to) ? `/${to.replace('-', '/')}
 /** A line of text with bold parts and links in it. */
 export function inline(parts) {
   return parts.map((part) => {
-    if (typeof part === 'string') return part;
-    if (part.b) return html`<b>${part.b}</b>`;
-    if (part.url) return html`<a href="${part.url}" target="_blank" rel="noreferrer">${part.x}</a>`;
-    return html`<a href="${address(part.to)}">${part.x}</a>`;
+    if (typeof part === 'string') return together(part);
+    if (part.b) return html`<b>${together(part.b)}</b>`;
+    if (part.url) return html`<a href="${part.url}" target="_blank" rel="noreferrer">${together(part.x)}</a>`;
+    return html`<a href="${address(part.to)}">${together(part.x)}</a>`;
   });
 }
 
@@ -73,7 +73,7 @@ const BLOCKS = {
   card: ({ title, blocks }, more) => html`<section class="card"><h2>${title}</h2>${blocksOf(blocks, more)}</section>`,
   say: ({ title, lang, blocks }, more) => html`<section class="say" lang="${lang}"><h2>${title}</h2>${blocksOf(blocks, more)}</section>`,
   rows: ({ items, side }) => html`<dl class="${side ? 'side' : 'heads'}">${items.map(([head, x]) => html`<div><dt>${head}</dt><dd>${inline(x)}</dd></div>`)}</dl>`,
-  prices: ({ items }) => html`<dl class="prices">${items.map(([name, price]) => html`<div><dt>${name}</dt><dd>${price}</dd></div>`)}</dl>`,
+  prices: ({ items }) => html`<dl class="prices">${items.map(([name, price]) => html`<div><dt>${together(name)}</dt><dd>${price}</dd></div>`)}</dl>`,
   swatches: ({ items, cols }) => html`<ul class="swatches in-${cols}">${items.map(swatch)}</ul>`,
   fig: figure,
   nights: ({ legend }, { days }) => nights(legend, days),

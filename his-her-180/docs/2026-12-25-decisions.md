@@ -72,6 +72,9 @@ flower stayed; what is made of them is the site's own.
 - **The page with the big flower is dark as well**, although it's light in the books. The
   same flower on two grounds looked like two different ones. Cost: none.
 - **On photo days the band is bright, as in the books**, and the light is white. Cost: none.
+- **Lines end where a typesetter would end them**: not between a number and its unit, not
+  inside a date or "Day 30", and not so that one word is left alone on the last line.
+  Cost: a rule applied to every text. Firefox doesn't know the one about the last line yet.
 - **The saved file is drawn for paper**: light petals with a coloured edge, and it prints
   without dark areas. Cost: a second set of colours.
 - **Coloured days are read from the row that counts them**, not from up to 180 rows, on

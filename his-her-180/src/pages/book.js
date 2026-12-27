@@ -3,7 +3,7 @@
 import { dateOf, today } from '../calendar.js';
 import { blocksOf } from '../blocks.js';
 import { flower, plant } from '../flower.js';
-import { html } from '../html.js';
+import { html, together } from '../html.js';
 import { icon } from '../icons.js';
 import { coloured, flowerIsOn, note } from '../records.js';
 import { flowerSwitch, foot, page, pager, theFlower, top, toPages, toToday, whole, wordmark } from './layout.js';
@@ -58,7 +58,7 @@ ${foot(theFlower, first ? toPages : toToday)}`,
 export function beforePage(context) {
   const left = 1 - today(context.now);
   return bookPage(context, 'before', html`<section class="wait"><h2>${days(left)} <em>to go</em></h2>
-<p>Day 1 opens here on ${dateOf(1).long}. Until then you can read any page.</p></section>`);
+<p>Day 1 opens here on ${together(dateOf(1).long)}. Until then you can read any page.</p></section>`);
 }
 
 /** The cover, where a person arrives after choosing their password. */

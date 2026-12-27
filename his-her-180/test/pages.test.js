@@ -2,6 +2,7 @@ import { after, before, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
+import { blocksOf, inline } from '../src/blocks.js';
 import { fileAt } from '../src/files.js';
 import { DOTS } from '../src/flower.js';
 import { books } from './fixture.js';
@@ -263,6 +264,16 @@ test('book text is escaped', async () => {
     assert.ok(html.includes('&lt;script&gt;alert(&quot;'), `${path} has none of the test text`);
     assert.doesNotMatch(html, /<script>/);
   }
+});
+
+test('no line ends between a number and its unit, or inside a date or the name of a day', async () => {
+  const told = inline(['A gap of 3 mm beside Day 1, ', { b: 'about 6 cm' }, ' in ', { to: 'week-5', x: 'Week 5' }, ', 5 February. 25 miles, 10 grapes.']).join('');
+  assert.equal(told, 'A gap of 3\u00a0mm beside Day\u00a01, <b>about 6\u00a0cm</b> in <a href="/week/5">Week\u00a05</a>, 5\u00a0February. 25 miles, 10 grapes.');
+  assert.match(String(blocksOf([{ t: 'prices', items: [['Blue paint, 50 ml', '৳1,200']] }])), /50\u00a0ml/);
+  assert.match((await open('/day/11', her)).html, /write a note from Monday 11\u00a0January\./);
+  await api.setNow(at('2026-12-20 12:00'));
+  assert.match((await open('/')).html, /Day 1 is Friday 1\u00a0January\./);
+  assert.match((await open('/today', her)).html, /Day 1 opens here on Friday 1\u00a0January\./);
 });
 
 test('drawings, swatches and the skin nights come out as the book has them', async () => {

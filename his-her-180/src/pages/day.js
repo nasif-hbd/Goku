@@ -1,7 +1,7 @@
 import { DAYS, dateOf, PHOTO_DAYS, today, weekOf } from '../calendar.js';
 import { inline, lockedNote } from '../blocks.js';
 import { miniFlower } from '../flower.js';
-import { html } from '../html.js';
+import { html, together } from '../html.js';
 import { icon } from '../icons.js';
 import { LONGEST_NOTE, marks, note } from '../records.js';
 import { labelOf } from './book.js';
@@ -58,7 +58,7 @@ ${open ? html`<button type="button" class="colour" data-mark="done" data-day="${
 <span class="undone">Colour in Day ${day}</span><span class="done">Coloured in <small>Undo</small></span></button>
 <p class="status" role="status"></p>
 ${noteBox(day, saved)}`
-    : html`<p class="later">You can colour this day in and write a note from ${date}.</p>`}
+    : html`<p class="later">You can colour this day in and write a note from ${together(date)}.</p>`}
 </div>
 ${pager(day > 1 && [`/day/${day - 1}`, `Day ${day - 1}`], day < DAYS ? [`/day/${day + 1}`, `Day ${day + 1}`] : ['/closing', 'The last page'])}
 </main>

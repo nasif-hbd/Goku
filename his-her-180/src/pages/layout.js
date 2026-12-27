@@ -1,7 +1,7 @@
 // What every page has: the document around it, the header band, the foot and a few shared parts.
 
 import { plant } from '../flower.js';
-import { html, raw } from '../html.js';
+import { html, raw, together } from '../html.js';
 import { icon } from '../icons.js';
 
 const PINE = '#0f3028';
@@ -57,8 +57,8 @@ export const foot = (...links) =>
 
 /** Links to the page before and after, each [address, label] or nothing. */
 export const pager = (before, after) => html`<nav class="pager" aria-label="Before and after">${
-  before && html`<a rel="prev" href="${before[0]}">${before[1]}</a>`}${
-  after && html`<a rel="next" href="${after[0]}">${after[1]}</a>`}</nav>`;
+  before && html`<a rel="prev" href="${before[0]}">${together(before[1])}</a>`}${
+  after && html`<a rel="next" href="${after[0]}">${together(after[1])}</a>`}</nav>`;
 
 /** A person's switch for showing their flower to everyone. */
 export const flowerSwitch = (on) => html`<div class="switch">
