@@ -52,8 +52,8 @@ Asked for on 27 December: "It should look the best." The books' colours, letters
 flower stayed; what is made of them is the site's own.
 
 - **Two flowers in a garden at night.** Dark velvet petals and green leaves, so that a
-  coloured day is a light on them. In the books the empty flower is as bright as a full
-  one, and progress was hard to see. Cost: the flower looks different from the printed one.
+  coloured day is a light on them. The books' flower is an outline to colour in with a
+  pencil, and on a screen that looked like a diagram. Cost: it differs from the printed one.
 - **In the middle each flower has the colour of the other one.** The two belong together,
   and nothing private is told by it. Cost: one line of CSS.
 - **Coloured days have three shades**, spread evenly over the flower. They mean nothing.
