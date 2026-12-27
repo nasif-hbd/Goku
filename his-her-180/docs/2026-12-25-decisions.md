@@ -9,9 +9,9 @@ the wrong call.
 - **Notes are shown a month at a time**, newest first. All 180 days on one page, with
   long notes, took about four times the processing Cloudflare's free plan allows.
   Cost: reading everything back takes up to six taps.
-- **Photo days have a thicker ring on the flower** instead of the book's colour, and
-  the sentence under the flower says so. On the site, colour means done. Cost: one
-  sentence and one line of CSS to change back.
+- **Photo days have a ring on the flower** instead of being filled in as in the book, and
+  the sentence under the flower says so. On the site, a filled dot means done. Cost: one
+  sentence and two lines of CSS to change back.
 - **The books' sentence about Adobe Reader is left out.** It's only true of a PDF.
   Cost: one sentence missing.
 - **The Bangla words were typed by hand** and compared with the PDFs by eye. The PDFs
@@ -45,6 +45,37 @@ the wrong call.
   add.
 - **A page that can't reach its records says so**, instead of showing Cloudflare's own
   error, and a typed address without https goes to https. Cost: none.
+
+## The look
+
+Asked for on 27 December: "It should look the best." The books' colours, letters and
+flower stayed; what is made of them is the site's own.
+
+- **Two flowers in a garden at night.** Dark velvet petals and green leaves, so that a
+  coloured day is a light on them. In the books the empty flower is as bright as a full
+  one, and progress was hard to see. Cost: the flower looks different from the printed one.
+- **In the middle each flower has the colour of the other one.** The two belong together,
+  and nothing private is told by it. Cost: one line of CSS.
+- **Coloured days have three shades**, spread evenly over the flower. They mean nothing.
+  Cost: someone may ask what they mean.
+- **A flower that is kept private has fine lines instead of dots**, on every page, so the
+  open page is beautiful before anyone has switched anything on, and shows nothing. Cost:
+  none.
+- **Colouring a day in is the one big moment.** The button fills from its dot, the dot
+  opens into a small flower, and a light goes on behind the big one. Cost: less than a
+  second, and none of it for people whose device asks for less motion.
+- **From page to page the flower goes along**, small beside a title and large where every
+  day is on it. Firefox can't do that yet and shows the next page at once. So does
+  Chrome when a page's style arrives late. Cost: some CSS.
+- **A week shows where it is in the flower, notes hang on the flower's stem, and the last
+  page has the flower as it really is** instead of the book's drawing. Cost: none.
+- **The page with the big flower is dark as well**, although it's light in the books. The
+  same flower on two grounds looked like two different ones. Cost: none.
+- **On photo days the band is bright, as in the books**, and the light is white. Cost: none.
+- **The saved file is drawn for paper**: light petals with a coloured edge, and it prints
+  without dark areas. Cost: a second set of colours.
+- **Coloured days are read from the row that counts them**, not from up to 180 rows, on
+  every page that only needs to know which ones. Cost: none.
 
 ## Logging in
 
