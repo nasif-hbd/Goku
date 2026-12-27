@@ -42,7 +42,7 @@ export async function dayPage({ env, now, me, book }, day) {
     body: html`<header class="top${photo && ' photo'}"><div class="wrap">
 <p class="kicker">${date}</p>
 <h1>Day ${day} <em>${whole(title)}</em></h1>
-<a class="where" href="/flower" aria-label="Your flower">${miniFlower({ who, done: doneDays(all), day })}</a>
+<a class="where" href="/flower" aria-label="Your flower">${miniFlower({ who, done: doneDays(all), days: [day] })}</a>
 </div></header>
 <main class="wrap">
 <p class="lead">${inline(body)}</p>

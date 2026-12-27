@@ -1,6 +1,7 @@
 // Where a set-up link leads. The link's secret is after the #, which browsers
 // don't send, so public/account.js reads it and shows the part that fits.
 
+import { garden } from '../flower.js';
 import { html } from '../html.js';
 import { page } from './layout.js';
 import { needsScript, passwordBox } from './login.js';
@@ -25,5 +26,5 @@ ${passwordBox('new', { label: 'New password', isNew: true })}
 <button class="button">Save password</button>
 </form>
 ${needsScript}
-</main>`,
+${garden}</main>`,
 });

@@ -2,9 +2,10 @@
 
 import { dateOf, today } from '../calendar.js';
 import { blocksOf } from '../blocks.js';
+import { flower, plant } from '../flower.js';
 import { html } from '../html.js';
-import { bloom, icon } from '../icons.js';
-import { flowerIsOn, note } from '../records.js';
+import { icon } from '../icons.js';
+import { coloured, flowerIsOn, note } from '../records.js';
 import { flowerSwitch, foot, page, pager, theFlower, top, toPages, toToday, whole, wordmark } from './layout.js';
 import { days } from './open.js';
 
@@ -19,12 +20,12 @@ export async function contentsPage({ me, book }) {
   return page({
     title: 'Find a page',
     who: me.who,
-    body: html`${top({ ...contents, look: 'one' })}
+    body: html`${top({ ...contents, who: me.who, look: 'one' })}
 <main>
 <ul class="wrap list">${contents.items.map(([label, id]) => html`<li><a href="/book/${id}">${label}</a></li>
 `)}<li><a href="/cover">The cover</a></li></ul>
-${top({ ...weekList, look: 'one', level: 2, id: 'weeks' })}
-<ul class="wrap list">${weeks.map(({ title }, i) => html`<li><a href="/week/${i + 1}">${i + 1}. ${title.join(' ')} <span>Day ${i * 7 + 1}</span></a></li>
+${top({ ...weekList, who: me.who, look: 'one', level: 2, id: 'weeks' })}
+<ul class="wrap list weeks">${weeks.map(({ title }, i) => html`<li><a href="/week/${i + 1}"><b>${i + 1}.</b> ${title.join(' ')} <span>Day ${i * 7 + 1}</span></a></li>
 `)}</ul>
 </main>
 ${foot(theFlower, toToday)}`,
@@ -43,7 +44,7 @@ export async function bookPage({ env, me, book }, id, first) {
   return page({
     title: title.join(' '),
     who: me.who,
-    body: html`${top({ kicker, title })}
+    body: html`${top({ who: me.who, kicker, title })}
 <main class="wrap reading">
 ${first}
 ${blocksOf(blocks, { days: book.days, page: id, saved })}
@@ -56,7 +57,7 @@ ${foot(theFlower, first ? toPages : toToday)}`,
 /** Today's page until Day 1. */
 export function beforePage(context) {
   const left = 1 - today(context.now);
-  return bookPage(context, 'before', html`<section class="card"><h2>${days(left)} to go</h2>
+  return bookPage(context, 'before', html`<section class="wait"><h2>${days(left)} <em>to go</em></h2>
 <p>Day 1 opens here on ${dateOf(1).long}. Until then you can read any page.</p></section>`);
 }
 
@@ -70,24 +71,24 @@ export async function coverPage({ env, me, book }) {
 <div class="logo"><span>${icon('flower')}</span><p class="brand">${wordmark(me.who)}</p><p>${tag}</p></div>
 <p class="kicker">${kicker}</p>
 <h1>${plain} <em>${accent}</em></h1>
-<p class="intro">${lines.join(' ')}</p>
+<div class="begin"><p class="intro">${lines.join(' ')}</p>
 <a class="button" href="/today">Open today’s page</a>
+${plant(me.who)}</div>
 <section class="card">${flowerSwitch(await flowerIsOn(env, me.who))}</section>
 <p class="last">${icon('shield')}${last}</p>
 </main>
-${bloom()}
 ${foot(theFlower, html`<a href="/book/${book.order[0]}">${labelOf(book, book.order[0])}</a>`)}`,
   });
 }
 
 /** The book's last page, and today's page after Day 180. */
-export async function closingPage({ me, book }) {
+export async function closingPage({ env, me, book }) {
   return page({
     title: 'The last page',
     who: me.who,
     look: 'dark closing',
-    body: html`<main class="wrap"><h1><em>${whole(book.closing.text)}</em></h1></main>
-${bloom()}
+    body: html`<main class="wrap"><h1><em>${whole(book.closing.text)}</em></h1>
+${flower({ who: me.who, done: await coloured(env, me.who), label: 'Your flower' })}</main>
 ${foot(theFlower, html`<a href="/day/180">Day 180</a>`)}`,
   });
 }

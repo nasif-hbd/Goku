@@ -14,6 +14,11 @@ export async function marks(env, who) {
   return new Map(results.map((row) => [row.day, asMarks(row)]));
 }
 
+/** A person's coloured days, where nothing else about them matters. */
+export async function coloured(env, who) {
+  return new Set(JSON.parse(await env.DB.prepare('SELECT coloured FROM accounts WHERE who = ?').bind(who).first('coloured')));
+}
+
 /** The coloured days of each flower that its owner has switched on, or null. */
 export async function openFlowers(env) {
   const { results } = await env.DB.prepare('SELECT who, coloured FROM accounts WHERE flower_open = 1').all();

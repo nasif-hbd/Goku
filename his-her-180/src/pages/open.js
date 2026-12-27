@@ -1,7 +1,7 @@
 // The page anyone can open. It must never show names, book text, ticks or notes.
 
 import { DAYS, dateOf, today } from '../calendar.js';
-import { flower } from '../flower.js';
+import { flower, garden } from '../flower.js';
 import { html } from '../html.js';
 import { openFlowers } from '../records.js';
 import { page, wordmark } from './layout.js';
@@ -16,8 +16,8 @@ function headline(day) {
 
 function shown(who, done, day) {
   const label = done ? `${who}180, ${days(done.size)} coloured in` : `${who}180, kept private`;
-  return html`<figure class="${who}${!done && ' off'}">
-${flower({ who, done: done ?? new Set(), today: done ? day : 0, label })}
+  return html`<figure class="${who}">
+${flower({ who, done, today: day, label })}
 <figcaption>${wordmark(who)}${!done && html`<span>Kept private</span>`}</figcaption>
 </figure>`;
 }
@@ -27,8 +27,8 @@ export async function openPage({ env, now, me }) {
   const open = await openFlowers(env);
   return page({
     look: 'dark both',
-    body: html`<main class="wrap">
-<div class="now">
+    body: html`<main>
+<div class="words wrap">
 <p class="brand">his &amp; her <b>180</b></p>
 ${headline(day)}
 ${me ? html`<a class="button" href="/today">Open today’s page</a>` : html`<a class="button" href="/login">Log in</a>`}
@@ -46,7 +46,8 @@ export const lostPage = () => page({
   title: 'Not found',
   look: 'dark message',
   body: html`<main class="wrap"><h1>There’s no page here</h1><p>The address may have a typing mistake in it.</p>
-<a class="button" href="/">Go to the first page</a></main>`,
+<a class="button" href="/">Go to the first page</a>
+${garden}</main>`,
 });
 
 export const brokenPage = () => page({
@@ -54,5 +55,6 @@ export const brokenPage = () => page({
   look: 'dark message',
   body: html`<main class="wrap"><h1>This page can’t be opened right now</h1>
 <p>The site couldn’t reach its records. What you’ve saved is still there. Try again in a few minutes.</p>
-<a class="button" href="/">Go to the first page</a></main>`,
+<a class="button" href="/">Go to the first page</a>
+${garden}</main>`,
 });

@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 
-const TAG = /<(\/?)([a-z][a-zA-Z0-9]*)((?:\s+[a-zA-Z:-]+(?:="[^"<>]*")?)*)\s*(\/?)>/g;
+const TAG = /<(\/?)([a-z][a-zA-Z0-9]*)((?:\s+[a-zA-Z][a-zA-Z0-9:-]*(?:="[^"<>]*")?)*)\s*(\/?)>/g;
 const NEVER_CLOSED = new Set(['meta', 'link', 'input', 'br', 'hr', 'img']);
 const ENTITIES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" };
 
@@ -14,7 +14,7 @@ const collapse = (text) => text.replace(/\s+/g, ' ').trim();
 export function tagsOf(html) {
   return [...html.matchAll(TAG)].filter(([, closing]) => !closing).map(([, , name, attrs]) => ({
     name,
-    attrs: Object.fromEntries([...attrs.matchAll(/([a-zA-Z:-]+)(?:="([^"]*)")?/g)].map(([, k, v = '']) => [k, decode(v)])),
+    attrs: Object.fromEntries([...attrs.matchAll(/([a-zA-Z][a-zA-Z0-9:-]*)(?:="([^"]*)")?/g)].map(([, k, v = '']) => [k, decode(v)])),
   }));
 }
 

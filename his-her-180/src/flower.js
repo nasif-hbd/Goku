@@ -47,19 +47,45 @@ export const DOTS = [
   [183.8, 259.7], [168.7, 244.6], [160.6, 225.1], [160.6, 203.8], [168.7, 184.2],
 ];
 
-const OUTLINE = raw(
-  '<g class="petals"><circle cx="73" cy="214.4" r="70.5"/><circle cx="73" cy="73.4" r="70.5"/>' +
+const HEART = [143.5, 143.9];
+
+/** Colour runs from the heart outwards, and from the top of the stem down. public/app.css says which colours. */
+const shades = (who) => `<defs><radialGradient id="petals-${who}" gradientUnits="userSpaceOnUse" cx="${HEART[0]}" cy="${HEART[1]}" r="205">` +
+  '<stop/><stop offset="1"/></radialGradient>' +
+  `<linearGradient id="leaves-${who}" gradientUnits="userSpaceOnUse" x1="0" y1="279" x2="0" y2="510"><stop/><stop offset="1"/></linearGradient></defs>`;
+
+const outline = (stem, petals = '', leaves = '') => `<g class="petals"${petals}>` +
+  '<circle cx="73" cy="214.4" r="70.5"/><circle cx="73" cy="73.4" r="70.5"/>' +
   '<circle cx="214" cy="73.4" r="70.5"/><circle cx="214" cy="214.4" r="70.5"/></g>' +
-  '<g class="leaves"><path d="M115.7 483.1C118 415.1 62.4 383.1 4.7 419 2.4 487 58 519.1 115.7 483.1Z"/>' +
+  `<g class="leaves"${leaves}><path d="M115.7 483.1C118 415.1 62.4 383.1 4.7 419 2.4 487 58 519.1 115.7 483.1Z"/>` +
   '<path d="M171.2 483.1C169 415.1 224.6 383.1 282.3 419 284.6 487 229 519.1 171.2 483.1Z"/>' +
-  '<rect x="113" y="278.9" width="60.9" height="212.6" rx="30.4"/></g>');
+  `<rect x="113" y="278.9" width="60.9" height="${stem}" rx="30.4"/></g>`;
+
+/** On the site the stem goes on into the ground. The second flower on a page uses the shades of the first. */
+const planted = (who, again) => raw((again ? '' : shades(who)) + outline(260, ` fill="url(#petals-${who})"`, ` fill="url(#leaves-${who})"`));
+const PLANTED = { his: planted('his'), her: planted('her') };
+
+/** In the saved file it ends where the books' does, in colours that src/pages/copy.js chose for paper. */
+const ON_PAPER = raw(outline(212.6));
+
+/** What a flower has in place of its days, where they are kept private or don't matter. */
+const LINES = raw('<g class="lines"><path d="' +
+  'M119 183Q111 224 93 260M114 179Q85 220 55 258M109 174Q68 202 29 233M104 168Q64 176 28 194' +
+  'M104 120Q64 111 28 94M109 114Q68 86 29 55M114 109Q85 68 55 29M119 105Q111 64 93 28' +
+  'M168 105Q176 64 194 28M173 109Q202 68 232 29M178 114Q219 86 258 55M183 120Q223 111 259 94' +
+  'M183 168Q223 176 259 194M178 174Q219 202 258 233M173 179Q202 220 232 258M168 183Q176 224 194 260"/>' +
+  '<path class="vein" d="M106 474C84 460 52 448 24 436M181 474C203 460 235 448 263 436M143.5 318V488"/></g>');
+
+const [HEART_X, HEART_Y] = HEART;
+const heart = (inside = '') => html`<g class="heart"><circle cx="${HEART_X}" cy="${HEART_Y}" r="21.7"/>${inside}</g>`;
+const LAST_DAY = html`<text x="${HEART_X}" y="148.7">${DAYS}</text>`;
 
 /**
  * The full flower. `link` makes every dot open its day; without it the flower
- * is a single picture described by `label`.
+ * is a single picture described by `label`. `done` is null for one that is kept private.
  */
 export function flower({ who, done, today = 0, link = false, numbers = false, label = '' }) {
-  const dots = DOTS.map(([x, y], i) => {
+  const dots = done && DOTS.map(([x, y], i) => {
     const day = i + 1;
     const classes = ['dot', PHOTO_DAYS.includes(day) && 'photo', day === today && 'now', done.has(day) && 'on'];
     const name = classes.filter(Boolean).join(' ');
@@ -68,17 +94,26 @@ export function flower({ who, done, today = 0, link = false, numbers = false, la
     const says = [`Day ${day}`, day === today && 'today', done.has(day) && 'coloured in'].filter(Boolean).join(', ');
     return html`<a href="/day/${day}" class="${name}" aria-label="${says}">${mark}</a>`;
   });
-  const heart = html`<g class="heart"><circle cx="143.5" cy="143.9" r="21.7"/>${numbers && html`<text x="143.5" y="148.7">${DAYS}</text>`}</g>`;
   const role = link ? raw(' role="group" aria-label="The 180 days"') : html` role="img" aria-label="${label}"`;
-  return html`<svg class="flower flower-${who}" viewBox="${VIEW}"${role}>${OUTLINE}${heart}${dots}</svg>`;
+  return html`<svg class="flower" viewBox="${VIEW}"${role}>${numbers && !link ? ON_PAPER : PLANTED[who]}${heart(numbers && LAST_DAY)}${dots ?? LINES}</svg>`;
 }
 
-/** The small flower at the top of a day's page. Decorative: the page says the day in words. */
-export function miniFlower({ who, done, day }) {
-  const dots = DOTS.map(([x, y], i) => i + 1 !== day &&
-    html`<circle class="dot${done.has(i + 1) && ' on'}" cx="${x}" cy="${y}" r="7"/>`);
-  // Drawn last, because it is bigger than its neighbours.
-  const [x, y] = DOTS[day - 1];
-  const here = html`<circle class="dot here${done.has(day) && ' on'}" cx="${x}" cy="${y}" r="11.7"/>`;
-  return html`<svg class="mini flower-${who}" viewBox="${VIEW}" aria-hidden="true">${OUTLINE}${dots}${here}</svg>`;
+/** The small flower that shows where a page's `days` are. Decorative: the page says them in words. */
+export function miniFlower({ who, done, days }) {
+  const dot = (day, look, r) => html`<circle class="dot${look}${done.has(day) && ' on'}" cx="${DOTS[day - 1][0]}" cy="${DOTS[day - 1][1]}" r="${r}"/>`;
+  const rest = DOTS.map((_, i) => !days.includes(i + 1) && dot(i + 1, '', 7.6));
+  // Drawn last, because they are bigger than their neighbours: seven in a row a little, a single one a lot.
+  const here = days.map((day) => dot(day, ' here', days.length > 1 ? 9 : 11.7));
+  return html`<svg class="mini" viewBox="${VIEW}" aria-hidden="true">${PLANTED[who]}${heart()}${rest}${here}</svg>`;
 }
+
+const beside = (who, again) => raw(String(
+  html`<svg class="plant" viewBox="${VIEW}" aria-hidden="true">${planted(who, again)}${heart()}${LINES}</svg>`));
+const PLANT = { his: beside('his'), her: beside('her') };
+const SECOND_PLANT = { his: beside('his', true), her: beside('her', true) };
+
+/** A flower without days, to stand beside a title. The second one on a page uses the colours of the first. */
+export const plant = (who, again = false) => (again ? SECOND_PLANT : PLANT)[who];
+
+/** Both of them, for the pages that belong to nobody. */
+export const garden = html`<div class="garden"><span class="his">${PLANT.his}</span><span class="her">${PLANT.her}</span></div>`;

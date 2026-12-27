@@ -1,7 +1,7 @@
 import { cellsOf, lockedNote } from '../blocks.js';
 import { dateOf, DAYS } from '../calendar.js';
-import { html } from '../html.js';
-import { notes, written } from '../records.js';
+import { html, raw } from '../html.js';
+import { coloured, notes, written } from '../records.js';
 import { labelOf } from './book.js';
 import { foot, page, pager, theFlower, top, toToday } from './layout.js';
 
@@ -29,15 +29,16 @@ const addressOf = (part) => `/notes/${part.toLowerCase().replaceAll(' ', '-')}`;
  * at once would take more processing than Cloudflare's free plan allows. Without a part, the newest one.
  */
 export async function notesPage({ env, me, book }, asked) {
-  const parts = Map.groupBy(inBookOrder(book, await written(env, me.who)), partOf);
+  const [pages, done] = await Promise.all([written(env, me.who), coloured(env, me.who)]);
+  const parts = Map.groupBy(inBookOrder(book, pages), partOf);
   const names = [...parts.keys()];
   const part = asked ? PARTS.find((name) => addressOf(name) === `/notes/${asked}`) : names.at(-1);
   if (asked && !part) return null;
 
   const entry = ({ page: name, ...saved }) => {
     const day = dayOf(name);
-    return html`<article><h2><a href="${day ? `/day/${day}` : `/book/${name}`}">${day ? `Day ${day}` : labelOf(book, name)}</a></h2>
-${day > 0 && html`<p class="hint">${dateOf(day).long}</p>`}
+    return html`<article${done.has(day) && raw(' class="on"')}><h2><a href="${day ? `/day/${day}` : `/book/${name}`}">${day ? `Day ${day}` : labelOf(book, name)}</a></h2>
+${day > 0 && html`<p class="hint">${dateOf(day).long}${done.has(day) && html`<span class="hide">, coloured in</span>`}</p>`}
 ${noteText(name, saved)}</article>
 `;
   };
@@ -48,7 +49,7 @@ ${noteText(name, saved)}</article>
   return page({
     title: 'Your notes',
     who: me.who,
-    body: html`${top({ kicker: 'Only shown to you', title: ['Your', 'notes.'], look: 'one' })}
+    body: html`${top({ who: me.who, kicker: 'Only shown to you', title: ['Your', 'notes.'], look: 'one' })}
 <main class="wrap written-pages">
 ${others && html`<nav class="parts" aria-label="Your notes by month">${names.map((name) =>
     html`<a href="${addressOf(name)}"${name === part && html` aria-current="page"`}>${name}</a>`)}</nav>`}

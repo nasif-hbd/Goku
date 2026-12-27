@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { fileAt } from '../src/files.js';
+import { DOTS } from '../src/flower.js';
 import { books } from './fixture.js';
 import { at, SITE, startApi } from './helpers.js';
 import { assertSays, assertSound, bookTexts, crawl, linksOf, tagsOf, textOf, typedCells, typedNote } from './html.js';
@@ -34,6 +35,7 @@ const showFlower = (cookie, on = true) => ok(api.post('/api/flower', { on }, { c
 
 const having = (html, attribute) => tagsOf(html).filter((t) => attribute in t.attrs);
 const coloured = (html) => having(html, 'class').filter((t) => /^dot\b.* on\b/.test(t.attrs.class)).length;
+const plants = (html) => having(html, 'class').filter((t) => t.attrs.class === 'plant');
 const flowerNamed = (html, start) => having(html, 'aria-label').find((t) => t.name === 'svg' && t.attrs['aria-label'].startsWith(start)).attrs['aria-label'];
 
 /** Every text in a value, however deep. */
@@ -157,6 +159,26 @@ test('the login page carries what a phone needs to work out each password, and n
   for (const { verifier } of results) assert.ok(!html.includes(verifier));
 });
 
+test('pages without a book show both flowers, without any days', async () => {
+  await mark(her, 9);
+  await showFlower(her);
+  for (const path of ['/start', '/nowhere']) {
+    const { html } = await open(path, her);
+    assertSound(html, path);
+    assert.equal(plants(html).length, 2, path);
+    assert.equal(coloured(html), 0, path);
+  }
+});
+
+test('each book to choose on the login page shows its flower', async () => {
+  const { html } = await open('/login');
+  for (const who of ['his', 'her']) {
+    const [, choice] = html.match(new RegExp(`<label class="pick ${who}">([^]*?)</label>`));
+    assert.deepEqual(plants(choice).map((t) => t.attrs['aria-hidden']), ['true']);
+    assert.ok(choice.includes(`id="petals-${who}"`));
+  }
+});
+
 test('before someone has used their set-up link, the login page says so', async () => {
   await api.clear();
   await api.account('her');
@@ -194,6 +216,17 @@ test('every page of the book renders, says what the book says, and every link on
     pages.delete('/'); // everyone can open that one
     const all = [...pages.values()].map(textOf).join('\n');
     for (const text of others) assert.ok(!all.includes(text), `${who} can read, from ${other}: ${text}`);
+  }
+});
+
+test('beside a title stands the flower of the person whose page it is, and no screen reader reads it out', async () => {
+  for (const [who, cookie] of [['his', his], ['her', her]]) {
+    for (const [path, titles] of [['/book', 2], ['/book/how', 1], ['/notes', 1], ['/settings', 1], ['/cover', 1]]) {
+      const { html } = await open(path, cookie);
+      assertSound(html, path);
+      assert.deepEqual(plants(html).map((t) => t.attrs['aria-hidden']), Array(titles).fill('true'), path);
+      assert.ok(html.includes(`id="petals-${who}"`), path);
+    }
   }
 });
 
@@ -249,7 +282,7 @@ test('drawings, swatches and the skin nights come out as the book has them', asy
     assert.equal(shapes[2].opacity, '0.5');
   });
 
-  const colours = tagsOf(html).filter((t) => t.name === 'rect').map((t) => t.attrs.fill);
+  const colours = having(html, 'fill').filter((t) => t.name === 'rect').map((t) => t.attrs.fill);
   assert.deepEqual(colours, blocks.find((b) => b.t === 'swatches').items.map(([, colour]) => colour));
 
   const { legend } = blocks.find((b) => b.t === 'nights');
@@ -277,18 +310,15 @@ test('the flower marks today, and every other day’s page leads back to it', as
   assert.ok(!linksOf((await open('/day/10', her)).html).includes('/today'));
 });
 
-test('the words under the flower say how to find today, also once it is coloured in', async () => {
-  const says = async (time) => {
+test('the words under the flower say how to find photo days and today', async () => {
+  const says = async (time, cookie) => {
     await api.setNow(at(time));
-    return textOf((await open('/flower', her)).html).match(/Today [^.]*\./)?.[0];
+    return textOf((await open('/flower', cookie)).html).match(/Photo days [^.]*\./)[0];
   };
-  await mark(her, 9);
-  assert.equal(await says('2027-01-10 12:00'), 'Today is the dark one.');
-  await mark(her, 10);
-  assert.equal(await says('2027-01-10 12:00'), 'Today is the last one coloured in.');
-  assert.equal(await says('2027-01-11 00:00'), 'Today is the dark one.');
-  assert.equal(await says('2026-12-31 23:59'), undefined);
-  assert.equal(await says('2027-06-30 00:00'), undefined);
+  assert.equal(await says('2027-01-10 12:00', her), 'Photo days have a pink ring, today has a white one.');
+  assert.equal(await says('2027-01-10 12:00', his), 'Photo days have a yellow ring, today has a white one.');
+  assert.equal(await says('2026-12-31 23:59', her), 'Photo days have a pink ring.');
+  assert.equal(await says('2027-06-30 00:00', his), 'Photo days have a yellow ring.');
 });
 
 // What was recorded
@@ -341,6 +371,26 @@ test('the week’s page shows which of its days are coloured in', async () => {
   assert.deepEqual(days.map((t) => t.attrs.href), [8, 9, 10, 11, 12, 13, 14].map((day) => `/day/${day}`));
   assert.deepEqual(days.filter((t) => t.attrs['aria-label'].includes('coloured in')).map((t) => t.attrs.href), ['/day/8', '/day/10']);
   assert.match(days[2].attrs['aria-label'], /today/);
+});
+
+test('the week’s page shows where its days are in the flower', async () => {
+  await mark(her, 3);
+  await mark(her, 9);
+  const { html } = await open('/week/2', her);
+  const here = having(html, 'cx').filter((t) => /^dot here\b/.test(t.attrs.class));
+  assert.deepEqual(here.map((t) => [Number(t.attrs.cx), Number(t.attrs.cy)]), DOTS.slice(7, 14));
+  assert.deepEqual(here.map((t) => t.attrs.class === 'dot here on'), [false, true, false, false, false, false, false]);
+  assert.equal(having(html, 'cx').filter((t) => /^dot\b/.test(t.attrs.class)).length, 180);
+  assert.equal(coloured(html), 2);
+});
+
+test('the last page shows the flower as it has become', async () => {
+  await mark(her, 1);
+  await mark(her, 9);
+  const { html } = await open('/closing', her);
+  assert.equal(coloured(html), 2);
+  assert.equal(flowerNamed(html, 'Your'), 'Your flower');
+  assert.equal(coloured((await open('/closing', his)).html), 0);
 });
 
 test('a table to fill in shows what was saved in it', async () => {
@@ -413,6 +463,20 @@ test('“your notes” opens the newest month, and leads elsewhere only if there
   const february = await noteList('/notes/february', her);
   assert.deepEqual([february.pages, february.parts, february.before, february.after], [[], ['/notes/january'], undefined, undefined]);
   assert.match(textOf((await open('/notes', his)).html), /Nothing written here yet/);
+});
+
+test('beside each note is its day’s dot, coloured in or not', async () => {
+  await save(her, 'day-8', 'eighth');
+  await save(her, 'day-9', 'ninth');
+  await save(her, 'opening', 'filled in');
+  await mark(her, 9);
+  const entries = async (path) => [...(await open(path, her)).html.matchAll(/<article([^>]*)>([^]*?)<\/article>/g)]
+    .map(([, attrs, inside]) => [attrs.trim(), textOf(`<body>${inside}`)]);
+  assert.deepEqual(await entries('/notes/january'), [
+    ['', 'Day 8 Friday 8 January eighth'],
+    ['class="on"', 'Day 9 Saturday 9 January, coloured in ninth'],
+  ]);
+  assert.deepEqual((await entries('/notes/filled-in-pages')).map(([attrs]) => attrs), ['']);
 });
 
 test('a note that can’t be opened says so, and can’t be typed over', async () => {
@@ -565,7 +629,7 @@ test('an address typed without https goes to https', async () => {
 test('if the records can’t be reached the page says so', async () => {
   await api.db.prepare('ALTER TABLE days RENAME TO elsewhere').run();
   try {
-    const { status, html, headers } = await open('/flower', her);
+    const { status, html, headers } = await open('/day/1', her);
     assert.equal(status, 500);
     assertSound(html, '500');
     assert.match(textOf(html), /try again/i);

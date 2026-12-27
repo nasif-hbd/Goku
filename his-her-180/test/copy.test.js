@@ -61,6 +61,8 @@ test('the file has everything a person recorded, in the order of the book', asyn
     'June', 'Day 180', 'Tuesday 29 June', 'the last'], 'the file');
   assert.doesNotMatch(textOf(html), /Day 8\b|Day 34\b|March/, 'nothing about days with nothing recorded');
   assert.equal(coloured(html), 2, 'the flower as it is now');
+  const days = tagsOf(html).filter((t) => t.name === 'article');
+  assert.deepEqual(days.map((t) => t.attrs.class === 'on'), [false, true, false, false, true, false], 'the coloured days have their dot');
 });
 
 test('the file needs nothing but itself, and runs nothing', async () => {
@@ -82,7 +84,7 @@ test('the file needs nothing but itself, and runs nothing', async () => {
 test('a part has ten days at most, so the free plan can make it, and each month has one heading', async () => {
   for (let day = 9; day <= 34; day++) await (day % 2 ? save(her, `day-${day}`, `note ${day}`) : mark(her, day));
   const { parts, html } = await copy(her);
-  assert.deepEqual(parts.map((part) => part.match(/<article>/g)?.length ?? 0).filter(Boolean), [2, 10, 10, 4]);
+  assert.deepEqual(parts.map((part) => part.match(/<article/g)?.length ?? 0).filter(Boolean), [2, 10, 10, 4]);
   assert.deepEqual([...html.matchAll(/<h2>(.*?)<\/h2>/g)].map(([, name]) => name), ['January', 'February']);
   assertSays(html, ['January', ...Array.from({ length: 23 }, (_, i) => `Day ${i + 9}`), 'February', 'Day 32', 'Day 33', 'Day 34'], 'the file');
 });

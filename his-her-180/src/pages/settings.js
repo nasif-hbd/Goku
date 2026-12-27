@@ -11,7 +11,7 @@ export async function settingsPage({ env, me }) {
     title: 'Settings',
     who: me.who,
     passwords: true,
-    body: html`${top({ kicker: `${me.who}180`, title: ['Your', 'settings.'], look: 'one' })}
+    body: html`${top({ who: me.who, kicker: `${me.who}180`, title: ['Your', 'settings.'], look: 'one' })}
 <main class="wrap reading">
 <section class="card">${flowerSwitch(isOn)}</section>
 <section class="card" id="copy"><h2>Save a copy</h2>
@@ -25,11 +25,11 @@ ${passwordBox('password', { label: 'Current password' })}
 ${passwordBox('new', { label: 'New password, at least 10 characters', isNew: true })}
 <label class="reveal"><input type="checkbox" data-act="reveal"> Show passwords</label>
 <p class="status" role="alert"></p>
-<button class="button">Change password</button>
+<button class="button quiet">Change password</button>
 </form></section>
 <section class="card"><h2>Log out</h2>
 <p>This device stays logged in for a year. Log out if you lend it or give it away.</p>
-<div class="buttons"><button type="button" class="button" data-act="logout">Log out</button>
+<div class="buttons"><button type="button" class="button quiet" data-act="logout">Log out</button>
 <button type="button" class="button quiet" data-act="logout-others">Log out everywhere else</button></div>
 <p class="status" role="status"></p></section>
 </main>

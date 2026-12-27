@@ -1,7 +1,8 @@
 // What every page has: the document around it, the header band, the foot and a few shared parts.
 
+import { plant } from '../flower.js';
 import { html, raw } from '../html.js';
-import { bloom, icon } from '../icons.js';
+import { icon } from '../icons.js';
 
 const PINE = '#0f3028';
 export const ACCENT = { his: '#f5dc4b', her: '#f7a9c2' };
@@ -38,13 +39,12 @@ export const wordmark = (who) => html`${who}<b>180</b>`;
 /** A title in which a word with a hyphen goes to the next line in one piece. */
 export const whole = (title) => title.split(/(\S+-\S+)/).map((part, i) => (i % 2 ? html`<span class="word">${part}</span>` : part));
 
-/** The band at the top of a page: a small line, the title and its accent line. */
-export function top({ kicker, title: [plain, accent], level = 1, look, id }) {
+/** The band at the top of a page: a small line, the title and its accent line, and the flower of the person whose page it is. */
+export function top({ who, kicker, title: [plain, accent], level = 1, look, id }) {
   const h = raw(`h${level}`);
   return html`<header class="top${look && ` ${look}`}"${id && html` id="${id}"`}>
 <div class="wrap"><p class="kicker">${kicker}</p>
-<${h}>${plain} <em>${accent}</em></${h}></div>
-${bloom(0.8)}
+<${h}>${plain} <em>${accent}</em></${h}>${plant(who, level > 1)}</div>
 </header>`;
 }
 

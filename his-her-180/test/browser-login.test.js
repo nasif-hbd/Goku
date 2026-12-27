@@ -422,11 +422,11 @@ test('the old app’s service worker is removed, and its reminders with it', asy
   await expect.poll(() => workers(never)).toBe(0);
 });
 
-test('on the open page the coloured days light up part by part, unless the phone asks for less motion', async () => {
+test('on the open page the flowers grow and their days light up, unless the phone asks for less motion', async () => {
   await site.sql("INSERT INTO accounts (who, salt, verifier, flower_open, coloured) VALUES ('his', 'none', 'none', 1, '[1,2,5]')");
   const moving = (page) => page.evaluate(() => document.getAnimations().filter((a) => a instanceof CSSAnimation).length);
   const page = await open(await phone(), '/');
-  assert.equal(await moving(page), 3);
+  assert.ok(await moving(page) > 0);
   await expect.poll(() => moving(page)).toBe(0);
   assert.equal(await moving(await open(await phone(null, { reducedMotion: 'reduce' }), '/')), 0);
 });
@@ -436,6 +436,25 @@ const SCREENS = [
   ['her', ['/today', '/day/9', '/day/30', '/day/180', '/week/2', '/flower', '/book', '/book/how', '/book/opening', '/cover',
     '/closing', '/notes', '/settings']],
 ];
+
+test('from page to page the flower goes along, unless the phone asks for less motion', async () => {
+  if (ENGINE === 'firefox') return; // It has no such movement yet, so the next page simply appears.
+  await site.account('his', PASSWORD);
+  for (const [who, paths] of SCREENS) {
+    for (const reducedMotion of ['no-preference', 'reduce']) {
+      const context = await phone(who, { reducedMotion });
+      await context.addInitScript(() => addEventListener('pagereveal', ({ viewTransition }) => {
+        globalThis.moved = viewTransition ? viewTransition.ready.then(() => 'moves', String) : 'appears';
+      }));
+      const page = await open(context, paths.at(-1));
+      for (const path of paths) {
+        await Promise.all([page.waitForURL(site.url + path), page.evaluate((path) => location.assign(path), path)]);
+        await expect.poll(() => page.evaluate(() => globalThis.moved)).toBe(reducedMotion === 'reduce' ? 'appears' : 'moves');
+        if (reducedMotion !== 'reduce') assert.ok(await page.evaluate(() => [...document.querySelectorAll('svg')].some((e) => /-flower$/.test(getComputedStyle(e).viewTransitionName))), path);
+      }
+    }
+  }
+});
 
 test('with everything twice as large on a phone, words stay whole and nothing sticks out', async () => {
   await site.account('his', PASSWORD);
@@ -447,7 +466,7 @@ test('with everything twice as large on a phone, words stay whole and nothing st
     for (const path of paths) {
       await page.goto(path);
       const [out, broken] = await page.evaluate(() => {
-        const visible = (e) => e instanceof HTMLElement && !e.closest('.bloom, .hide') && e.getClientRects().length > 0;
+        const visible = (e) => e instanceof HTMLElement && !e.closest('.hide') && e.getClientRects().length > 0;
         const texts = [];
         const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
         while (walker.nextNode()) if (visible(walker.currentNode.parentElement)) texts.push(walker.currentNode);

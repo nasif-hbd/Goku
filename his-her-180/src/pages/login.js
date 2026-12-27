@@ -1,3 +1,4 @@
+import { garden, plant } from '../flower.js';
 import { html } from '../html.js';
 import { page, wordmark } from './layout.js';
 
@@ -13,7 +14,7 @@ export async function loginPage({ env }, to) {
   const missing = ['his', 'her'].filter((who) => !salts[who]);
   const nobody = missing.length === 2;
   const choice = (who) => html`<label class="pick ${who}"><input type="radio" name="who" value="${who}" required${
-    salts[who] ? html` data-salt="${salts[who]}"` : html` disabled`}><span>${wordmark(who)}</span></label>`;
+    salts[who] ? html` data-salt="${salts[who]}"` : html` disabled`}><span>${plant(who)}<i>${wordmark(who)}</i></span></label>`;
 
   return page({
     title: 'Log in',
@@ -22,7 +23,8 @@ export async function loginPage({ env }, to) {
     body: html`<main class="wrap">
 <p class="brand"><a href="/">his &amp; her <b>180</b></a></p>
 <h1>Log in</h1>
-${nobody ? html`<p>Neither book is set up yet. Each has its own set-up link, which has to be opened first.</p>`
+${nobody ? html`<p>Neither book is set up yet. Each has its own set-up link, which has to be opened first.</p>
+${garden}`
     : html`<form method="post" data-form="login" data-to="${to}">
 <fieldset><legend>Whose book?</legend>${choice('his')}${choice('her')}</fieldset>
 ${missing.map((who) => html`<p>${who}180 isn’t set up yet. Its set-up link has to be opened first.</p>`)}
