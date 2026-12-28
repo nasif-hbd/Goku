@@ -167,6 +167,24 @@ test('a note saves by itself a moment after typing', async () => {
   await becomes(() => noteOf('her'), 'A walk');
 });
 
+test('nothing is sent while somebody types, and one time is enough after the last key', async () => {
+  const page = await (await phone('her')).newPage();
+  await page.clock.install({ time: DAY_TEN });
+  await page.goto('/today');
+  await page.clock.pauseAt(DAY_TEN + 60_000);
+  const sent = [];
+  page.on('request', (request) => { if (request.url().endsWith('/api/note')) sent.push(request.postDataJSON().text); });
+  for (const text of ['A', 'A w', 'A walk']) {
+    await box(page).fill(text);
+    await page.clock.runFor(1400);
+    assert.deepEqual(sent, []);
+  }
+  await page.clock.runFor(200);
+  await saved(page);
+  await page.clock.runFor(5000);
+  assert.deepEqual(sent, ['A walk']);
+});
+
 test('a note that can’t be opened says so where it would be', async () => {
   await site.account('her', PASSWORD);
   await site.sql("INSERT INTO notes (who, page, rev, sealed) VALUES ('her', 'day-10', 1, 'something else')");
