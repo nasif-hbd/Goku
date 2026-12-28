@@ -608,6 +608,12 @@ test('settings are as true on a computer as on a phone, and for both books', asy
   }
 });
 
+test('titles have lines of about the same length, but not in the short form that tears words in Chrome 114 to 120', () => {
+  const style = readFileSync(new URL('../public/app.css', import.meta.url), 'utf8');
+  assert.match(style, /text-wrap-style: balance/);
+  assert.doesNotMatch(style, /text-wrap: *balance/);
+});
+
 /** The addresses of the style and the scripts that a page loads. */
 const filesOf = (html) => tagsOf(html).map(({ name, attrs }) => (name === 'script' ? attrs.src : attrs.rel === 'stylesheet' && attrs.href)).filter(Boolean);
 
