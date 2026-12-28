@@ -2,6 +2,7 @@
 // holds a stray < or >, and this can stay small.
 
 import assert from 'node:assert/strict';
+import { isDeepStrictEqual } from 'node:util';
 
 const TAG = /<(\/?)([a-z][a-zA-Z0-9]*)((?:\s+[a-zA-Z][a-zA-Z0-9:-]*(?:="[^"<>]*")?)*)\s*(\/?)>/g;
 const NEVER_CLOSED = new Set(['meta', 'link', 'input', 'br', 'hr', 'img']);
@@ -9,6 +10,7 @@ const ENTITIES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;
 
 const decode = (text) => text.replace(/&(?:amp|lt|gt|quot|#39);/g, (e) => ENTITIES[e]);
 const collapse = (text) => text.replace(/\s+/g, ' ').trim();
+const textIn = (inside) => collapse(decode(inside.replace(TAG, '')));
 
 /** Every opening tag, as { name, attrs }. */
 export function tagsOf(html) {
@@ -20,7 +22,7 @@ export function tagsOf(html) {
 
 /** The words a person sees. */
 export function textOf(html) {
-  return collapse(decode(html.slice(html.indexOf('<body')).replace(TAG, '')));
+  return textIn(html.slice(html.indexOf('<body')));
 }
 
 export const linksOf = (html) => tagsOf(html).filter((t) => t.name === 'a').map((t) => t.attrs.href);
@@ -31,7 +33,7 @@ export const typedNote = (html) => decode(/<textarea[^>]*>([^]*?)<\/textarea>/.e
 /** What is in the boxes of a table to fill in. */
 export const typedCells = (html) => [...html.matchAll(/<textarea data-cell[^>]*>([^]*?)<\/textarea>/g)].map(([, text]) => decode(text));
 
-/** Fails unless the page is sound: tags match, one h1, a title, ids used once, nothing inline, every part in its place. */
+/** Fails unless the page is sound: tags match, one h1, a title, ids used once, nothing inline, every part in its place and named. */
 export function assertSound(html, where) {
   const open = [];
   const parts = []; // what the page is made of
@@ -65,6 +67,27 @@ export function assertSound(html, where) {
   }
   const ids = tags.map((t) => t.attrs.id).filter(Boolean);
   assert.equal(new Set(ids).size, ids.length, `${where}: an id is used twice`);
+  assertNamed(html, tags, ids, where);
+}
+
+/** Fails unless everything to tap or type in has a name to see or hear, and a line that says what became of it. */
+function assertNamed(html, tags, ids, where) {
+  const labels = tags.filter((t) => t.name === 'label' && 'for' in t.attrs).map((t) => t.attrs.for);
+  const names = tags.flatMap((t) => [t.attrs['aria-labelledby'], t.attrs['aria-describedby']]).filter((id) => id !== undefined);
+  for (const id of [...labels, ...names]) assert.ok(ids.includes(id), `${where}: nothing on the page is called “${id}”`);
+
+  const inLabels = [...html.matchAll(/<label[^>]*>([^]*?)<\/label>/g)].filter(([, inside]) => textIn(inside)).flatMap(([, inside]) => tagsOf(inside));
+  const hasName = ({ attrs }) => attrs['aria-hidden'] || attrs['aria-label'] || attrs['aria-labelledby'] || labels.includes(attrs.id);
+  for (const t of tags.filter(({ name }) => name === 'input' || name === 'textarea')) {
+    assert.ok(hasName(t) || inLabels.some((other) => isDeepStrictEqual(other, t)), `${where}: a field without a name: ${JSON.stringify(t)}`);
+  }
+  for (const [tag, , inside] of html.matchAll(/<(button|a)\b[^>]*>([^]*?)<\/\1>/g)) {
+    assert.ok(textIn(inside) || hasName(tagsOf(tag)[0]), `${where}: nothing says where this leads or what it does: ${tag}`);
+  }
+  for (const { index, 0: button } of html.matchAll(/<button\b[^>]*data-(?:mark|act)=[^>]*>/g)) {
+    const line = tagsOf(html.slice(index)).find((t) => t.attrs.class === 'status');
+    assert.equal(line?.attrs.role, 'status', `${where}: no line says what became of ${button}`);
+  }
 }
 
 /** Opens every page that can be reached from `start`. Returns Map of path to HTML. */
