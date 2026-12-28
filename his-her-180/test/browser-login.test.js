@@ -628,6 +628,20 @@ test('in Windows’ high contrast, what is chosen or coloured in still looks dif
   assert.equal(await look(today, '.mini .dot.on', 'fill'), 'rgb(247, 169, 194)');
 });
 
+test('a tall, narrow window beside other windows cuts no flower off', async () => {
+  await site.account('his', PASSWORD);
+  const page = await (await phone('her', { reducedMotion: 'reduce' })).newPage();
+  for (const size of [{ width: 320, height: 1400 }, { width: 500, height: 2000 }]) {
+    await page.setViewportSize(size);
+    for (const path of ['/', '/login', '/cover', '/today', '/flower', '/closing']) {
+      await page.goto(path);
+      const flowers = await page.evaluate(() => [...document.querySelectorAll('.flower, .mini, .plant')].map((e) => e.getBoundingClientRect()).map(({ left, right }) => [left, right]));
+      assert.ok(flowers.length > 0, path);
+      for (const [left, right] of flowers) assert.ok(left >= 0 && right <= size.width, `${path} at ${size.width} px: a flower from ${left} to ${right}`);
+    }
+  }
+});
+
 test('every screen works with the keyboard and has no sideways scroll at 320 px', async () => {
   await site.account('his', PASSWORD);
   const narrow = { viewport: { width: 320, height: 640 }, reducedMotion: 'reduce' };
