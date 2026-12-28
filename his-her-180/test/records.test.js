@@ -91,7 +91,7 @@ test('each person sees only their own records', async () => {
 });
 
 test('only days and pages with something to fill in take a note', async () => {
-  for (const page of ['how', 'nothing', 'day-0', 'day-181', 'day-05', 'day-1.5', 'day-', 'week-1', 'constructor', '']) {
+  for (const page of ['how', 'nothing', 'day-0', 'day-181', 'day-05', 'day-1.5', 'day-', 'a-day-5', 'day-5a', 'day-5\n', 'week-1', 'constructor', '']) {
     assert.equal((await save(her, page, 'text')).status, 404, page);
   }
   assert.equal((await save(her, 'opening', 'text')).status, 200);
@@ -208,7 +208,7 @@ test('a flower is private until its owner switches it on', async () => {
   assert.deepEqual((await api.read('her')).open, { his: [2], her: [1] });
   assert.equal((await api.post('/api/flower', { on: false }, { cookie: her })).status, 200);
   assert.deepEqual((await api.read('her')).open, { his: [2], her: null });
-  assert.equal((await api.post('/api/flower', { on: 'yes' }, { cookie: her })).status, 400);
+  for (const body of [{ on: 'yes' }, { on: 1 }, {}, null]) assert.equal((await api.post('/api/flower', body, { cookie: her })).status, 400);
 });
 
 test('an open flower with no days yet is empty, not hidden', async () => {

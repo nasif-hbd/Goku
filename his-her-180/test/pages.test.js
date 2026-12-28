@@ -144,6 +144,11 @@ test('the login page returns only to a path on this site', async () => {
     'javascript:alert(1)', '/api/logout', '/login', '/', '', '/day/3?x=1', '/today//example.com', '/today\n//example.com']) {
     assert.equal(await goes(to), '/today', JSON.stringify(to));
   }
+  for (const path of PRIVATE) {
+    for (const to of [`//example.com${path}`, `https://example.com${path}`, `${path}//example.com`, `${path}\n`]) {
+      assert.equal(await goes(to), '/today', JSON.stringify(to));
+    }
+  }
   assert.equal(having((await open('/login')).html, 'data-form')[0].attrs['data-to'], '/today');
 });
 
@@ -610,11 +615,10 @@ test('every response has the security headers and is never kept', async () => {
   ];
   for (const { headers, url, status } of responses) {
     const where = `${url} ${status}`;
-    const policy = headers.get('Content-Security-Policy') ?? '';
-    for (const rule of ["default-src 'none'", "script-src 'self'", "style-src 'self'", "frame-ancestors 'none'", "base-uri 'none'", "form-action 'self'"]) {
-      assert.ok(policy.split('; ').includes(rule), `${where}: ${rule}`);
-    }
-    assert.doesNotMatch(policy, /unsafe|\*|http/);
+    assert.deepEqual(headers.get('Content-Security-Policy')?.split('; ').sort(), [
+      "base-uri 'none'", "connect-src 'self'", "default-src 'none'", "font-src 'self'", "form-action 'self'",
+      "frame-ancestors 'none'", "img-src 'self'", "manifest-src 'self'", "script-src 'self'", "style-src 'self'",
+    ], where);
     assert.equal(headers.get('X-Content-Type-Options'), 'nosniff', where);
     assert.equal(headers.get('Referrer-Policy'), 'same-origin', where);
     assert.match(headers.get('Strict-Transport-Security'), /^max-age=\d{8}$/, where);
