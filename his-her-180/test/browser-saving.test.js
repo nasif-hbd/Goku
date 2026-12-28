@@ -410,6 +410,7 @@ test('two copies of a note: the person chooses which to keep', async () => {
   await says(one, TWO_COPIES);
   await press(one, 'Use the other copy');
   await expect(box(one)).toHaveValue('from the laptop, longer');
+  await expect(one.getByText(TWO_COPIES)).toBeHidden();
   await expect(box(one)).toBeFocused();
   assert.deepEqual(await kept(one), []);
   await write(one, 'from the laptop, longer still');
@@ -546,6 +547,23 @@ test('the book’s fill-in page saves its lines', async () => {
 
   for (const nth of [0, 2, 4]) await cells.nth(nth).fill('');
   await becomes(() => noteOf('her', 'opening'), '');
+});
+
+test('a filled-in table that is still on the phone comes back into its boxes', async () => {
+  const context = await phone('her');
+  const page = await open(context, '/book/opening');
+  await context.setOffline(true);
+  await page.locator('[data-cell]').nth(1).fill('5 days');
+  await page.locator('[data-cell]').nth(6).fill('third line');
+  await page.locator('[data-cell]').nth(6).blur();
+  await says(page, NOT_SAVED_YET);
+  await page.close();
+  await context.setOffline(false);
+  const again = await open(context, '/book/opening');
+  assert.deepEqual(await again.locator('[data-cell]').evaluateAll((all) => all.map((cell) => cell.value)),
+    ['', '5 days', '', '', '', '', 'third line', '', '']);
+  await saved(again);
+  assert.equal(await noteOf('her', 'opening'), '\t5 days\t\n\t\t\nthird line');
 });
 
 test('in the fill-in table the Enter key goes to the next box', async () => {

@@ -376,6 +376,17 @@ test('everything can be saved as a file', async () => {
   assert.equal(await file.evaluate(() => getComputedStyle(document.querySelector('header')).backgroundColor), 'rgb(15, 48, 40)');
 });
 
+test('tapping twice makes one file', async () => {
+  const page = await open(await phone('his'), '/settings');
+  const button = page.getByRole('button', { name: 'Save a copy' });
+  let asked = 0;
+  page.on('request', (request) => { if (request.url().endsWith('/api/copy')) asked++; });
+  await site.slow(300);
+  await button.dblclick();
+  await says(page, 'Your file is ready.');
+  assert.equal(asked, Number(await button.getAttribute('data-parts')));
+});
+
 test('from an iPhone’s Home Screen the file goes where its owner chooses', async () => {
   // There a web page can’t save files. It can hand one to the share sheet, but only right after a tap.
   const context = await phone('his');
@@ -404,10 +415,13 @@ test('without a connection there is no file, and a note that isn’t in it is na
   await context.setOffline(false);
 
   await context.route('**/api/note', (route) => route.fulfill({ status: 409, json: { text: 'from elsewhere', rev: 5 } }));
-  await page.evaluate(() => localStorage.setItem('hh180:her:day-9', '{"text":"typed here","rev":0,"sent":[]}'));
-  await Promise.all([page.waitForEvent('download'), press(page, 'Save a copy')]);
-  await says(page, 'You have a note that isn’t saved yet, so it’s missing from the file.');
-  await expect(page.getByRole('link', { name: 'Open it' })).toHaveAttribute('href', '/day/9');
+  for (const [note, address] of [['day-9', '/day/9'], ['opening', '/book/opening']]) {
+    await page.evaluate((note) => localStorage.setItem(`hh180:her:${note}`, '{"text":"typed here","rev":0,"sent":[]}'), note);
+    await Promise.all([page.waitForEvent('download'), press(page, 'Save a copy')]);
+    await says(page, 'You have a note that isn’t saved yet, so it’s missing from the file.');
+    await expect(page.getByRole('link', { name: 'Open it' })).toHaveAttribute('href', address);
+    await page.evaluate((note) => localStorage.removeItem(`hh180:her:${note}`), note);
+  }
 });
 
 // The rest
