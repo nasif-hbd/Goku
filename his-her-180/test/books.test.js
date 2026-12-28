@@ -4,6 +4,7 @@
 import { after, before, test as run } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
+import { PHOTO_DAYS } from '../src/calendar.js';
 import { at, startApi } from './helpers.js';
 import { assertSays, assertSound, bookTexts, crawl, linksOf, tagsOf, textOf, typedCells } from './html.js';
 
@@ -49,6 +50,14 @@ test('every page of both books opens, and says all that the book says, in its or
     assert.ok(theirs.length > 100);
     const all = [...pages].filter(([path]) => path !== '/').map(([, html]) => textOf(html)).join('\n');
     for (const text of theirs) assert.ok(!all.includes(text), `${who} can read what only ${other[who]} should: ${text}`);
+  }
+});
+
+test('the days for a photo are the ones both books name', () => {
+  for (const who of ['his', 'her']) {
+    const lists = textsIn(books[who]).flatMap((text) => text.match(/\bDays \d+(?:, \d+)+ and \d+/g) ?? []);
+    assert.ok(lists.length > 0);
+    for (const list of lists) assert.deepEqual(list.match(/\d+/g).map(Number), PHOTO_DAYS);
   }
 });
 

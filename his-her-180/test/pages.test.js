@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { blocksOf, inline } from '../src/blocks.js';
-import { fileAt } from '../src/files.js';
+import { fileAt, folderOf } from '../src/files.js';
 import { DOTS } from '../src/flower.js';
 import { books } from './fixture.js';
 import { at, SITE, startApi } from './helpers.js';
@@ -550,7 +550,8 @@ test('the style and the scripts have an address that changes when they do, so a 
   const late = await api.get('/files/v0/app.css');
   assert.deepEqual([late.status, late.headers.get('Cache-Control')], [200, 'no-store']);
   await late.text();
-  for (const path of ['/files/v1/sw.js', '/files/v1/', '/files/v1/app.css/x', '/files/app.css']) assert.equal((await api.get(path)).status, 404, path);
+  assert.equal(folderOf({}), '', 'without a name for the folder, the files are where they are');
+  for (const path of ['/files/v1/sw.js', '/files/v1/', '/files/v1/app.css/x', '/x/files/v1/app.css', '/files/app.css']) assert.equal((await api.get(path)).status, 404, path);
 });
 
 test('an answer that isn’t the file is never kept', async () => {
@@ -624,14 +625,15 @@ test('a password can’t end up in the address, a spelling check or a changed fo
 // Every response
 
 test('every response has the security headers and is never kept', async () => {
+  const get = async (path, cookie) => [path, await api.get(path, { cookie })];
   const responses = [
-    ...await Promise.all(['/', '/login', '/start', '/today', '/nope', '/api/nope'].map((path) => api.get(path))),
-    ...await Promise.all([...PRIVATE, '/nope', '/book/nope', '/login'].map((path) => api.get(path, { cookie: her }))),
-    await api.post('/api/mark', { day: 1, what: 'done', on: true }, { cookie: her }),
-    await api.post('/api/mark', {}),
+    ...await Promise.all(['/', '/login', '/start', '/today', '/nope', '/api/nope'].map((path) => get(path))),
+    ...await Promise.all([...PRIVATE, '/nope', '/book/nope', '/login'].map((path) => get(path, her))),
+    ['/api/mark', await api.post('/api/mark', { day: 1, what: 'done', on: true }, { cookie: her })],
+    ['/api/mark', await api.post('/api/mark', {})],
   ];
-  for (const { headers, url, status } of responses) {
-    const where = `${url} ${status}`;
+  for (const [path, { headers, status }] of responses) {
+    const where = `${path} ${status}`;
     assert.deepEqual(headers.get('Content-Security-Policy')?.split('; ').sort(), [
       "base-uri 'none'", "connect-src 'self'", "default-src 'none'", "font-src 'self'", "form-action 'self'",
       "frame-ancestors 'none'", "img-src 'self'", "manifest-src 'self'", "script-src 'self'", "style-src 'self'",
@@ -646,6 +648,9 @@ test('every response has the security headers and is never kept', async () => {
       assert.ok(headers.get('Permissions-Policy')?.split(', ').includes(`${what}=()`), `${where}: ${what}`);
     }
     assert.equal(headers.get('Cache-Control'), 'no-store', where);
+    if (status !== 303) {
+      assert.equal(headers.get('Content-Type'), path.startsWith('/api/') ? 'application/json' : 'text/html; charset=utf-8', where);
+    }
   }
 });
 
@@ -674,7 +679,8 @@ test('if the records can’t be reached the page says so', async () => {
     assertSound(html, '500');
     assert.match(textOf(html), /try again/i);
     assert.equal(headers.get('Cache-Control'), 'no-store');
-    assert.equal((await api.post('/api/mark', { day: 1, what: 'done', on: true }, { cookie: her })).status, 500);
+    const mark = await api.post('/api/mark', { day: 1, what: 'done', on: true }, { cookie: her });
+    assert.deepEqual([mark.status, await mark.json()], [500, {}]);
   } finally {
     await api.db.prepare('ALTER TABLE elsewhere RENAME TO days').run();
   }
