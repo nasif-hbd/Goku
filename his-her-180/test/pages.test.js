@@ -614,6 +614,16 @@ test('titles have lines of about the same length, but not in the short form that
   assert.doesNotMatch(style, /text-wrap: *balance/);
 });
 
+test('nothing is cut off with "overflow: clip", which leaves pages without their words in some builds of Safari’s engine', () => {
+  const style = readFileSync(new URL('../public/app.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(style, /overflow(-[xy])?: *clip/);
+});
+
+test('“Whose book?” never breaks: Safari 16.4 to 17 can put it on two lines however much room there is', () => {
+  const style = readFileSync(new URL('../public/app.css', import.meta.url), 'utf8');
+  assert.match(style, /\nlegend \{[^}]*white-space: nowrap;/);
+});
+
 /** The addresses of the style and the scripts that a page loads. */
 const filesOf = (html) => tagsOf(html).map(({ name, attrs }) => (name === 'script' ? attrs.src : attrs.rel === 'stylesheet' && attrs.href)).filter(Boolean);
 
