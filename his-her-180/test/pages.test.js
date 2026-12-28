@@ -556,6 +556,18 @@ test('“your notes” opens the newest month, and leads elsewhere only if there
   assert.match(textOf((await open('/notes', his)).html), /Nothing written here yet/);
 });
 
+test('an e-mail address in a note isn’t touched by Cloudflare, which rewrites those in pages unless it’s told not to', async () => {
+  const address = 'someone@example.com';
+  await save(her, 'day-9', `Wrote to ${address}`);
+  await save(her, 'opening', `1 Jan\t${address}`);
+  for (const path of ['/notes/january', '/notes/filled-in-pages', '/day/9', '/book/opening']) {
+    const { html } = await open(path, her);
+    assert.ok(html.includes(address), path);
+    // It leaves alone what stands between these comments, in a box to type in or inside a tag.
+    assert.doesNotMatch(html.replace(/<!--email_off-->.*?<!--\/email_off-->|<textarea.*?<\/textarea>|<[^>]*>/gs, ''), /@/, path);
+  }
+});
+
 test('a filled-in table keeps its columns, also where lines are shorter than others', async () => {
   await save(her, 'opening', 'Monday\n\nTuesday\t3 miles\tfine\nFriday\t2 miles');
   const { html } = await open('/notes/filled-in-pages', her);

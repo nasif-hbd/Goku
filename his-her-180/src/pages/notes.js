@@ -41,11 +41,12 @@ export async function notesPage({ env, me, book }, asked) {
   const part = asked ? PARTS.find((name) => addressOf(name) === `/notes/${asked}`) : names.at(-1);
   if (asked && !part) return null;
 
+  // The comments keep Cloudflare from rewriting e-mail addresses in what was written, which it does unless it's told not to.
   const entry = ({ page: name, ...saved }) => {
     const day = dayOf(name);
     return html`<article${done.has(day) && raw(' class="on"')}><h2><a href="${day ? `/day/${day}` : `/book/${name}`}">${day ? `Day ${day}` : labelOf(book, name)}</a></h2>
 ${day > 0 && html`<p class="hint">${dateOf(day).long}${done.has(day) && html`<span class="hide">, coloured in</span>`}</p>`}
-${noteText(name, saved)}</article>
+<!--email_off-->${noteText(name, saved)}<!--/email_off--></article>
 `;
   };
 

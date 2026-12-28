@@ -5,12 +5,14 @@ import assert from 'node:assert/strict';
 import { isDeepStrictEqual } from 'node:util';
 
 const TAG = /<(\/?)([a-z][a-zA-Z0-9]*)((?:\s+[a-zA-Z][a-zA-Z0-9:-]*(?:="[^"<>]*")?)*)\s*(\/?)>/g;
+/** The only ones the site writes. They keep Cloudflare from rewriting e-mail addresses in notes. */
+const COMMENT = /<!--\/?email_off-->/g;
 const NEVER_CLOSED = new Set(['meta', 'link', 'input', 'br', 'hr', 'img']);
 const ENTITIES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" };
 
 const decode = (text) => text.replace(/&(?:amp|lt|gt|quot|#39);/g, (e) => ENTITIES[e]);
 const collapse = (text) => text.replace(/\s+/g, ' ').trim();
-const textIn = (inside) => collapse(decode(inside.replace(TAG, '')));
+const textIn = (inside) => collapse(decode(inside.replace(COMMENT, '').replace(TAG, '')));
 
 /** Every opening tag, as { name, attrs }. */
 export function tagsOf(html) {
@@ -45,7 +47,7 @@ export function assertSound(html, where) {
     else if (!selfClosed && !NEVER_CLOSED.has(name)) open.push(name);
   }
   assert.deepEqual(open, [], `${where}: tags left open`);
-  assert.equal(html.split('<').length - 2, count, `${where}: a < that is not a tag`);
+  assert.equal(html.replace(COMMENT, '').split('<').length - 2, count, `${where}: a < that is not a tag`);
   assert.match(html, /^<!doctype html>/);
   // A screen reader jumps between these: a band at the top, the main part with everything else in it, a bar at the foot.
   assert.match(parts.filter((name) => name !== 'div').join(' '), /^(header )?main( nav)?$/, `${where}: the parts of the page`);
