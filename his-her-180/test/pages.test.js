@@ -559,6 +559,23 @@ test('an answer that isn’t the file is never kept', async () => {
   assert.deepEqual([response.status, response.headers.get('Cache-Control')], [503, 'no-store']);
 });
 
+test('no file has the address of one from the app that was here before, because phones keep those for hours', async () => {
+  const before = ['/app.css', '/app.js', '/theme.js', '/favicon.svg', '/icons/apple-touch-icon.png', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/badge-96.png'];
+  const { icons, ...manifest } = JSON.parse(readFileSync(new URL('../public/manifest.json', import.meta.url), 'utf8'));
+  const used = icons.map(({ src }) => src);
+  for (const [path, cookie] of [['/'], ['/login'], ['/start'], ['/today', her], ['/settings', his], ['/nope']]) {
+    const { html } = await open(path, cookie);
+    used.push(...tagsOf(html).filter(({ name }) => name === 'link' || name === 'script').map(({ attrs }) => attrs.href ?? attrs.src));
+  }
+  assert.ok(used.length > 20);
+  assert.deepEqual(used.filter((address) => before.includes(address)), []);
+  for (const address of new Set(used)) {
+    if (address.startsWith('/icons/')) assert.match((await api.get(address)).headers.get('Content-Type'), /^image\//, address);
+  }
+  // Chrome then sees that an icon from before on the home screen is the same app with a new name and picture.
+  assert.equal(manifest.id, '/');
+});
+
 test('the script for passwords is loaded where there is one to type, and nowhere else', async () => {
   for (const [path, cookie] of [['/', null], ['/login', null], ['/start', null], ['/settings', her], ['/today', her], ['/flower', her], ['/nowhere', null]]) {
     const { html } = await open(path, cookie);

@@ -20,8 +20,8 @@ export const page = ({ title, who, look, theme = PINE, passwords = false, body }
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="${theme}">
 <link rel="manifest" href="/manifest.json">
-<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" href="/icons/flower.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/flower-180.png">
 <link rel="stylesheet" href="${files}/app.css">
 <script type="module" src="${files}/record.js"></script>
 ${passwords && html`<script type="module" src="${files}/account.js"></script>

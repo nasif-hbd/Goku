@@ -55,7 +55,9 @@ has a way to open the link in the phone's own browser. Use that before choosing 
 password.
 
 To open the site like an app, choose **Add to Home Screen** in the phone's browser.
-An iPhone may ask for the password once more there.
+An iPhone may ask for the password once more there. If the old app is still on the
+home screen, delete its icon. It opens the new site too, but can keep its old name
+and picture.
 
 Day 1 is Friday 1 January 2027. Until then the books can be read, and nothing can
 be coloured in yet.

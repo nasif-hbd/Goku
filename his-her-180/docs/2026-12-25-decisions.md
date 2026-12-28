@@ -136,6 +136,8 @@ flower stayed; what is made of them is the site's own.
   reads 2 rows instead of up to 363, and anyone can open that page as often as they
   like. Cost: the same thing is stored twice.
 - **A request is read up to 50,000 bytes.** The longest note needs less. Cost: none.
+- **The icons have addresses that the app before didn't have.** A phone keeps such files
+  for hours, so the old picture could end up on the home screen. Cost: none.
 
 ## Going online
 
