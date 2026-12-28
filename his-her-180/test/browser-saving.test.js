@@ -394,6 +394,109 @@ test('two copies of a note: the person chooses which to keep', async () => {
   assert.equal(await noteOf('her'), 'from the laptop, longer still');
 });
 
+test('a note that is open in two tabs shows the same in both, and nothing typed gets lost', async () => {
+  const context = await phone('her');
+  const [one, two] = [await open(context, '/today'), await open(context, '/today')];
+  await context.setOffline(true);
+  await write(one, 'a walk');
+  await says(one, NOT_SAVED_YET);
+  await expect(box(two)).toHaveValue('a walk');
+  await write(two, 'a walk and tea');
+  await expect(box(one)).toHaveValue('a walk and tea');
+  await context.setOffline(false);
+  await becomes(() => noteOf('her'), 'a walk and tea');
+  await Promise.all([one, two].map(async (page) => {
+    await expect(page.getByText(NOT_SAVED_YET)).toBeHidden();
+    await expect(box(page)).toHaveValue('a walk and tea');
+  }));
+
+  // Going back and forth between them asks nothing: both have the text that is typed on.
+  for (const [page, text] of [[one, 'a walk, tea'], [two, 'a walk, tea and a book'], [one, 'a walk, tea and two books']]) {
+    await write(page, text);
+    await saved(page);
+    assert.equal(await noteOf('her'), text);
+    await Promise.all([one, two].map((each) => expect(box(each)).toHaveValue(text)));
+  }
+  assert.deepEqual(await kept(one), []);
+
+  await context.setOffline(true);
+  await write(two, 'only on the phone');
+  await expect(box(one)).toHaveValue('only on the phone');
+  await expect(one.getByText('Saved', { exact: true })).toBeHidden();
+});
+
+test('a tab that slept while another one was typed in shows that text before anything is typed over it', async () => {
+  const context = await phone('her');
+  await context.addInitScript(() => addEventListener('storage', (event) => event.stopImmediatePropagation(), true));
+  const [one, two] = [await open(context, '/today'), await open(context, '/today')];
+  await turn(two, 'hidden');
+  await context.setOffline(true);
+  await write(one, 'a walk');
+  await says(one, NOT_SAVED_YET);
+  await expect(box(two)).toHaveValue('');
+  await turn(two, 'visible');
+  await expect(box(two)).toHaveValue('a walk');
+});
+
+test('two copies of a note in two tabs: one choice is enough', async () => {
+  for (const [choice, text] of [['Keep what I typed', 'on the bus'], ['Use the other copy', 'at home']]) {
+    await site.sql('DELETE FROM notes');
+    const context = await phone('her');
+    const [one, two] = [await open(context, '/today'), await open(context, '/today')];
+    await context.setOffline(true);
+    await write(one, 'on the bus');
+    await says(one, NOT_SAVED_YET);
+    const laptop = await open(await phone('her'), '/today');
+    await write(laptop, 'at home');
+    await saved(laptop);
+    await context.setOffline(false);
+    await Promise.all([says(one, TWO_COPIES), says(two, TWO_COPIES)]);
+
+    await press(one, choice);
+    await becomes(() => noteOf('her'), text);
+    await expect(two.getByText(TWO_COPIES)).toBeHidden();
+    await Promise.all([one, two].map((page) => expect(box(page)).toHaveValue(text)));
+    assert.deepEqual(await kept(one), []);
+  }
+});
+
+test('a choice made twice, in two tabs, still saves what was typed', async () => {
+  const context = await phone('her');
+  await context.addInitScript(() => addEventListener('storage', (event) => event.stopImmediatePropagation(), true));
+  await context.setOffline(false);
+  const [one, two] = [await open(context, '/today'), await open(context, '/today')];
+  await context.setOffline(true);
+  await write(one, 'on the bus');
+  await says(one, NOT_SAVED_YET);
+  await turn(two, 'visible');
+  const laptop = await open(await phone('her'), '/today');
+  await write(laptop, 'at home');
+  await saved(laptop);
+  await context.setOffline(false);
+  await Promise.all([says(one, TWO_COPIES), says(two, TWO_COPIES)]);
+  for (const page of [one, two]) {
+    await press(page, 'Keep what I typed');
+    await saved(page);
+  }
+  assert.equal(await noteOf('her'), 'on the bus');
+  await write(two, 'on the bus and at work');
+  await saved(two);
+  assert.equal(await noteOf('her'), 'on the bus and at work');
+  assert.deepEqual(await kept(two), []);
+});
+
+test('a page stops saying that its note isn’t saved when another page has saved it', async () => {
+  const context = await phone('her');
+  const page = await open(context, '/today');
+  await page.route('**/api/note', (route) => route.abort());
+  await write(page, 'a walk');
+  await says(page, NOT_SAVED_YET);
+  await open(context, '/flower');
+  await becomes(() => noteOf('her'), 'a walk');
+  await expect(page.getByText(NOT_SAVED_YET)).toBeHidden();
+  await expect(box(page)).toHaveValue('a walk');
+});
+
 test('a note emptied somewhere else doesn’t need a choice', async () => {
   const [one, two] = [await open(await phone('her'), '/today'), await open(await phone('her'), '/today')];
   await write(one, 'first');

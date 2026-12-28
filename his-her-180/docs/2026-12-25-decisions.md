@@ -117,6 +117,9 @@ flower stayed; what is made of them is the site's own.
   somewhere else. Cost: more code than planned.
 - **A phone without any room left can still save a note.** The page then says that it has
   to stay open until the site has it. Cost: none.
+- **One note open in two tabs is the same text in both.** What is typed in one appears in
+  the other, and one choice between two copies counts for both. Before, the tab where
+  something was typed last could put aside what was typed in the first. Cost: none.
 - **An emptied note is stored as nothing**, so months without notes can be left out
   without opening any. Cost: whoever looks in the database can tell that a note was
   emptied.

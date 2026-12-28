@@ -119,8 +119,9 @@ for (const button of document.querySelectorAll('[data-act=flower]')) {
 // Notes
 //
 // A draft is { text, rev, sent }: the text, the saved version it was typed on, and a
-// fingerprint of every text that has gone out since. An answer can get lost, so what
-// the site then has may be one of those texts, and nobody else's.
+// fingerprint of the text it grew from and of every one that has gone out since. An answer
+// can get lost, and the page can be open twice. So what the site has may be a newer version
+// than rev, and still one of those texts and nobody else's.
 
 const unkept = new Map(); // drafts that the phone has no room for; they last as long as this page is open
 const draftOf = (page) => unkept.get(page) ?? JSON.parse(localStorage.getItem(DRAFTS + page));
@@ -221,6 +222,18 @@ function editor(field) {
   let timer;
   let saving = false;
   let choice = null;
+  let shown = read();
+
+  /** There is another text in the boxes now. */
+  function changed() {
+    shown = read();
+    grow(boxes);
+    if (line.textContent.startsWith('Saved')) line.replaceChildren();
+  }
+  const put = (text) => {
+    write(text);
+    changed();
+  };
 
   async function save() {
     clearTimeout(timer);
@@ -254,20 +267,19 @@ function editor(field) {
         line.replaceChildren();
         boxes[0].focus();
         act();
-        grow(boxes);
       });
       return made;
     };
     const buttons = Object.assign(document.createElement('div'), { className: 'buttons' });
     buttons.append(
       button('Keep what I typed', 'button', () => {
-        keepDraft(page, { ...draftOf(page), rev: other.rev });
+        keepDraft(page, { sent: [], ...draftOf(page), text: shown, rev: other.rev });
         save();
       }),
       button('Use the other copy', 'button quiet', () => {
         dropDraft(page);
         rev = other.rev;
-        write(other.text);
+        put(other.text);
       }));
     choice = Object.assign(document.createElement('div'), { className: 'choice' });
     choice.append(Object.assign(document.createElement('blockquote'), { textContent: show(other.text) }), buttons);
@@ -276,23 +288,34 @@ function editor(field) {
   }
 
   field.addEventListener('input', () => {
-    grow(boxes);
-    keepDraft(page, { rev, sent: [], ...draftOf(page), text: read() });
-    if (line.textContent.startsWith('Saved')) line.replaceChildren();
+    const before = shown;
+    changed();
+    keepDraft(page, { rev, sent: [fingerprint(before)], ...draftOf(page), text: shown });
     clearTimeout(timer);
     timer = setTimeout(save, 1500);
   });
   field.addEventListener('change', save);
+
+  /** Shows what is on the phone and not here: from last time, or typed in another tab with the same page. */
+  const catchUp = () => {
+    const draft = draftOf(page);
+    if (draft && draft.text !== shown) put(draft.text);
+  };
+  addEventListener('storage', ({ key }) => {
+    if (key !== DRAFTS + page) return;
+    catchUp();
+    // It was saved or given up there, so what is said about it here may not be true any more.
+    if (!draftOf(page) && (choice || line.textContent)) refresh();
+  });
+
   // Going away and coming back both count.
   for (const event of ['online', 'pagehide']) addEventListener(event, save);
-  document.addEventListener('visibilitychange', save);
-
-  // What the site couldn't be told last time.
-  const draft = draftOf(page);
-  if (draft) {
-    write(draft.text);
+  document.addEventListener('visibilitychange', () => {
+    catchUp();
     save();
-  }
+  });
+  catchUp();
+  save();
   document.fonts.ready.then(() => grow(boxes));
 }
 
