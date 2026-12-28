@@ -506,6 +506,41 @@ test('a title moves a word with a hyphen to the next line rather than break it',
   }
 });
 
+test('a flower never touches the words or the button beside it', async () => {
+  await site.account('his', PASSWORD);
+  const sizes = [[320, 568], [320, 780], [344, 740], [360, 640], [360, 780], [375, 812], [384, 900], [430, 932]];
+  for (const who of ['his', 'her']) {
+    const page = await (await phone(who)).newPage();
+    // Day 55 has one of the longest dates.
+    for (const path of ['/cover', '/day/55', '/week/2', '/book/how', '/notes', '/settings']) {
+      await page.goto(path);
+      for (const [width, height] of sizes) {
+        await page.setViewportSize({ width, height });
+        const touched = await page.evaluate(() => {
+          const boxes = [...document.querySelectorAll('main .button')].map((e) => [e.textContent, e.getBoundingClientRect(), e.offsetHeight / 2]);
+          for (const e of document.querySelectorAll('h1, h1 em, .kicker, .intro, .question')) {
+            const words = document.createRange();
+            for (const part of e.childNodes) {
+              if (part.nodeType !== Node.TEXT_NODE) continue;
+              words.selectNodeContents(part);
+              for (const { x, y, width, height } of words.getClientRects()) boxes.push([part.data, new DOMRect(x, y + height * .2, width, height * .6), 0]);
+            }
+          }
+          const between = (at, from, to) => Math.max(from, Math.min(to, at));
+          return [...document.querySelectorAll('.petals circle')].map((e) => e.getBoundingClientRect()).filter((petal) => petal.width).flatMap((petal) => {
+            const [x, y] = [petal.x + petal.width / 2, petal.y + petal.height / 2];
+            return boxes.filter(([, box, round]) => {
+              const [dx, dy] = [x - between(x, box.left + round, box.right - round), y - between(y, box.top + round, box.bottom - round)];
+              return Math.hypot(dx, dy) - round - petal.width / 2 < 4;
+            }).map(([text]) => text);
+          });
+        });
+        assert.deepEqual(touched, [], `${who} ${path} at ${width} × ${height}`);
+      }
+    }
+  }
+});
+
 test('in Windows’ high contrast, what is chosen or coloured in still looks different', async () => {
   await site.account('his', PASSWORD);
   const contrast = { forcedColors: 'active', colorScheme: 'dark', reducedMotion: 'reduce' };
