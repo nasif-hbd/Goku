@@ -37,6 +37,8 @@ function everyBlock(who) {
     { t: 'prices', items: [[X('price'), '৳1,200']] },
     { t: 'swatches', cols: 2, items: [[X('swatch'), '#117a7a', false], ['Struck', '#b9b8dc', true]] },
     { t: 'fig', svg: drawing(), head: X('figure'), x: ['What it shows'], half: true },
+    { t: 'fig', svg: drawing(), x: ['Beside the one before'], half: true },
+    { t: 'fig', svg: drawing(), head: 'Across the page' },
     { t: 'fig', svg: drawing({ open: true }) },
     { t: 'nights', legend: [X('legend'), 'Ring kind', 'Small kind'] },
     ...(who === 'her' ? [{ t: 'fill', cols: [X('column'), 'Second column', 'Third column'], rows: 3 }] : []),

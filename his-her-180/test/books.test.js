@@ -61,6 +61,22 @@ test('the days for a photo are the ones both books name', () => {
   }
 });
 
+test('what goes online has both books and the real clock', async () => {
+  const site = await startApi({ entry: '../src/index.js', now: Date.now() });
+  try {
+    for (const who of ['his', 'her']) {
+      const cookie = await site.account(who);
+      assertSays(await (await site.get('/cover', { cookie })).text(), books[who].cover.title, who);
+    }
+    await api.setNow(Date.now());
+    const [says, expected] = await Promise.all([site, api].map(async (x) => textOf(await (await x.get('/')).text())));
+    assert.equal(says, expected);
+  } finally {
+    await api.setNow(at('2027-06-29 12:00'));
+    await site.stop();
+  }
+});
+
 test('neither can open a page that only the other’s book has', async () => {
   for (const who of ['his', 'her']) {
     const theirs = books[other[who]].order.filter((id) => !(id in books[who].pages));

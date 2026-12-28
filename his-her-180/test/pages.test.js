@@ -521,7 +521,7 @@ test('notes are listed a month at a time, in the order of the book', async () =>
 
   assert.deepEqual((await noteList('/notes/february', her)).pages, ['/day/32']);
   assert.match(textOf((await noteList('/notes/march', her)).html), /Nothing written here yet/);
-  for (const path of ['/notes/july', '/notes/January', '/notes/day-9', '/notes/']) assert.equal((await open(path, her)).status, 404, path);
+  for (const path of ['/notes/december', '/notes/july', '/notes/January', '/notes/day-9', '/notes/']) assert.equal((await open(path, her)).status, 404, path);
 });
 
 test('“your notes” opens the newest month, and leads elsewhere only if there is more', async () => {

@@ -50,7 +50,7 @@ before(async () => {
   await say('his', '/api/mark', { day: 1, what: 'skin', on: true });
   await say('her', '/api/mark', { day: 10, what: 'mind', on: true });
   await say('his', '/api/note', { page: 'day-1', text: 'One <b>line</b> & "another"\n\nand a third', rev: 0 });
-  await say('her', '/api/note', { page: 'day-3', text: 'A thought', rev: 0 });
+  await say('her', '/api/note', { page: 'day-1', text: 'A thought', rev: 0 });
   await say('her', '/api/note', { page: 'opening', text: 'one\ttwo\tthree\nfour\t\t', rev: 0 });
   await say('her', '/api/note', { page: 'day-8', text: 'Locked with a key that is gone', rev: 0 });
   await api.db.prepare("UPDATE notes SET sealed = 'AAAA' WHERE page = 'day-8'").run();
