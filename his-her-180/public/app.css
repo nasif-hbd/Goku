@@ -44,6 +44,11 @@ body {
    Safaris before 18.2 don't know "scrollbar-gutter", and are left out on purpose: with this rule the older ones would let go
    of the bar at the foot, or, if it clipped in one direction only, leave out the page's words. */
 @supports (scrollbar-gutter: stable) { @media (pointer: fine) { body { overflow: clip; } } }
+/* And a scroll bar that takes room is part of the picture, so it has the page's colours. */
+@media (pointer: fine) {
+  html { scrollbar-color: var(--tap) var(--mint); }
+  html:has(> .dark) { scrollbar-color: #6b8a7d var(--pine); }
+}
 .dark { --page: var(--pine); --text: #fff; --rule: var(--pine-line); --soft: var(--on-pine-quiet); --focus: #fff; --link: var(--on-pine); --tap: #6b8a7d; }
 main { flex: 1; }
 .wrap { width: min(100% - 2 * var(--side), 36rem); margin-inline: auto; }

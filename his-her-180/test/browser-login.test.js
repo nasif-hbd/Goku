@@ -665,6 +665,13 @@ test('where scroll bars take room, as on Windows, no page can be pushed sideways
   assert.equal(await page.evaluate(() => getComputedStyle(document.body).overflow), 'visible');
 });
 
+test('on a computer the scroll bar has the colours of the page', async () => {
+  const context = await phone('his', { isMobile: false, hasTouch: false });
+  const bar = async (path) => (await open(context, path)).evaluate(() => getComputedStyle(document.documentElement).scrollbarColor);
+  assert.equal(await bar('/today'), 'rgb(116, 141, 130) rgb(238, 242, 238)');
+  assert.equal(await bar('/flower'), 'rgb(107, 138, 125) rgb(15, 48, 40)');
+});
+
 test('every screen works with the keyboard and has no sideways scroll at 320 px', async () => {
   await site.account('his', PASSWORD);
   const narrow = { viewport: { width: 320, height: 640 }, reducedMotion: 'reduce' };
