@@ -614,9 +614,12 @@ test('titles have lines of about the same length, but not in the short form that
   assert.doesNotMatch(style, /text-wrap: *balance/);
 });
 
-test('nothing clips in one direction only, which leaves pages without their words in some builds of Safari’s engine', () => {
+test('older Safaris get no "overflow: clip": they would let go of the bar at the foot, or leave out the page’s words', () => {
   const style = readFileSync(new URL('../public/app.css', import.meta.url), 'utf8');
-  assert.doesNotMatch(style, /overflow-[xy]: *clip/);
+  // None of them knows "scrollbar-gutter", so what stands behind that question isn't for them.
+  const theirs = style.replace(/^@supports \(scrollbar-gutter: stable\) \{.*\}$/gm, '');
+  assert.notEqual(theirs, style);
+  assert.doesNotMatch(theirs, /overflow(-[xy])?: *clip/);
 });
 
 test('“Whose book?” never breaks: Safari 16.4 to 17 can put it on two lines however much room there is', () => {
