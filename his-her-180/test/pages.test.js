@@ -383,6 +383,16 @@ test('the flower marks today, and every other day’s page leads back to it', as
   assert.ok(!linksOf((await open('/day/10', her)).html).includes('/today'));
 });
 
+test('the flower page explains today’s ring only while there is a today', async () => {
+  for (const [moment, today] of [['2026-12-31 23:59', false], ['2027-01-01 00:00', true], ['2027-06-29 23:59', true], ['2027-06-30 00:00', false]]) {
+    await api.setNow(at(moment));
+    const { html } = await open('/flower', her);
+    assert.equal(textOf(html).includes('Photo days have a pink ring, today has a white one.'), today, moment);
+    assert.equal(textOf(html).includes('Photo days have a pink ring.'), !today, moment);
+    assert.equal(having(html, 'class').some((t) => /^dot\b.* now\b/.test(t.attrs.class)), today, moment);
+  }
+});
+
 test('the flower leads to everything else', async () => {
   const [, list] = /<ul class="list">([^]*?)<\/ul>/.exec((await open('/flower', her)).html);
   const ways = [...list.matchAll(/<a href="([^"]*)">([^]*?)<\/a>/g)];
