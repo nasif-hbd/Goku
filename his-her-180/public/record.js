@@ -221,6 +221,7 @@ function editor(field) {
   let rev = Number(field.dataset.rev);
   let timer;
   let saving = false;
+  let isSaved = false; // and the line says so, perhaps in words that the browser has translated
   let choice = null;
   let shown = read();
 
@@ -228,7 +229,8 @@ function editor(field) {
   function changed() {
     shown = read();
     grow(boxes);
-    if (line.textContent.startsWith('Saved')) line.replaceChildren();
+    if (isSaved) line.replaceChildren();
+    isSaved = false;
   }
   const put = (text) => {
     write(text);
@@ -241,7 +243,8 @@ function editor(field) {
     saving = true;
     const answer = await sendDraft(page);
     saving = false;
-    if (answer.status === 200) {
+    isSaved = answer.status === 200;
+    if (isSaved) {
       rev = answer.rev;
       const full = field.maxLength > 0 && field.value.length >= field.maxLength;
       line.textContent = full ? 'Saved. This is as long as a note can be.' : 'Saved';

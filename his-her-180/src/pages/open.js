@@ -30,7 +30,7 @@ export async function openPage({ env, now, me }) {
     look: 'dark both',
     body: html`<main>
 <div class="words wrap">
-<p class="brand">his &amp; her <b>180</b></p>
+<p class="brand" translate="no">his &amp; her <b>180</b></p>
 ${headline(day)}
 ${me ? html`<a class="button" href="/today">Open today’s page</a>` : html`<a class="button" href="/login">Log in</a>`}
 </div>

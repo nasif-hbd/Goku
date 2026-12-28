@@ -2,7 +2,7 @@ import { saltOf } from '../accounts.js';
 import { html } from '../html.js';
 import { flowerIsOn } from '../records.js';
 import { COPY_PARTS } from './copy.js';
-import { flowerSwitch, foot, page, theFlower, top, toToday } from './layout.js';
+import { flowerSwitch, foot, nameOf, page, theFlower, top, toToday } from './layout.js';
 import { passwordBox } from './login.js';
 
 export async function settingsPage({ env, me }) {
@@ -11,7 +11,7 @@ export async function settingsPage({ env, me }) {
     title: 'Settings',
     who: me.who,
     passwords: true,
-    body: html`${top({ who: me.who, kicker: `${me.who}180`, title: ['Your', 'settings.'], look: 'one' })}
+    body: html`${top({ who: me.who, kicker: nameOf(me.who), title: ['Your', 'settings.'], look: 'one' })}
 <main class="wrap reading">
 <div class="card">${flowerSwitch(isOn)}</div>
 <section class="card" id="copy"><h2>Save a copy</h2>

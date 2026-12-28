@@ -36,8 +36,10 @@ ${body}
 </html>
 `;
 
-/** "her" with "180" in the accent colour, as on the covers. */
-export const wordmark = (who) => html`${who}<b>180</b>`;
+/** What a book is called. No browser may translate it: Bangla, for one, has the same word for "his" and "her". */
+export const nameOf = (who) => html`<bdi translate="no">${who}180</bdi>`;
+/** The same with "180" in the accent colour, as on the covers. */
+export const wordmark = (who) => html`<bdi translate="no">${who}<b>180</b></bdi>`;
 
 /** A title in which a word with a hyphen goes to the next line in one piece. */
 export const whole = (title) => title.split(/(\S+-\S+)/).map((part, i) => (i % 2 ? html`<span class="word">${part}</span>` : part));

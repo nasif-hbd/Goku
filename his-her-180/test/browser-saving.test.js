@@ -202,6 +202,17 @@ test('a note that is full says so', async () => {
   assert.equal(await noteOf('her'), 'x'.repeat(4000));
 });
 
+test('“Saved” goes away as soon as there is something new, also where the browser has translated it', async () => {
+  const page = await open(await phone('her'), '/today');
+  await write(page, 'one');
+  await saved(page);
+  const line = page.locator('.note [role=status]');
+  await line.evaluate((e) => { e.innerHTML = '<font><font>সংরক্ষিত</font></font>'; });
+  await box(page).pressSequentially('!');
+  assert.equal(await line.textContent(), '');
+  await saved(page);
+});
+
 test('a note is saved when the page is left right after typing', async () => {
   const context = await phone('her');
   // Here a request gets away in time either way. On a slow phone only `keepalive` lets it finish.

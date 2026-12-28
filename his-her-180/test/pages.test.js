@@ -762,6 +762,22 @@ test('settings carry what a phone needs to work out this person’s own password
   }
 });
 
+test('no browser translates the names his180 and her180: Bangla has one word for “his” and “her”', async () => {
+  const check = async (path, cookie) => {
+    const { html } = await open(path, cookie);
+    assert.match(textOf(html), /180/, path);
+    // What is marked like this is left alone.
+    assert.doesNotMatch(textOf(html.replace(/<(\w+)[^>]* translate="no"[^>]*>.*?<\/\1>/gs, '')), /180/, path);
+    return html;
+  };
+  for (const [path, cookie] of [['/'], ['/login'], ['/cover', her], ['/settings', her]]) await check(path, cookie);
+  assert.match(await check('/start'), /<b translate="no" data-name>/);
+
+  await api.clear();
+  await api.account('her');
+  await check('/login'); // says that his180 isn’t set up yet
+});
+
 test('a password can’t end up in the address, a spelling check or a changed form', async () => {
   for (const [path, cookie] of [['/login'], ['/start'], ['/settings', her]]) {
     const tags = tagsOf((await open(path, cookie)).html);
