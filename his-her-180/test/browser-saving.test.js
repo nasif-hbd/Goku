@@ -44,6 +44,27 @@ test('the last of two quick taps is saved even if the page is left at once', asy
   }
 });
 
+test('the last tap goes out at once when the phone turns to something else', async () => {
+  // It may stop the page there and then, so nothing can wait for an answer any more.
+  const page = await open(await phone('his'), '/today');
+  const sent = [];
+  let answer;
+  const answered = new Promise((resolve) => { answer = resolve; });
+  await page.route('**/api/mark', async (route) => {
+    sent.push(route.request().postDataJSON().on);
+    await answered;
+    await route.continue();
+  });
+  await colour(page).click();
+  await colour(page).click();
+  await becomes(() => String(sent), 'true');
+  await turn(page, 'hidden');
+  await becomes(() => String(sent), 'true,false');
+  answer();
+  await page.unrouteAll({ behavior: 'wait' });
+  await becomes(async () => (await marksOf('his')).done, false);
+});
+
 test('a failed save says so next to what was tapped, and puts it back', async () => {
   const context = await phone('his', { viewport: { width: 390, height: 480 } });
   const page = await open(context, '/today');
@@ -370,6 +391,8 @@ test('two copies of a note: the person chooses which to keep', async () => {
   await says(two, 'from the phone');
   await expect(box(two)).toHaveValue('from the laptop');
   assert.equal(await noteOf('her'), 'from the phone', 'nothing is replaced before she has chosen');
+  assert.deepEqual(await two.locator('.choice button').evaluateAll((all) => all.map((e) => [e.textContent, e.className])),
+    [['Keep what I typed', 'button'], ['Use the other copy', 'button quiet']]);
 
   // Still a choice after closing the page, and typing on doesn't decide it.
   await two.reload();
@@ -605,6 +628,7 @@ test('a page left open overnight shows the new day when you come back', async ()
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Day 10');
   await page.evaluate(() => { window.sameLoad = true; });
 
+  await page.clock.fastForward('30:00'); // reading
   await turn(page, 'hidden');
   await page.clock.fastForward('05:00');
   await turn(page, 'visible');

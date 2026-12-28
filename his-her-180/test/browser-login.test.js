@@ -128,6 +128,18 @@ test('a set-up link that is missing, too old or can’t be checked says so', asy
   await says(page, 'This is for her180.');
 });
 
+test('a password that can’t be saved without a connection is still there for the next try', async () => {
+  const context = await phone();
+  const page = await open(context, await site.link('his'));
+  await page.getByLabel('New password').fill(PASSWORD);
+  await context.setOffline(true);
+  await press(page, 'Save password');
+  await says(page, 'The site can’t be reached. Check your connection, then try again.');
+  await context.setOffline(false);
+  await press(page, 'Save password');
+  await page.waitForURL('/cover');
+});
+
 test('a wrong password says so, and the right one opens the page that was asked for', async () => {
   await site.account('his', 'another password');
   await site.account('her', PASSWORD);
@@ -205,6 +217,10 @@ test('changing the password works, twice in a row too', async () => {
   const page = await open(await phone('her'), '/settings');
   await change(page, 'something else', 'a second password');
   await says(page, 'Your current password isn’t right.');
+  await expect(page.getByLabel('Current password')).toBeFocused();
+  await change(page, PASSWORD, 'Password 2027!');
+  await says(page, EASY);
+  await expect(page.getByLabel('New password')).toBeFocused();
   await change(page, PASSWORD, 'a second password');
   await says(page, 'Password changed.');
   await expect(page.getByLabel('Current password')).toHaveValue('');
@@ -366,6 +382,7 @@ test('from an iPhone’s Home Screen the file goes where its owner chooses', asy
   await context.addInitScript(() => {
     Object.defineProperty(navigator, 'standalone', { value: true });
     navigator.canShare = ({ files }) => files.length === 1;
+    addEventListener('click', (event) => { window.staysHere = event.defaultPrevented; });
     navigator.share = async ({ files: [file] }) => { window.shared = [file.name, file.type, (await file.text()).slice(0, 15)]; };
   });
   const page = await open(context, '/settings');
@@ -374,6 +391,7 @@ test('from an iPhone’s Home Screen the file goes where its owner chooses', asy
   assert.equal(await page.evaluate(() => window.shared), undefined);
   await page.getByRole('link', { name: 'his180-2027-01-10.html' }).click();
   await expect.poll(() => page.evaluate(() => window.shared)).toEqual(['his180-2027-01-10.html', 'text/html', '<!doctype html>']);
+  assert.equal(await page.evaluate(() => window.staysHere), true, 'without a back button, opening the file would end there');
 });
 
 test('without a connection there is no file, and a note that isn’t in it is named', async () => {
