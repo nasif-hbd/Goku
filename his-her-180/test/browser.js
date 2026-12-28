@@ -31,10 +31,11 @@ export const ENGINE = process.env.TEST_BROWSER || 'chromium';
 const CHROMIUM = { args: ['--ignore-certificate-errors'] };
 
 /**
- * Chromium as people have it: it keeps a page that was left, for the back button. Playwright turns that off, and its
- * own small Chromium can't do it at all. Safari and Firefox don't keep pages like this site's, which say "no-store".
+ * Chromium as people have it: it keeps a page that was left, for the back button, and on a computer its scroll bars
+ * take room. Playwright turns both off, and its own small Chromium can't keep pages at all. Safari and Firefox don't
+ * keep pages like this site's, which say "no-store".
  */
-const KEEPING = { ...CHROMIUM, channel: 'chromium', ignoreDefaultArgs: ['--disable-back-forward-cache'] };
+const KEEPING = { ...CHROMIUM, channel: 'chromium', ignoreDefaultArgs: ['--disable-back-forward-cache', '--hide-scrollbars'] };
 
 const launch = (options) => playwright[ENGINE].launch(ENGINE === 'chromium' ? options : {});
 

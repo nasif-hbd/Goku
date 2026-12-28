@@ -642,6 +642,25 @@ test('a tall, narrow window beside other windows cuts no flower off', async () =
   }
 });
 
+test('where scroll bars take room, as on Windows, no page can be pushed sideways', async () => {
+  if (ENGINE !== 'chromium') return; // the only one that can be started with such scroll bars
+  await site.account('his', PASSWORD);
+  let bars = 0;
+  for (const [who, paths] of SCREENS) {
+    const page = await (await phone(who, { keepsPages: true, isMobile: false, reducedMotion: 'reduce', viewport: { width: 700, height: 300 } })).newPage();
+    for (const path of paths) {
+      await page.goto(path);
+      const [bar, pushed] = await page.evaluate(() => {
+        scrollTo(200, 0);
+        return [innerWidth - document.documentElement.clientWidth, scrollX];
+      });
+      assert.equal(pushed, 0, `${path} can be pushed ${pushed} px`);
+      if (bar > 0) bars += 1;
+    }
+  }
+  assert.ok(bars > 10, `only ${bars} pages have such a scroll bar`);
+});
+
 test('every screen works with the keyboard and has no sideways scroll at 320 px', async () => {
   await site.account('his', PASSWORD);
   const narrow = { viewport: { width: 320, height: 640 }, reducedMotion: 'reduce' };
