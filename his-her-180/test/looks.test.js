@@ -1,0 +1,74 @@
+// Every kind of page, letter for letter as it was when somebody last looked at it. What was changed
+// by mistake shows up here, also where nobody sees it: a label for a screen reader, a class, an icon.
+//
+// After a change that was meant, write them anew and read what `git diff` says about them:
+//   LOOKS=new node --test test/looks.test.js
+
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { at, startApi } from './helpers.js';
+
+const LOOKS = new URL('./looks/', import.meta.url);
+
+/** Where each one is, and who looks at it. */
+const PAGES = {
+  open: ['/'],
+  login: ['/login?to=/week/2'],
+  start: ['/start'],
+  lost: ['/nowhere'],
+  cover: ['/cover', 'her'],
+  'day-1': ['/day/1', 'his'],
+  'day-8-locked': ['/day/8', 'her'],
+  'day-10': ['/day/10', 'her'],
+  'day-30': ['/day/30', 'her'],
+  'day-180': ['/day/180', 'his'],
+  closing: ['/closing', 'his'],
+  flower: ['/flower', 'her'],
+  'week-2': ['/week/2', 'her'],
+  'week-26': ['/week/26', 'his'],
+  book: ['/book', 'his'],
+  'book-first': ['/book/how', 'his'],
+  'book-blocks': ['/book/opening', 'her'],
+  'book-last': ['/book/his-only', 'his'],
+  notes: ['/notes', 'her'],
+  'notes-filled-in': ['/notes/filled-in-pages', 'her'],
+  settings: ['/settings', 'his'],
+};
+/** The parts of the copy she can save: the top, the pages she filled in, and her first ten days. */
+const COPY = ['copy-0', 'copy-1', 'copy-2'];
+
+let api;
+const cookies = {};
+
+before(async () => {
+  api = await startApi({ now: at('2027-01-10 12:00') });
+  for (const [who, salt] of [['his', 'A'.repeat(22)], ['her', 'B'.repeat(22)]]) cookies[who] = await api.account(who, { salt });
+  const say = async (who, to, body) => assert.equal((await api.post(to, body, { cookie: cookies[who] })).status, 200);
+  for (const [who, days] of [['his', [1, 2, 9]], ['her', [1, 3, 8, 9, 10]]]) for (const day of days) await say(who, '/api/mark', { day, what: 'done', on: true });
+  await say('his', '/api/mark', { day: 1, what: 'skin', on: true });
+  await say('her', '/api/mark', { day: 10, what: 'mind', on: true });
+  await say('his', '/api/note', { page: 'day-1', text: 'One <b>line</b> & "another"\n\nand a third', rev: 0 });
+  await say('her', '/api/note', { page: 'day-3', text: 'A thought', rev: 0 });
+  await say('her', '/api/note', { page: 'opening', text: 'one\ttwo\tthree\nfour\t\t', rev: 0 });
+  await say('her', '/api/note', { page: 'day-8', text: 'Locked with a key that is gone', rev: 0 });
+  await api.db.prepare("UPDATE notes SET sealed = 'AAAA' WHERE page = 'day-8'").run();
+  await say('her', '/api/flower', { on: true });
+});
+after(() => api.stop());
+
+function asItWas(name, read) {
+  test(`${name} is as it was`, async () => {
+    const html = await read();
+    const file = new URL(`${name}.html`, LOOKS);
+    if (process.env.LOOKS === 'new') writeFileSync(file, html);
+    assert.equal(html, readFileSync(file, 'utf8'));
+  });
+}
+
+for (const [name, [path, who]] of Object.entries(PAGES)) asItWas(name, async () => (await api.get(path, { cookie: cookies[who] })).text());
+COPY.forEach((name, part) => asItWas(name, async () => (await (await api.post('/api/copy', { part }, { cookie: cookies.her })).json()).html));
+
+test('nothing is kept there that no test looks at', () => {
+  assert.deepEqual(readdirSync(LOOKS).sort(), [...Object.keys(PAGES), ...COPY].map((name) => `${name}.html`).sort());
+});

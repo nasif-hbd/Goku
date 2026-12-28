@@ -67,3 +67,11 @@ npx playwright install chromium webkit firefox
 
 They run in Chromium. For Safari's engine or Firefox, set `TEST_BROWSER` to `webkit`
 or `firefox`.
+
+`test/looks/` holds one page of every kind as it was when somebody last looked at it,
+and `test/looks.test.js` fails when one of them comes out differently. After a change
+that was meant, write them anew and read what `git diff` says:
+
+```bash
+LOOKS=new node --test test/looks.test.js
+```
