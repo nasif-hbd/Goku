@@ -9,7 +9,8 @@ import { page, wordmark } from './layout.js';
 export const days = (n) => `${n} ${n === 1 ? 'day' : 'days'}`;
 
 function headline(day) {
-  if (day < 1) return html`<h1>${days(1 - day)} <em>to go</em></h1><p>Day 1 is ${together(dateOf(1).long)}.</p>`;
+  if (day < 1) return html`<h1>${days(1 - day)} <em>to go</em></h1>
+<p>Day 1 is ${together(dateOf(1).long)}.</p>`;
   if (day > DAYS) return html`<h1>Day ${DAYS} <em>was ${dateOf(DAYS).long}</em></h1>`;
   return html`<h1>Day ${day} <em>${dateOf(day).long}</em></h1>`;
 }
@@ -18,7 +19,7 @@ function shown(who, done, day) {
   const label = done ? `${who}180, ${days(done.size)} coloured in` : `${who}180, kept private`;
   return html`<figure class="${who}">
 ${flower({ who, done, today: day, label })}
-<figcaption>${wordmark(who)}${!done && html`<span>Kept private</span>`}</figcaption>
+<figcaption>${wordmark(who)}${!done && html` <span>Kept private</span>`}</figcaption>
 </figure>`;
 }
 

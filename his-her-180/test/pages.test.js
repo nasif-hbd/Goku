@@ -103,17 +103,29 @@ test('a flower that is off says so and shows no days', async () => {
 });
 
 test('the open page says which day it is, or when Day 1 is', async () => {
-  for (const [moment, ...says] of [
-    ['2026-12-25 12:00', '7 days', 'Day 1 is Friday 1 January'],
-    ['2026-12-31 23:59', '1 day ', 'Day 1 is Friday 1 January'],
-    ['2027-01-01 00:00', 'Day 1 ', 'Friday 1 January'],
-    ['2027-02-11 09:00', 'Day 42', 'Thursday 11 February'],
-    ['2027-06-29 23:59', 'Day 180', 'Tuesday 29 June'],
+  for (const [moment, says] of [
+    ['2026-12-25 12:00', '7 days to go Day 1 is Friday 1 January.'],
+    ['2026-12-31 23:59', '1 day to go Day 1 is Friday 1 January.'],
+    ['2027-01-01 00:00', 'Day 1 Friday 1 January'],
+    ['2027-02-11 09:00', 'Day 42 Thursday 11 February'],
+    ['2027-06-29 23:59', 'Day 180 Tuesday 29 June'],
     ['2027-06-30 00:00', 'Day 180 was Tuesday 29 June'],
   ]) {
     await api.setNow(at(moment));
-    assertSays((await open('/')).html, says, moment);
+    const { html } = await open('/');
+    assert.equal(textOf(html.slice(0, html.indexOf('<div class="flowers">'))), `his & her 180 ${says} Log in`, moment);
   }
+});
+
+test('each flower on the open page marks today, and only a private one says that it’s private', async () => {
+  await mark(her, 9);
+  await showFlower(her);
+  const { html } = await open('/');
+  const [his180, her180] = [...html.matchAll(/<figure class="(\w+)">([^]*?)<\/figure>/g)].map(([, who, inside]) => ({
+    who, says: textOf(`<body>${inside}`), petals: inside.includes(`id="petals-${who}"`), today: having(inside, 'class').filter((t) => /^dot\b.* now\b/.test(t.attrs.class)).length,
+  }));
+  assert.deepEqual(his180, { who: 'his', says: 'his180 Kept private', petals: true, today: 0 });
+  assert.deepEqual(her180, { who: 'her', says: 'her180', petals: true, today: 1 });
 });
 
 test('the open page leads to the login, or to today’s page for someone logged in', async () => {
@@ -637,6 +649,54 @@ test('the script for passwords is loaded where there is one to type, and nowhere
   }
 });
 
+test('the forms with a password have all that a password manager, a keyboard and the script look for', async () => {
+  const fields = async (path, cookie) => tagsOf((await open(path, cookie)).html).filter((t) => t.name === 'input')
+    .map(({ attrs }) => [attrs.type, attrs.name ?? attrs['data-act'], attrs.autocomplete, attrs.minlength, attrs.tabindex]);
+  const [name, reveal] = [[undefined, 'username', 'username', undefined, '-1'], ['checkbox', 'reveal', undefined, undefined, undefined]];
+  const which = ['radio', 'who', undefined, undefined, undefined];
+  assert.deepEqual(await fields('/login'), [which, which, name, ['password', 'password', 'current-password', undefined, undefined], reveal]);
+  assert.deepEqual(await fields('/start'), [name, ['password', 'new', 'new-password', '10', undefined], reveal]);
+  assert.deepEqual(await fields('/settings', her), [name, ['password', 'password', 'current-password', undefined, undefined],
+    ['password', 'new', 'new-password', '10', undefined], reveal]);
+
+  const labels = async (path, cookie) => [...(await open(path, cookie)).html.matchAll(/<label\b[^>]*>([^]*?)<\/label>/g)].map(([label]) => textOf(`<body>${label}`));
+  assert.deepEqual(await labels('/login'), ['his180', 'her180', 'Password', 'Show password']);
+  assert.deepEqual(await labels('/start'), ['New password', 'Show password']);
+  assert.deepEqual(await labels('/settings', her), ['Current password', 'New password, at least 10 characters', 'Show passwords']);
+});
+
+test('settings have a button for each thing the script can do, and the page of a set-up link a part for each case', async () => {
+  const { html } = await open('/settings', her);
+  const buttons = [...html.matchAll(/<button\b[^>]*>([^]*?)<\/button>/g)].map(([tag, says]) => [tagsOf(tag)[0].attrs, says]);
+  assert.deepEqual(buttons.map(([attrs, says]) => [attrs['data-act'], attrs.type, says]), [
+    ['flower', 'button', ''], ['copy', 'button', 'Save a copy'], [undefined, undefined, 'Change password'],
+    ['logout', 'button', 'Log out'], ['logout-others', 'button', 'Log out everywhere else']]);
+  assert.equal(buttons[0][0].role, 'switch');
+  assert.deepEqual(having((await open('/start')).html, 'data-when').map(({ attrs }) => [attrs['data-when'], 'hidden' in attrs]),
+    [['checking', false], ['none', true], ['gone', true], ['failed', true], ['ready', true]]);
+});
+
+test('the head of a page has all that nobody sees', async () => {
+  const { html } = await open('/settings', her);
+  assert.equal(html.slice(0, html.indexOf('<body')), `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings, her180</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f3028">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icons/flower.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/flower-180.png">
+<link rel="stylesheet" href="/files/v1/app.css">
+<script type="module" src="/files/v1/record.js"></script>
+<script type="module" src="/files/v1/account.js"></script>
+<link rel="preload" href="/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+</head>
+`);
+});
+
 test('what a page shows first, it asks for first', async () => {
   const { html } = await open('/today', her);
   assert.ok(html.indexOf('rel="stylesheet"') < html.indexOf('rel="preload"'), 'nothing shows without the style, and the font is nine times as big');
@@ -730,7 +790,8 @@ test('if the records can’t be reached the page says so', async () => {
     const { status, html, headers } = await open('/day/1', her);
     assert.equal(status, 500);
     assertSound(html, '500');
-    assert.match(textOf(html), /try again/i);
+    assert.match(textOf(html), /^This page can’t be opened right now .* Try again in a few minutes\./);
+    assert.match(html, /<title>Try again, his &amp; her 180<\/title>[^]*<body class="dark message">/);
     assert.equal(headers.get('Cache-Control'), 'no-store');
     const mark = await api.post('/api/mark', { day: 1, what: 'done', on: true }, { cookie: her });
     assert.deepEqual([mark.status, await mark.json()], [500, {}]);
