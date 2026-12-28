@@ -75,7 +75,7 @@ em { display: block; font: italic 500 1em/1.1 var(--serif); letter-spacing: -.01
 /* The foot */
 .foot { position: sticky; bottom: 0; z-index: 2; flex: none; background: var(--page); border-top: 1px solid var(--rule); padding-bottom: env(safe-area-inset-bottom); }
 .dark .foot { background: var(--soil); }
-.foot .wrap { display: flex; justify-content: space-between; }
+.foot .wrap { display: flex; justify-content: space-between; gap: .8rem; }
 .foot a { display: flex; align-items: center; gap: .55rem; min-height: 3.1rem; color: var(--soft); font-size: .84rem; font-weight: 500; text-decoration: none; }
 
 .pager { display: flex; justify-content: space-between; gap: 2rem; margin: 1.75rem 0 1.5rem; }
@@ -417,8 +417,8 @@ figure:not(.open) > .drawing { background: #fff; border: 1px solid var(--line); 
   .circles a { font-size: .86rem; }
 }
 
-/* Narrower than any phone, so someone has made everything very large: drawings and columns make room for the words. */
-@media (max-width: 19rem) {
+/* Narrower than any phone, so someone has made everything larger: drawings and columns make room for the words. */
+@media (max-width: 19.95rem) {
   :root { --side: 1rem; }
   .top .plant, .where, .begin .plant, .ask .mini { display: none; }
   .top h1, .top h2, .a-day .top h1, .a-week h1, .cover h1, .closing h1 { padding: 0; font-size: 1.8rem; }

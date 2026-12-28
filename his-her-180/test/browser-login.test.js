@@ -491,6 +491,8 @@ test('with everything twice as large on a phone, words stay whole and nothing st
       // Drawings that go on beyond the screen are cut off by the part they belong to. Phones are lax about it at the body.
       const wide = await page.evaluate(() => [document.documentElement, document.body].map((e) => e.scrollWidth));
       assert.deepEqual(wide, [195, 195], `${path} scrolls sideways`);
+      const gaps = await page.evaluate(() => [...document.querySelectorAll('.foot a + a')].map((e) => e.getBoundingClientRect().x - e.previousElementSibling.getBoundingClientRect().right));
+      assert.ok(gaps.every((gap) => gap >= 8), `${path}: links at the foot are only ${gaps} px apart`);
     }
   }
 });
@@ -508,7 +510,7 @@ test('a title moves a word with a hyphen to the next line rather than break it',
 
 test('a flower never touches the words or the button beside it', async () => {
   await site.account('his', PASSWORD);
-  const sizes = [[320, 568], [320, 780], [344, 740], [360, 640], [360, 780], [375, 812], [384, 900], [430, 932]];
+  const sizes = [[306, 660], [312, 675], [316, 740], [320, 568], [320, 780], [344, 740], [360, 640], [360, 780], [375, 812], [384, 900], [430, 932]];
   for (const who of ['his', 'her']) {
     const page = await (await phone(who)).newPage();
     // Day 55 has one of the longest dates.
