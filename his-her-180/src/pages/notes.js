@@ -17,10 +17,16 @@ export function inBookOrder(book, names) {
   return names.map((name) => [place(name), name]).sort(([a], [b]) => a - b).map(([, name]) => name);
 }
 
+/** What was filled in, without the empty lines. All of them have as many cells as the longest. */
+function filledIn(text) {
+  const lines = cellsOf(text).filter((cells) => cells.some(Boolean));
+  const longest = Math.max(...lines.map((cells) => cells.length));
+  return html`<table class="kept">${lines.map((cells) => html`<tr>${Array.from({ length: longest }, (_, i) => html`<td>${cells[i]}</td>`)}</tr>`)}</table>`;
+}
+
 /** A note as it reads outside the box it was typed in. */
 export const noteText = (name, { text, locked }) => (locked ? lockedNote
-  : dayOf(name) ? html`<p class="written">${text}</p>`
-    : html`<table class="kept">${cellsOf(text).filter((cells) => cells.some(Boolean)).map((cells) => html`<tr>${cells.map((cell) => html`<td>${cell}</td>`)}</tr>`)}</table>`);
+  : dayOf(name) ? html`<p class="written">${text}</p>` : filledIn(text));
 
 const addressOf = (part) => `/notes/${part.toLowerCase().replaceAll(' ', '-')}`;
 

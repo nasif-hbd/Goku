@@ -42,7 +42,7 @@ export let site;
 let browser;
 let keeping;
 let phones = [];
-let errors = [];
+const errors = [];
 
 before(async () => {
   if (playwright) [site, browser] = await Promise.all([startSite(playwright.request), launch(CHROMIUM)]);

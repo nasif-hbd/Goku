@@ -57,6 +57,12 @@ export function assertSound(html, where) {
   for (const { name, attrs } of tags) {
     for (const key of Object.keys(attrs)) assert.doesNotMatch(key, /^(style|on.*)$/, `${where}: <${name} ${key}>`);
   }
+  for (const [, inside] of html.matchAll(/<section[^>]*>([^]*?)<\/section>/g)) assert.match(inside, /<h[1-6]/, `${where}: a section without a title`);
+  for (const [, inside] of html.matchAll(/<table[^>]*>([^]*?)<\/table>/g)) {
+    const widths = inside.split('<tr').slice(1).map((row) => tagsOf(`<tr${row}`).filter((t) => t.name !== 'tr')
+      .reduce((sum, { name, attrs }) => sum + (name === 'td' || name === 'th' ? Number(attrs.colspan ?? 1) : 0), 0));
+    assert.equal(new Set(widths).size, 1, `${where}: a table whose rows have ${widths} columns`);
+  }
   const ids = tags.map((t) => t.attrs.id).filter(Boolean);
   assert.equal(new Set(ids).size, ids.length, `${where}: an id is used twice`);
 }

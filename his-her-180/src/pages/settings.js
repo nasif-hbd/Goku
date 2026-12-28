@@ -13,7 +13,7 @@ export async function settingsPage({ env, me }) {
     passwords: true,
     body: html`${top({ who: me.who, kicker: `${me.who}180`, title: ['Your', 'settings.'], look: 'one' })}
 <main class="wrap reading">
-<section class="card">${flowerSwitch(isOn)}</section>
+<div class="card">${flowerSwitch(isOn)}</div>
 <section class="card" id="copy"><h2>Save a copy</h2>
 <p>One file with your coloured days, your ticks and everything you’ve written. Anyone who has the file can read it, so keep it somewhere private.</p>
 <div class="buttons"><button type="button" class="button" data-act="copy" data-parts="${COPY_PARTS}">Save a copy</button></div>

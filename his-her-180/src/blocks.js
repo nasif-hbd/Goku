@@ -4,7 +4,7 @@ import { dateOf, weekDays, WEEKS } from './calendar.js';
 import { html, together } from './html.js';
 import { LONGEST_NOTE } from './records.js';
 
-const address = (to) => (/^(day|week)-\d+$/.test(to) ? `/${to.replace('-', '/')}` : `/book/${to}`);
+const address = (to) => (/^(?:day|week)-\d+$/.test(to) ? `/${to.replace('-', '/')}` : `/book/${to}`);
 
 /** A line of text with bold parts and links in it. */
 export function inline(parts) {
@@ -42,7 +42,8 @@ function nights([full, ring, small], days) {
 <table class="nights">
 <thead><tr><td></td>${weekDays(1).map((day) => html`<th scope="col">${dateOf(day).short}</th>`)}</tr></thead>
 <tbody>${Array.from({ length: WEEKS }, (_, i) => html`<tr><th scope="row"><a href="/week/${i + 1}">Week ${i + 1}</a></th>${
-  weekDays(i + 1).map((day) => days[day - 1].night).map((kind) => html`<td class="night ${kind}"><span class="hide">${names[kind]}</span></td>`)}</tr>
+  weekDays(i + 1).map((day) => days[day - 1].night).map((kind) => html`<td class="night ${kind}"><span class="hide">${names[kind]}</span></td>`)}${
+  weekDays(i + 1).length < 7 && html`<td colspan="${7 - weekDays(i + 1).length}"></td>`}</tr>
 `)}</tbody></table>`;
 }
 

@@ -89,7 +89,8 @@ test('a browser that keeps no cookies says why nobody can log in', async () => {
   const page = await open(context, '/login');
   await page.route('**/api/login', async (route) => {
     const response = await route.fetch();
-    const { 'set-cookie': _, ...headers } = response.headers();
+    const headers = response.headers();
+    delete headers['set-cookie'];
     await context.clearCookies();
     await route.fulfill({ response, headers });
   });

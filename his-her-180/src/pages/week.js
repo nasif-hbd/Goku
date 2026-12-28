@@ -14,10 +14,10 @@ export async function weekPage({ env, now, me, book }, week) {
 
   const circle = (day) => {
     const { short, long } = dateOf(day);
-    const now = day === current;
+    const isToday = day === current;
     const photo = PHOTO_DAYS.includes(day);
-    const says = [`Day ${day}`, long, now && 'today', photo && 'photo day', done.has(day) && 'coloured in'].filter(Boolean).join(', ');
-    const look = [now && 'now', photo && 'photo', done.has(day) && 'on'].filter(Boolean).join(' ');
+    const says = [`Day ${day}`, long, isToday && 'today', photo && 'photo day', done.has(day) && 'coloured in'].filter(Boolean).join(', ');
+    const look = [isToday && 'now', photo && 'photo', done.has(day) && 'on'].filter(Boolean).join(' ');
     return html`<li><span aria-hidden="true">${short}</span><a class="${look}" href="/day/${day}" aria-label="${says}">${day}</a></li>`;
   };
 

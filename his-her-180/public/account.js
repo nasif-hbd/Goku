@@ -24,7 +24,7 @@ async function keyFrom(password, salt) {
 function isEasy(password) {
   const words = password.match(/\p{Lu}*[\p{Ll}\p{Lo}\p{M}]+|\p{Lu}+/gu) ?? [];
   const letters = words.join('');
-  return (words.length < 2 && letters.length < 15) || /^(qwe|qaz[wx]|asd|zxc|abcd|(.)\2{3})/iu.test(letters);
+  return (words.length < 2 && letters.length < 15) || /^(?:qwe|qaz[wx]|asd|zxc|abcd|(.)\1{3})/iu.test(letters);
 }
 
 const EASY = 'That’s easy to guess. Use a few words in a row, with spaces between them.';

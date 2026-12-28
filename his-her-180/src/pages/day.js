@@ -1,4 +1,4 @@
-import { DAYS, dateOf, PHOTO_DAYS, today, weekOf } from '../calendar.js';
+import { DAYS, PHOTO_DAYS, today, weekOf } from '../calendar.js';
 import { inline, lockedNote } from '../blocks.js';
 import { miniFlower } from '../flower.js';
 import { html, together } from '../html.js';
@@ -15,12 +15,12 @@ const step = ({ art, head, says, tick }) => html`<div class="step"><span class="
 <div><h2>${head}</h2>
 ${says}</div>${tick && html`${tick}<p class="status" role="status"></p>`}</div>`;
 
-const noteBox = (day, { text, rev, locked }) => html`<section class="note">
+const noteBox = (day, { text, rev, locked }) => html`<div class="note">
 <label for="note">Your note</label> <span class="hint" id="hint">Only shown to you</span>
 ${locked ? lockedNote : html`<textarea id="note" aria-describedby="hint" autocomplete="off" maxlength="${LONGEST_NOTE}" data-note="day-${day}" data-rev="${rev}">
 ${text}</textarea>
 <p class="status" role="status"></p>`}
-</section>`;
+</div>`;
 
 export async function dayPage({ env, now, me, book }, day) {
   if (day > DAYS) return null;

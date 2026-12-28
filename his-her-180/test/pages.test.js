@@ -476,6 +476,14 @@ test('“your notes” opens the newest month, and leads elsewhere only if there
   assert.match(textOf((await open('/notes', his)).html), /Nothing written here yet/);
 });
 
+test('a filled-in table keeps its columns, also where lines are shorter than others', async () => {
+  await save(her, 'opening', 'Monday\n\nTuesday\t3 miles\tfine\nFriday\t2 miles');
+  const { html } = await open('/notes/filled-in-pages', her);
+  const lines = [...html.matchAll(/<tr>([^]*?)<\/tr>/g)].map(([, line]) => [...line.matchAll(/<td>([^<]*)<\/td>/g)].map(([, cell]) => cell));
+  assert.deepEqual(lines, [['Monday', '', ''], ['Tuesday', '3 miles', 'fine'], ['Friday', '2 miles', '']]);
+  assertSound(html, 'filled-in pages');
+});
+
 test('beside each note is its day’s dot, coloured in or not', async () => {
   await save(her, 'day-8', 'eighth');
   await save(her, 'day-9', 'ninth');

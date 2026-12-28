@@ -11,7 +11,7 @@ import { days } from './open.js';
 
 /** What the book's own list calls a page. Pages it doesn't list go by their title. */
 export function labelOf(book, id) {
-  const listed = book.contents.items.find(([, page]) => page === id);
+  const listed = book.contents.items.find(([, to]) => to === id);
   return listed ? listed[0] : book.pages[id].title.join(' ');
 }
 
@@ -74,7 +74,7 @@ export async function coverPage({ env, me, book }) {
 <div class="begin"><p class="intro">${lines.join(' ')}</p>
 <a class="button" href="/today">Open today’s page</a>
 ${plant(me.who)}</div>
-<section class="card">${flowerSwitch(await flowerIsOn(env, me.who))}</section>
+<div class="card">${flowerSwitch(await flowerIsOn(env, me.who))}</div>
 <p class="last">${icon('shield')}${last}</p>
 </main>
 ${foot(theFlower, html`<a href="/book/${book.order[0]}">${labelOf(book, book.order[0])}</a>`)}`,
