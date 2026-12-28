@@ -55,7 +55,7 @@ function world({ databases = ['another'], secrets = [], passwords = [], loggedIn
         const out = answer(args, input);
         if (odd && args.join(' ').startsWith(odd)) return { ok: true, out: prints, err: '' };
         // Wrangler can print warnings above the JSON it was asked for.
-        return { ok: out !== null, out: typeof out === 'string' ? out : `A warning\n\n${JSON.stringify(out, null, 2)}\n`, err: '' };
+        return { ok: out !== null, out: typeof out === 'string' ? out : `A warning {with} [brackets]\n\n${JSON.stringify(out, null, 2)}\n`, err: '' };
       },
       ask: async (question) => { asked.push(question); return answers.shift() ?? ''; },
       print: (text) => said.push(text),
@@ -193,7 +193,7 @@ test('every command is about his-her-180, and none deletes anything but old link
     assert.equal(args.some((arg) => /^--(name|env|account)/.test(arg)), false, args.join(' '));
     assert.equal(args.includes('delete'), false);
     if (args[1] === 'execute') {
-      assert.match(args.at(-1), /^(SELECT who FROM accounts|DELETE FROM links WHERE who = '(his|her)'; INSERT INTO links \(digest, who, expires_at\) VALUES \('[0-9a-f]{64}', '\1', \(unixepoch\(\) \+ 1209600\) \* 1000\)|DELETE FROM links WHERE who = '(his|her)'; INSERT INTO links \(digest, who, expires_at\) VALUES \('[0-9a-f]{64}', '\3', \(unixepoch\(\) \+ 1209600\) \* 1000\))$/);
+      assert.match(args.at(-1), /^(?:SELECT who FROM accounts|DELETE FROM links WHERE who = '(his|her)'; INSERT INTO links \(digest, who, expires_at\) VALUES \('[0-9a-f]{64}', '\1', \(unixepoch\(\) \+ 1209600\) \* 1000\))$/);
     }
   }
 });
@@ -236,6 +236,7 @@ test('someone who has a password gets no new link unasked', async () => {
   const both = world({ passwords: ['her', 'his'] });
   await online(both.tools);
   assert.deepEqual(both.links(), []);
+  assert.doesNotMatch(both.said.join('\n'), /Set-up links/);
   assert.match(both.said.join('\n'), /npm run link -- his/);
 });
 
@@ -258,7 +259,8 @@ test('an answer from Wrangler that can’t be read stops everything, in plain wo
       assert.deepEqual(w.links(), []);
     }
   }
-  await stops(online(world({ odd: 'd1 list', prints: 'Something new\n' }).tools), /Something new/);
+  await stops(online(world({ odd: 'd1 list', prints: '\nSomething new\n\n' }).tools), /expect:\n\nSomething new\n\nNothing after/);
+  await stops(online(world({ odd: 'd1 list', prints: '\n' }).tools), /expect:\n\n\(nothing at all\)\n\nNothing after/);
 });
 
 test('any other surprise ends in plain words too, with what a helper needs to see', async (t) => {
@@ -284,6 +286,7 @@ test('opens the Cloudflare login if there is none, and stops if it isn’t finis
   await online(w.tools);
   assert.deepEqual(w.lines().slice(0, 3), ['whoami --json', 'login', 'whoami --json']);
   assert.equal(w.commands[1].terminal, true);
+  assert.match(w.said[0], /^Your browser opens now\. Log in to the Cloudflare account that has\nylarena\.online/);
   assert.equal(w.links().length, 2);
 
   const forLink = world({ loggedIn: false });
@@ -300,17 +303,31 @@ test('with several Cloudflare accounts the person picks one, and every step uses
   const w = world({ accounts, answers: ['yes', '2'] });
   await online(w.tools);
   assert.match(w.said.join('\n'), /1\. One\n.*2\. Two/);
+  assert.equal(w.asked[1], 'Which one has ylarena.online? Type its number: ');
   for (const { args, env } of w.commands.slice(1)) assert.equal(env.CLOUDFLARE_ACCOUNT_ID, 'a2', args.join(' '));
+
+  const forLink = world({ accounts, answers: ['2'] });
+  await link('his', forLink.tools);
+  assert.deepEqual(forLink.commands.map(({ args, env }) => [args[0], env.CLOUDFLARE_ACCOUNT_ID]), [['whoami', undefined], ['d1', 'a2']]);
 
   for (const answer of ['', '0', '3', 'Two']) {
     const lost = world({ accounts, answers: ['yes', answer] });
     await stops(online(lost.tools), /Nothing was changed/);
     assert.deepEqual(lost.lines(), ['whoami --json']);
   }
+
+  // A key made for one account only may not be allowed to see which one that is. Wrangler knows.
+  const unnamed = world({ accounts: [] });
+  await online(unnamed.tools);
+  for (const { args, env } of unnamed.commands) assert.deepEqual(env, {}, args.join(' '));
 });
 
 test('waits until the address shows the new site', async () => {
   const w = world({ sees: [oldSite, oldSite, { url: '', text: '' }, newSite] });
+  let waiting = false;
+  const { look } = w.tools;
+  w.tools.look = async () => { assert.equal(waiting, false, 'looks again before the pause is over'); return look(); };
+  w.tools.pause = async () => { waiting = true; await new Promise(setImmediate); waiting = false; };
   await online(w.tools);
   assert.doesNotMatch(w.said.join('\n'), /few minutes/);
   assert.equal(isOurs(newSite), true);

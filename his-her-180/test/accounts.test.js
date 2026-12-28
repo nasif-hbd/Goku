@@ -56,11 +56,15 @@ test('a new link resets the password and logs every phone out', async () => {
   await api.db.prepare("UPDATE accounts SET flower_open = 1 WHERE who = 'her'").run();
   const spare = await api.link('her');
 
-  const fresh = await api.account('her');
+  const [salt, key] = [secret(16), secret()];
+  const fresh = await api.account('her', { salt, key });
   assert.equal(await loggedIn(old), false);
   assert.ok(await loggedIn(fresh));
   assert.ok(await loggedIn(his), 'the other person stays logged in');
-  assert.equal((await api.post('/api/login', { who: 'her', key: oldKey })).status, 401);
+  const withOld = await api.post('/api/login', { who: 'her', key: oldKey });
+  assert.equal(withOld.status, 401);
+  assert.deepEqual(await withOld.json(), { salt });
+  assert.equal((await api.post('/api/login', { who: 'her', key })).status, 200, 'the new password works');
   assert.equal((await api.post('/api/start/look', { token: spare })).status, 410, 'her other links stop working too');
   const { flower_open } = await api.db.prepare("SELECT flower_open FROM accounts WHERE who = 'her'").first();
   assert.equal(flower_open, 1);
@@ -96,13 +100,16 @@ test('the eleventh try from one address waits', async () => {
   await api.account('his');
   const wrong = (ip) => api.post('/api/login', { who: 'his', key: secret() }, { ip });
   for (let i = 0; i < 10; i++) assert.equal((await wrong('198.51.100.7')).status, 401);
-  await api.setNow(START + 5 * MINUTE);
-  const eleventh = await wrong('198.51.100.7');
-  assert.equal(eleventh.status, 429);
-  assert.deepEqual(await eleventh.json(), { minutes: 10 });
+  for (const [after, minutes] of [[5 * MINUTE, 10], [5 * MINUTE + 1, 10], [6 * MINUTE, 9], [15 * MINUTE - 1, 1]]) {
+    await api.setNow(START + after);
+    const eleventh = await wrong('198.51.100.7');
+    assert.equal(eleventh.status, 429);
+    assert.deepEqual(await eleventh.json(), { minutes }, `after ${after} ms`);
+  }
   assert.equal((await wrong('198.51.100.8')).status, 401, 'another address can still try');
   await api.setNow(START + 15 * MINUTE);
-  assert.equal((await wrong('198.51.100.7')).status, 401, 'after 15 minutes it can try again');
+  for (let i = 0; i < 10; i++) assert.equal((await wrong('198.51.100.7')).status, 401, 'after 15 minutes it has ten tries again');
+  assert.equal((await wrong('198.51.100.7')).status, 429);
 });
 
 test('one address cannot use up the tries of everyone else', async () => {
@@ -192,11 +199,20 @@ test('a device is forgotten a year after its last login', async () => {
   assert.equal((await logIn()).status, 429, 'a stranger again');
   await api.setNow(START + 730 * DAY + 60 * MINUTE);
   assert.equal((await logIn()).status, 200);
-  assert.equal(await api.db.prepare('SELECT count(*) AS n FROM devices').first('n'), 1, 'only the new one is still there');
+  for (const [table, rows] of [['devices', 1], ['sessions', 1], ['attempts', 1]]) {
+    assert.equal(await api.db.prepare(`SELECT count(*) AS n FROM ${table}`).first('n'), rows, `nothing old stays in ${table}`);
+  }
 });
 
 test('a made-up device has no tries of its own', async () => {
-  await api.account('his');
+  const key = secret();
+  await api.account('his', { key });
+  // Someone could have put it there. What a device is known by from now on is a secret of this login.
+  const madeUp = `__Host-hh180-device=${secret()}`;
+  const response = await api.post('/api/login', { who: 'his', key }, { cookie: madeUp });
+  assert.equal(response.status, 200);
+  assert.equal(cookieOf(response).includes(madeUp), false);
+
   const wrong = () => api.post('/api/login', { who: 'his', key: secret() }, { cookie: `__Host-hh180-device=${secret()}` });
   for (let i = 0; i < 10; i++) assert.equal((await wrong()).status, 401);
   assert.equal((await wrong()).status, 429);
@@ -228,6 +244,18 @@ test('phones on the same IPv6 network share their tries', async () => {
   for (let i = 0; i < 10; i++) assert.equal((await wrong(`2001:db8:1:2::${i}`)).status, 401);
   assert.equal((await wrong('2001:db8:1:2:a:b:c:d')).status, 429);
   assert.equal((await wrong('2001:db8:1:3::1')).status, 401);
+
+  // An address can be written shorter where it has zeros, and is still the same one.
+  for (const [network, others] of [
+    [['2001:db8:5::1', '2001:db8:5::2', '2001:db8:5:0:a:b:c:d'], ['2001:db8:5:1::1', '2001:db8:0:5::1']],
+    [['2001:db8::1:2:3:4:5', '2001:db8:0:1::9'], ['2001:db8::1', '2001:db8:0:2::9', '2a00:db8:0:1::9']],
+    [['2001:db8:1:23::1', '2001:db8:1:23:4::'], ['2001:db8:12:3::1']],
+  ]) {
+    await api.db.prepare('DELETE FROM attempts').run();
+    for (let i = 0; i < 10; i++) assert.equal((await wrong(network[i % network.length])).status, 401);
+    for (const ip of network) assert.equal((await wrong(ip)).status, 429, ip);
+    for (const ip of others) assert.equal((await wrong(ip)).status, 401, ip);
+  }
 });
 
 test('parallel tries are all counted', async () => {
@@ -282,10 +310,21 @@ test('the same password change sent twice counts once', async () => {
 });
 
 test('guessing the old password in settings is limited too', async () => {
-  const cookie = await api.account('her');
+  let key = secret();
+  const cookie = await api.account('her', { key });
   const guess = () => api.post('/api/password', { key: secret(), salt: secret(16), newKey: secret() }, { cookie });
+  for (let round = 0; round < 2; round++) {
+    for (let i = 0; i < 9; i++) assert.equal((await guess()).status, 403);
+    const newKey = secret();
+    assert.equal((await api.post('/api/password', { key, salt: secret(16), newKey }, { cookie })).status, 200, 'the right one clears the wrong tries');
+    key = newKey;
+  }
   for (let i = 0; i < 10; i++) assert.equal((await guess()).status, 403);
-  assert.equal((await guess()).status, 429);
+  const eleventh = await guess();
+  assert.equal(eleventh.status, 429);
+  assert.deepEqual(await eleventh.json(), { minutes: 15 });
+  await api.setNow(START + 15 * MINUTE);
+  assert.equal((await guess()).status, 403);
 });
 
 test('logging out ends this login and no other', async () => {
@@ -346,7 +385,9 @@ test('a session lasts the whole 180 days', async () => {
   const cookie = await api.account('her');
   await api.setNow(at('2027-06-29 23:59'));
   assert.ok(await loggedIn(cookie));
-  await api.setNow(at('2027-12-27 10:00'));
+  await api.setNow(at('2027-12-26 10:00') - 1);
+  assert.ok(await loggedIn(cookie));
+  await api.setNow(at('2027-12-26 10:00'));
   assert.equal(await loggedIn(cookie), false, 'and ends after a year');
 });
 
@@ -376,6 +417,22 @@ test('malformed requests are refused and change nothing', async () => {
     { ...good, key: 'short' }, { ...good, salt: '' }, { ...good, salt: secret(17) }, { ...good, key: undefined },
     { ...good, key: { toString: 'x' } }, { ...good, token: 5 }, null, [], 'text', 7,
   ]) assert.equal((await api.post('/api/start', body)).status, 400, JSON.stringify(body));
+  // One letter more, in front or behind, is not the same thing.
+  const key = secret();
+  const his = await api.account('his', { key });
+  for (const [to, body, options] of [
+    ['/api/start', good],
+    ['/api/start/look', { token }],
+    ['/api/login', { who: 'his', key }],
+    ['/api/password', { key, salt: secret(16), newKey: secret() }, { cookie: his }],
+  ]) {
+    for (const [name, value] of Object.entries(body)) {
+      for (const odd of [`a${value}`, `${value}a`, `${value}\n`, `\n${value}`, '', null, undefined]) {
+        assert.equal((await api.post(to, { ...body, [name]: odd }, options)).status, 400, `${to}, ${name}: ${JSON.stringify(odd)}`);
+      }
+    }
+  }
+  assert.equal(await api.db.prepare('SELECT count(*) AS n FROM attempts').first('n'), 0, 'none of these is a try');
   assert.equal((await api.post('/api/login', { who: 'them', key: secret() })).status, 400);
   assert.equal((await api.post('/api/start/look', { token })).status, 200, 'the link still works');
   assert.equal((await api.post('/api/nothing', {})).status, 404);
