@@ -7,6 +7,9 @@ import { icon } from '../icons.js';
 const PINE = '#0f3028';
 export const ACCENT = { his: '#f5dc4b', her: '#f7a9c2' };
 
+/** What the browser's tab says. Titles from the books are sentences: "One a day." becomes "One a day, her180". */
+const tab = (title, site) => (title ? title.replace(/\.$/, '') + (title.endsWith('?') ? ' ' : ', ') + site : site);
+
 /**
  * `look` is a class for the whole page; `theme` colours the phone's own bar at the top; `passwords` is
  * true if there is one to type. What comes back still needs to know where the files are: see src/files.js.
@@ -15,7 +18,7 @@ export const page = ({ title, who, look, theme = PINE, passwords = false, body }
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>${title && `${title}, `}${who ? `${who}180` : 'his & her 180'}</title>
+<title>${tab(title, who ? `${who}180` : 'his & her 180')}</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="${theme}">

@@ -87,10 +87,11 @@ function assertNamed(html, tags, ids, where) {
   for (const { index, 0: button } of html.matchAll(/<button\b[^>]*data-(?:mark|act)=[^>]*>/g)) {
     const line = tagsOf(html.slice(index)).find((t) => t.attrs.class === 'status');
     assert.equal(line?.attrs.role, 'status', `${where}: no line says what became of ${button}`);
+    if (button.includes('data-mark')) assert.match(html.slice(index).split('</button>')[1], /^\s*<p class="status"/, `${where}: no line of its own for ${button}`);
   }
 }
 
-/** Opens every page that can be reached from `start`. Returns Map of path to HTML. */
+/** Opens every page that can be reached from `start`, and checks the places on them that links lead to. Returns Map of path to HTML. */
 export async function crawl(get, start) {
   const pages = new Map();
   let next = [start];
@@ -102,6 +103,10 @@ export async function crawl(get, start) {
     }
     const found = opened.flatMap(([path]) => linksOf(pages.get(path))).filter((to) => to.startsWith('/')).map((to) => to.split('#')[0]);
     next = [...new Set([...next, ...found])].filter((path) => !pages.has(path));
+  }
+  for (const to of new Set([...pages.values()].flatMap(linksOf).filter((to) => /^\/.*#/.test(to)))) {
+    const [path, id] = to.split('#');
+    assert.ok(tagsOf(pages.get(path)).some((t) => t.attrs.id === id), `nothing on ${path} is called ${id}`);
   }
   return pages;
 }

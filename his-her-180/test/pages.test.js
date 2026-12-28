@@ -5,6 +5,7 @@ import { runInNewContext } from 'node:vm';
 import { blocksOf, inline } from '../src/blocks.js';
 import { fileAt, folderOf } from '../src/files.js';
 import { DOTS } from '../src/flower.js';
+import { page } from '../src/pages/layout.js';
 import { books } from './fixture.js';
 import { at, SITE, startApi } from './helpers.js';
 import { assertSays, assertSound, bookTexts, crawl, linksOf, tagsOf, textOf, typedCells, typedNote } from './html.js';
@@ -204,6 +205,50 @@ test('while nobody has used a set-up link, the login page has nothing to fill in
   assert.ok(!filesOf(html).includes('/files/v1/account.js'));
 });
 
+// Every page
+
+test('each kind of page has its title, its colours, its heading and its links at the foot', async () => {
+  await save(her, 'opening', 'x');
+  const said = (html, part) => textOf(`<body>${part.exec(html)?.[1] ?? ''}`);
+  const look = (html) => {
+    const [body] = tagsOf(html).filter((t) => t.name === 'body');
+    const [band] = tagsOf(html).filter((t) => t.name === 'header');
+    return [said(html, /<title>([^]*?)<\/title>/), body.attrs.class, body.attrs['data-who'], having(html, 'content').find((t) => t.attrs.name === 'theme-color').attrs.content,
+      band?.attrs.class, said(html, /<p class="kicker">([^]*?)<\/p>/), said(html, /<h1\b[^>]*>([^]*?)<\/h1>/), said(html, /<h1\b[^>]*>[^]*?<em>([^]*?)<\/em>/),
+      linksOf(/<nav class="foot"[^]*?<\/nav>/.exec(html)?.[0] ?? '').join(' ')];
+  };
+  const [night, yellow, pink] = ['#0f3028', '#f5dc4b', '#f7a9c2'];
+  const last = 'her closing words, after a half-year. Take a break.';
+  for (const [now, path, cookie, ...expected] of [
+    ['2027-01-10', '/', null, 'his & her 180', 'dark both', undefined, night, undefined, '', 'Day 10 Sunday 10 January', 'Sunday 10 January', ''],
+    ['2027-01-10', '/login', null, 'Log in, his & her 180', 'dark door', undefined, night, undefined, '', 'Log in', '', ''],
+    ['2027-01-10', '/start', null, 'Choose a password, his & her 180', 'dark door', undefined, night, undefined, '', 'Choose a password.', 'a password.', ''],
+    ['2027-01-10', '/nope', his, 'Not found, his & her 180', 'dark message', undefined, night, undefined, '', 'There’s no page here', '', ''],
+    ['2027-01-10', '/cover', his, 'his180', 'his dark cover', 'his', night, undefined, 'his kicker', 'his cover accent.', 'accent.', '/flower /book/how'],
+    ['2026-12-31', '/today', her, 'her few jobs, her180', 'her', 'her', night, 'top', 'her before kicker', 'her few jobs.', 'jobs.', '/flower /book'],
+    ['2027-01-10', '/today', her, 'Day 10, her180', 'her a-day', 'her', night, 'top', 'Sunday 10 January', 'Day 10 her title 10', 'her title 10', '/flower /week/2'],
+    ['2027-06-30', '/today', her, 'The last page, her180', 'her dark closing', 'her', night, undefined, '', last, last, '/flower /day/180'],
+    ['2027-01-10', '/day/9', his, 'Day 9, his180', 'his a-day', 'his', night, 'top', 'Saturday 9 January', 'Day 9 his title 9', 'his title 9', '/flower /today /week/2'],
+    ['2027-01-10', '/day/30', his, 'Day 30, his180', 'his a-day', 'his', yellow, 'top photo', 'Saturday 30 January', 'Day 30 his title 30', 'his title 30', '/flower /today /week/5'],
+    ['2027-01-10', '/day/30', her, 'Day 30, her180', 'her a-day', 'her', pink, 'top photo', 'Saturday 30 January', 'Day 30 her title 30', 'her title 30', '/flower /today /week/5'],
+    ['2027-01-10', '/week/3', her, 'Week 3, her180', 'her dark a-week', 'her', night, undefined, 'Week 3 her dates 3', `<script>alert("week 3")</script> & 'more' week.`, 'week.', '/flower /today'],
+    ['2027-01-10', '/flower', her, 'Your flower, her180', 'her dark a-flower', 'her', night, undefined, '', 'Your flower', '', '/book /today'],
+    ['2027-01-10', '/book', his, 'Find a page, his180', 'his', 'his', night, 'top one', 'his contents', 'Find something.', 'something.', '/flower /today'],
+    ['2027-01-10', '/book/how', her, 'One a day, her180', 'her', 'her', night, 'top', 'her start', 'One a day.', 'a day.', '/flower /today'],
+    ['2027-01-10', '/notes', her, 'Your notes, her180', 'her', 'her', night, 'top one', 'Only shown to you', 'Your notes.', 'notes.', '/flower /today'],
+    ['2027-01-10', '/settings', his, 'Settings, his180', 'his', 'his', night, 'top one', 'his180', 'Your settings.', 'settings.', '/flower /today'],
+  ]) {
+    await api.setNow(at(`${now} 12:00`));
+    assert.deepEqual(look((await open(path, cookie)).html), expected, path);
+  }
+});
+
+test('in the browser’s tab, a title loses its full stop but not its question mark', () => {
+  const tab = (title) => /<title>([^<]*)</.exec(page({ title, who: 'her', body: '' })('/files/v1'))[1];
+  assert.equal(tab('One a day. Not two.'), 'One a day. Not two, her180');
+  assert.equal(tab('Does it help?'), 'Does it help? her180');
+});
+
 // Each person's own book
 
 test('every page of the book renders, says what the book says, and every link on it opens', async () => {
@@ -324,6 +369,14 @@ test('the flower marks today, and every other day’s page leads back to it', as
   assert.deepEqual(marked.map((t) => [t.attrs.href, t.attrs['aria-label']]), [['/day/10', 'Day 10, today']]);
   assert.ok(linksOf((await open('/day/9', her)).html).includes('/today'));
   assert.ok(!linksOf((await open('/day/10', her)).html).includes('/today'));
+});
+
+test('the flower leads to everything else', async () => {
+  const [, list] = /<ul class="list">([^]*?)<\/ul>/.exec((await open('/flower', her)).html);
+  const ways = [...list.matchAll(/<a href="([^"]*)">([^]*?)<\/a>/g)];
+  assert.deepEqual(ways.map(([, to, inside]) => [to, textOf(`<body>${inside}`)]),
+    [['/', 'Both flowers'], ['/book', 'Find a page'], ['/book#weeks', 'Find a week'], ['/notes', 'Your notes'], ['/settings', 'Settings']]);
+  assert.equal(new Set(ways.map(([, , inside]) => inside.match(/<svg[^]*<\/svg>/)[0])).size, 5, 'each has a picture of its own');
 });
 
 test('the words under the flower say how to find photo days and today', async () => {
@@ -500,7 +553,7 @@ test('beside each note is its day’s dot, coloured in or not', async () => {
     ['', 'Day 8 Friday 8 January eighth'],
     ['class="on"', 'Day 9 Saturday 9 January, coloured in ninth'],
   ]);
-  assert.deepEqual((await entries('/notes/filled-in-pages')).map(([attrs]) => attrs), ['']);
+  assert.deepEqual(await entries('/notes/filled-in-pages'), [['', `${books.her.contents.items.find(([, id]) => id === 'opening')[0]} filled in`]]);
 });
 
 test('a note that can’t be opened says so, and can’t be typed over', async () => {
