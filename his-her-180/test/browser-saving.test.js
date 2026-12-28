@@ -369,6 +369,30 @@ test('a phone without any room left still saves a note, and never says that it k
   await says(page, 'You’re logged out. Log in to save this. Copy what you typed first, as this device has no room to keep it.');
 });
 
+test('once there is room again, a note is kept on the phone like any other', async () => {
+  const context = await phone('her');
+  await context.addInitScript(() => {
+    const { setItem } = Storage.prototype;
+    window.full = true;
+    Storage.prototype.setItem = function set(...args) {
+      if (window.full) throw new DOMException('No room', 'QuotaExceededError');
+      setItem.apply(this, args);
+    };
+  });
+  const page = await open(context, '/today');
+  await context.setOffline(true);
+  await write(page, 'A walk');
+  await says(page, 'This device has no room to keep it');
+  await page.evaluate(() => { window.full = false; });
+  await write(page, 'A walk, then tea');
+  await says(page, NOT_SAVED_YET);
+  assert.deepEqual(await kept(page), ['hh180:her:day-10']);
+  await context.setOffline(false);
+  await saved(page);
+  assert.equal(await noteOf('her'), 'A walk, then tea');
+  assert.deepEqual(await kept(page), []);
+});
+
 test('the list of notes has one that was still on the phone', async () => {
   const context = await phone('her');
   for (const [list, text] of [['/notes', 'typed on the bus'], ['/notes/january', 'typed on the train']]) {
@@ -566,6 +590,20 @@ test('a filled-in table that is still on the phone comes back into its boxes', a
   assert.equal(await noteOf('her', 'opening'), '\t5 days\t\n\t\t\nthird line');
 });
 
+test('two copies of a filled-in table: the other one is shown without its empty boxes, and fits into them', async () => {
+  const [one, two] = [await open(await phone('her'), '/book/opening'), await open(await phone('her'), '/book/opening')];
+  for (const [nth, text] of [[0, '3 March'], [2, '5 days'], [7, 'later']]) await one.locator('[data-cell]').nth(nth).fill(text);
+  await saved(one);
+  await two.locator('[data-cell]').nth(4).fill('mine');
+  await two.locator('[data-cell]').nth(4).blur();
+  await says(two, TWO_COPIES);
+  assert.equal(await two.locator('.choice blockquote').textContent(), '3 March, 5 days\nlater');
+  await press(two, 'Use the other copy');
+  await expect(two.locator('[data-cell]').nth(0)).toBeFocused();
+  assert.deepEqual(await two.locator('[data-cell]').evaluateAll((all) => all.map((cell) => cell.value)),
+    ['3 March', '', '5 days', '', '', '', '', 'later', '']);
+});
+
 test('in the fill-in table the Enter key goes to the next box', async () => {
   const page = await open(await phone('her'), '/book/opening');
   const cells = page.locator('[data-cell]');
@@ -577,6 +615,7 @@ test('in the fill-in table the Enter key goes to the next box', async () => {
   await cells.nth(8).click();
   await page.keyboard.type('last');
   await page.keyboard.press('Enter');
+  await expect(cells.nth(8)).not.toBeFocused();
   await saved(page);
   assert.equal(await noteOf('her', 'opening'), '19 Jan\t5 days\t\n\t\t\n\t\tlast');
 });
@@ -666,6 +705,35 @@ test('a page left open overnight shows the new day when you come back', async ()
   await page.clock.fastForward('11:00');
   await turn(page, 'visible');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Day 11');
+});
+
+test('coming back waits for a tap that is still on its way', async () => {
+  const page = await (await phone('her')).newPage();
+  await page.clock.install({ time: DAY_TEN });
+  await page.goto('/today');
+  await page.evaluate(() => { window.sameLoad = true; });
+  let answer;
+  const answered = new Promise((resolve) => { answer = resolve; });
+  await page.route('**/api/mark', async (route) => {
+    await answered;
+    await route.continue();
+  });
+  await colour(page).click();
+  await turn(page, 'hidden');
+  await page.clock.setSystemTime(DAY_TEN + 2 * 60 * 60_000); // the phone had stopped the page
+  await turn(page, 'visible');
+  await page.waitForTimeout(300);
+  assert.equal(await page.evaluate(() => window.sameLoad), true);
+  answer();
+  await becomes(async () => (await marksOf('her')).done, true);
+  await isOn(colour(page));
+
+  // The next time nothing is on its way.
+  await turn(page, 'hidden');
+  await page.clock.setSystemTime(DAY_TEN + 4 * 60 * 60_000);
+  await turn(page, 'visible');
+  await becomes(() => page.evaluate(() => window.sameLoad), undefined);
+  await isOn(colour(page));
 });
 
 test('coming back never throws away what is being typed', async () => {

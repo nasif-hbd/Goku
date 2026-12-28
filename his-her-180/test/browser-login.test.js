@@ -213,6 +213,7 @@ async function change(page, from, to) {
 }
 
 test('changing the password works, twice in a row too', async () => {
+  const saltOf = async (who) => (await open(await phone(), '/login')).locator(`.pick.${who} input`).getAttribute('data-salt');
   await site.account('her', PASSWORD);
   const page = await open(await phone('her'), '/settings');
   await change(page, 'something else', 'a second password');
@@ -224,8 +225,10 @@ test('changing the password works, twice in a row too', async () => {
   await change(page, PASSWORD, 'a second password');
   await says(page, 'Password changed.');
   await expect(page.getByLabel('Current password')).toHaveValue('');
+  const salt = await saltOf('her');
   await change(page, 'a second password', 'a third password');
   await says(page, 'Password changed.');
+  assert.notEqual(await saltOf('her'), salt, 'every password has a salt of its own');
 
   const other = await open(await phone(), '/login');
   await logIn(other, 'her', 'a third password');
