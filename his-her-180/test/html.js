@@ -87,6 +87,9 @@ function assertNamed(html, tags, ids, where) {
   for (const [tag, , inside] of html.matchAll(/<(button|a)\b[^>]*>([^]*?)<\/\1>/g)) {
     assert.ok(textIn(inside) || hasName(tagsOf(tag)[0]), `${where}: nothing says where this leads or what it does: ${tag}`);
   }
+  for (const { name, attrs } of tags) for (const key of ['aria-pressed', 'aria-checked']) {
+    if (key in attrs) assert.match(attrs[key], /^(true|false)$/, `${where}: <${name}> is neither on nor off`);
+  }
   for (const { index, 0: button } of html.matchAll(/<button\b[^>]*data-(?:mark|act)=[^>]*>/g)) {
     const line = tagsOf(html.slice(index)).find((t) => t.attrs.class === 'status');
     assert.equal(line?.attrs.role, 'status', `${where}: no line says what became of ${button}`);

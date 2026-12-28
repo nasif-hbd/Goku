@@ -21,6 +21,7 @@ const PAGES = {
   'day-1': ['/day/1', 'his'],
   'day-8-locked': ['/day/8', 'her'],
   'day-10': ['/day/10', 'her'],
+  'day-10-untouched': ['/day/10', 'his'],
   'day-30': ['/day/30', 'her'],
   'day-180': ['/day/180', 'his'],
   closing: ['/closing', 'his'],
