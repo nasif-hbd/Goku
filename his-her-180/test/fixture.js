@@ -68,7 +68,7 @@ function book(who) {
       ask: ['Together', `${who} question ${week}?`],
     })),
     days: range(180).map((day) => ({
-      pdf: 40 + day, date: dateOf(day).long, title: day === 1 ? X('day title') : day === 100 ? 'Walk a half-mile further' : `${who} title ${day}`,
+      pdf: 40 + day, date: dateOf(day).long, title: { 1: X('day title'), 30: `${who} consideration`, 100: 'Walk a half-mile further' }[day] ?? `${who} title ${day}`,
       body: [`${who} body ${day}, see `, { to: day % 2 ? 'second' : own, x: 'that page' }, day === 1 ? X('body') : '.'],
       night: night(day),
       tonight: { head: day === 1 ? X('tonight') : `${who} tonight ${day}`, chips: [[day === 1 ? X('chip') : 'First step', false], ['Special step', night(day) !== 'small'], ['First step', false]] },

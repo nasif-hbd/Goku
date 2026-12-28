@@ -463,8 +463,10 @@ test('with everything twice as large on a phone, words stay whole and nothing st
   await write(note, 'something to find under /notes');
   await saved(note);
   for (const [who, paths] of SCREENS) {
-    const page = await (await phone(who, { viewport: { width: 195, height: 422 }, reducedMotion: 'reduce' })).newPage();
-    for (const path of paths) {
+    const page = await (await phone(who, { reducedMotion: 'reduce' })).newPage();
+    // Half of 390 and of 360 px, the widths of most phones.
+    for (const width of [195, 180]) for (const path of paths) {
+      await page.setViewportSize({ width, height: 422 });
       await page.goto(path);
       const [out, broken] = await page.evaluate(() => {
         const visible = (e) => e instanceof HTMLElement && !e.closest('.hide') && e.getClientRects().length > 0;
@@ -477,8 +479,8 @@ test('with everything twice as large on a phone, words stay whole and nothing st
           range.setEnd(text, from + length);
           return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1;
         };
-        // Only what has no space in it for more than 12 letters may have to be broken.
-        const broken = (text) => [...text.data.matchAll(/(?<!\S)\S{1,12}(?!\S)/g)].flatMap((part) =>
+        // Only what has no space in it for more than 13 letters may have to be broken. The longest word in a title has 13.
+        const broken = (text) => [...text.data.matchAll(/(?<!\S)\S{1,13}(?!\S)/g)].flatMap((part) =>
           [...part[0].matchAll(/[\p{L}\p{N}]+/gu)].filter((word) => isBroken(text, part.index + word.index, word[0].length)).map(([word]) => word));
         return [
           [...document.querySelectorAll('body *')].filter((e) => visible(e) && (e.getBoundingClientRect().right > innerWidth + 1 || e.getBoundingClientRect().left < -1))
@@ -486,13 +488,19 @@ test('with everything twice as large on a phone, words stay whole and nothing st
           texts.flatMap(broken),
         ];
       });
-      assert.deepEqual(out, [], `${path}: sticks out`);
-      assert.deepEqual(broken, [], `${path}: broken words`);
+      assert.deepEqual(out, [], `${path} at ${width} px: sticks out`);
+      assert.deepEqual(broken, [], `${path} at ${width} px: broken words`);
       // Drawings that go on beyond the screen are cut off by the part they belong to. Phones are lax about it at the body.
       const wide = await page.evaluate(() => [document.documentElement, document.body].map((e) => e.scrollWidth));
-      assert.deepEqual(wide, [195, 195], `${path} scrolls sideways`);
-      const gaps = await page.evaluate(() => [...document.querySelectorAll('.foot a + a')].map((e) => e.getBoundingClientRect().x - e.previousElementSibling.getBoundingClientRect().right));
-      assert.ok(gaps.every((gap) => gap >= 8), `${path}: links at the foot are only ${gaps} px apart`);
+      assert.deepEqual(wide, [width, width], `${path} at ${width} px scrolls sideways`);
+      const gaps = await page.evaluate(() => [...document.querySelectorAll('.foot a')].map((e) => (e.nextElementSibling?.getBoundingClientRect().x ?? innerWidth) - e.getBoundingClientRect().right));
+      assert.ok(gaps.every((gap) => gap >= 8), `${path} at ${width} px: only ${gaps} px between the links at the foot and to the edge`);
+      const over = await page.evaluate(() => [...document.querySelectorAll('.nights th a')].filter((e) => {
+        const words = document.createRange();
+        words.selectNodeContents(e);
+        return words.getBoundingClientRect().right > e.closest('tr').querySelector('td').getBoundingClientRect().left;
+      }).map((e) => e.textContent));
+      assert.deepEqual(over, [], `${path} at ${width} px: runs into the first night`);
     }
   }
 });

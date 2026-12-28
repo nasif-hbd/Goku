@@ -273,14 +273,14 @@ form label { display: block; margin-top: 1.1rem; font-size: .94rem; font-weight:
 form input:not([type=radio], [type=checkbox], .hide) { display: block; width: 100%; min-height: 3.1rem; margin-top: .4rem; padding: .5rem 1rem; border: 1px solid var(--tap); border-radius: 1rem; background: #fff; color: var(--ink); }
 form .button { margin-top: 1.4rem; }
 form .status:not(:empty) { margin-top: 1rem; }
-fieldset { border: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+fieldset { border: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
 fieldset + p { margin-top: .75rem; }
 legend { margin-bottom: .5rem; font-size: .94rem; font-weight: 600; }
 .pick { position: relative; margin: 0; }
 .pick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .pick span { display: flex; flex-direction: column; align-items: center; overflow: hidden; border: 2px solid var(--pine-edge); border-radius: 1.25rem; background: radial-gradient(80% 60% at 50% 70%, var(--glow), #12382e) no-repeat 0 0 / 100% calc(100% - 1.5rem), var(--soil); font-size: 1.1rem; }
-.pick .plant { width: auto; height: 8.6rem; margin: .8rem 0 -.75rem; --ground: .75rem; }
-.pick i { position: relative; width: 100%; padding: .5rem; background: var(--soil); font-style: normal; font-weight: 600; text-align: center; }
+.pick .plant { width: min(100%, 4.73rem); height: auto; margin: .8rem 0 -.75rem; --ground: .75rem; }
+.pick i { position: relative; width: 100%; padding: .5rem 0; background: var(--soil); font-style: normal; font-weight: 600; text-align: center; }
 .pick b { color: var(--accent); }
 .pick input:checked + span { border-color: var(--accent); background-color: var(--accent); }
 .pick input:checked + span i { background: var(--accent); color: var(--ink); }
@@ -379,7 +379,7 @@ figure:not(.open) > .drawing { background: #fff; border: 1px solid var(--line); 
 .halves figcaption b { font-size: .97rem; }
 
 .key { display: flex; flex-wrap: wrap; gap: .2rem 1.1rem; list-style: none; font-size: .875rem; }
-.key li { display: flex; align-items: center; gap: .35rem; }
+.key li { display: flex; align-items: center; gap: .35rem; overflow-wrap: anywhere; }
 .night::before { content: ''; display: block; width: .8rem; height: .8rem; border-radius: 50%; }
 .full::before { background: var(--fill); }
 .ring::before, .his .full::before { border: 1.6px solid var(--ink); }
@@ -437,6 +437,16 @@ figure:not(.open) > .drawing { background: #fff; border: 1px solid var(--line); 
   .nights [scope=col] { padding-inline: 0; font-size: .58rem; }
   .fill textarea, .fill th { padding-inline: .25rem; }
   .fill th { font-size: .75rem; }
+}
+/* A phone with everything twice as large. */
+@media (max-width: 12.5rem) {
+  .badge, .foot a:nth-last-child(3) svg { display: none; }
+  .step { display: block; }
+  .top h1, .top h2 { font-size: 1.7rem; }
+  .a-day .top em { font-size: 1.4rem; }
+  .nights tr:first-child > :first-child { width: 28%; }
+  .nights [scope=col] { font-size: .5rem; }
+  .fill th { padding-inline: .2rem; font-size: .7rem; }
 }
 
 @media (min-width: 60rem) {
