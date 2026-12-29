@@ -15,7 +15,8 @@ the ones here.
 ## 2. Connect it
 
 1. Open **Workers & Pages**, then the project that has 180.ylarena.online.
-2. Under **Settings**, **Bindings**, choose **Add**, then **D1 database**.
+2. Under **Settings**, **Bindings**, choose **Add**, then **D1 database**. If you can
+   choose between Production and Preview there, it's **Production**.
 3. Write `RECORDS` as the variable name, choose `his-her-180` and save. If another
    database is connected there already, leave it. It belongs to the old app.
 
