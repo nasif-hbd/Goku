@@ -249,7 +249,7 @@ test('the books stay locked until one of the links has been opened', async () =>
     assert.equal(response.status, 503, path);
     const html = await response.text();
     assertSound(html, path);
-    assert.match(textOf(html), /locked.*the zip/is);
+    assert.match(textOf(html), new RegExp(`locked.*${ZIP}`, 's'));
     assert.deepEqual(tagsOf(html).filter((t) => 'data-link' in t.attrs).map((t) => t.attrs['data-link']), ['her'], 'her own link is enough');
   }
   assert.equal((await site.post('/api/note', { page: 'day-3', text: 'x', rev: 0 }, { cookie })).status, 503);
@@ -284,6 +284,9 @@ test('the file gives nothing away: no word of the books, no link and no key', as
   assert.notEqual(contentsOf({ books, keys }).books.his, contents.books.his);
 });
 
+/** What npm run pack makes. */
+const ZIP = 'his-her-180-site.zip';
+
 /** A folder like private/, with the made-up books in it. */
 function privateFolder() {
   const path = join(folder(), 'private');
@@ -293,14 +296,15 @@ function privateFolder() {
 }
 
 test('npm run pack makes one zip: the site in it, and the set-up links where no upload takes them', async () => {
-  const from = privateFolder();
-  const target = join(folder(), 'his-her-180.zip');
+  const [from, to] = [privateFolder(), folder()];
   const said = [];
   const make = () => {
-    pack({ folder: from, print: (text) => said.push(text), target });
-    return unzip(readFileSync(target));
+    pack({ folder: from, to, print: (text) => said.push(text) });
+    assert.deepEqual(readdirSync(to), [ZIP]);
+    return unzip(readFileSync(join(to, ZIP)));
   };
   const { files, comments } = make();
+  assert.match(said.join(), new RegExp(`^${ZIP} is ready`));
   assert.deepEqual(Object.keys(files), ['_worker.js', 'index.html']);
   const own = JSON.parse(readFileSync(join(from, 'keys.json'), 'utf8'));
   assert.deepEqual(comments, { 'index.html': comments['index.html'] });
@@ -318,17 +322,17 @@ test('npm run pack makes one zip: the site in it, and the set-up links where no 
 });
 
 test('the zip is all there is to keep: private/ comes back out of it', () => {
-  const from = privateFolder();
-  const target = join(folder(), 'his-her-180.zip');
-  pack({ folder: from, print() {}, target });
+  const [from, to] = [privateFolder(), folder()];
+  pack({ folder: from, to, print() {} });
+  const packed = readFileSync(join(to, ZIP));
   const back = join(folder(), 'private');
-  unpack({ zip: readFileSync(target), folder: back, print() {} });
+  unpack({ zip: packed, folder: back, print() {} });
   assert.deepEqual(readdirSync(back).sort(), readdirSync(from).sort());
   for (const name of readdirSync(from)) assert.deepEqual(JSON.parse(readFileSync(join(back, name), 'utf8')), JSON.parse(readFileSync(join(from, name), 'utf8')), name);
 
   // Nothing that is there is replaced, and a file that isn't one of these zips is refused.
-  assert.throws(() => unpack({ zip: readFileSync(target), folder: back, print() {} }), /already/);
-  for (const other of [Buffer.from('not a zip'), zip({ 'index.html': 'another' }), zip(unzip(readFileSync(target)).files)]) {
+  assert.throws(() => unpack({ zip: packed, folder: back, print() {} }), /already/);
+  for (const other of [Buffer.from('not a zip'), zip({ 'index.html': 'another' }), zip(unzip(packed).files)]) {
     const none = join(folder(), 'private');
     assert.throws(() => unpack({ zip: other, folder: none, print() {} }), /isn’t/);
     assert.throws(() => readdirSync(none), /ENOENT/);
@@ -351,7 +355,7 @@ test('while somebody has no password, the login page and the settings of the oth
   };
   const nobody = await parts('/login');
   assert.match(nobody.says, /First, choose your passwords/);
-  assert.match(nobody.says, /the zip/i);
+  assert.ok(nobody.says.includes(ZIP), 'by the name it was made with');
   assert.deepEqual([nobody.chooses, nobody.for, nobody.passwords, nobody.script], [1, ['his', 'her'], 0, true]);
 
   const cookie = await site.setUp(keys.his);

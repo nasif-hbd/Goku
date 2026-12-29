@@ -1,7 +1,7 @@
 # Put his & her 180 online
 
 Everything happens in Cloudflare's dashboard, in a browser. You need two things: the
-Cloudflare login that has ylarena.online, and `his-her-180.zip`. The names in the
+Cloudflare login that has ylarena.online, and `his-her-180-site.zip`. The names in the
 dashboard can differ a little from the ones here.
 
 Is the site online already, and is this a newer zip? Then step 3 is all there is to do.
@@ -31,8 +31,8 @@ Is the site online already, and is this a newer zip? Then step 3 is all there is
 ## 4. Choose your passwords
 
 1. On the site, press **Log in**. It says that neither book has a password yet.
-2. Press **Choose the zip** and choose `his-her-180.zip`, the one you've just uploaded.
-   The page finds a link for each book in it. The zip stays on your computer.
+2. Press **Choose the zip** and choose `his-her-180-site.zip`, the one you've just
+   uploaded. The page finds a link for each book in it. The zip stays on your computer.
 3. Next to the other person's book, press **Copy the link**, and send it to them
    privately. Whoever opens it chooses the password for that book.
 4. Next to your own, press **Choose a password**.

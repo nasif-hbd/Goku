@@ -71,9 +71,9 @@ function parsed(text) {
 /**
  * `bookOf(env, who)` gives a person's book in the format of tools/README.md, or null while it's locked; `now`
  * returns milliseconds. `onLink(env, token)` hears of every set-up link before it's looked up, and says
- * whether it may be used. `fromZip` is true if the links came in the zip that this site was uploaded as.
+ * whether it may be used. `zip` is the name of the file this site was uploaded as, if the links came in it.
  */
-export function createApp({ bookOf, now = Date.now, onLink = async () => true, fromZip = false }) {
+export function createApp({ bookOf, now = Date.now, onLink = async () => true, zip = null }) {
   async function api(request, env, url) {
     const handler = OPEN.get(url.pathname) ?? MEMBERS.get(url.pathname);
     if (!handler || request.method !== 'POST') return reply(404);
@@ -95,7 +95,7 @@ export function createApp({ bookOf, now = Date.now, onLink = async () => true, f
     if (!make && !['/', '/login', '/start'].includes(path)) return show(request, env, lostPage(), 404);
     const time = now();
     const me = await accounts.session(request, env, time);
-    const context = { env, now: time, me, fromZip };
+    const context = { env, now: time, me, zip };
 
     if (path === '/') return show(request, env, await openPage(context));
     if (path === '/start') return show(request, env, startPage());
@@ -106,7 +106,7 @@ export function createApp({ bookOf, now = Date.now, onLink = async () => true, f
     }
     if (!me) return goTo(`/login?to=${encodeURIComponent(path)}`);
     const book = await bookOf(env, me.who);
-    if (!book) return show(request, env, lockedPage(me.who), 503);
+    if (!book) return show(request, env, lockedPage(me.who, zip), 503);
     const page = await make({ ...context, book });
     return page ? show(request, env, page) : show(request, env, lostPage(), 404);
   }

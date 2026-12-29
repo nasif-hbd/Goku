@@ -26,9 +26,9 @@ ${garden}</div>
  * does it, and shows the ones that still work in place of `why`, a line about them. See scripts/upload.mjs for where
  * they are in there.
  */
-export const zipFor = (missing, why) => html`<div data-zip>
+export const zipFor = (zip, missing, why) => html`<div data-zip>
 <div class="ask">${why}<label class="button file">${icon('folder')}Choose the zip<input type="file" accept=".zip,.txt,application/zip,application/x-zip-compressed"></label>
-<p class="hint">It’s the file you put online in Cloudflare, <span class="word" translate="no">his-her-180.zip</span>. This page only looks for the set-up links in it.</p></div>
+<p class="hint">It’s the file you put online in Cloudflare, <span class="word" translate="no">${zip}</span>. This page only looks for the set-up links in it.</p></div>
 <div class="found" tabindex="-1" hidden><p></p>
 <ul>${missing.map((who) => html`
 <li data-link="${who}" hidden>${wordmark(who)}<div class="buttons"><button type="button" class="button quiet" data-act="copy-link">${icon('link')}<span>Copy the link</span></button>
@@ -39,15 +39,15 @@ export const zipFor = (missing, why) => html`<div data-zip>
 ${needsScript}
 </div>`;
 
-/** `fromZip` is true for a site that was uploaded as a zip with the set-up links in it. */
-export async function loginPage({ env, fromZip }, to) {
+/** `zip` is the name of the file the site was uploaded as, if the set-up links came in it. */
+export async function loginPage({ env, zip }, to) {
   const salts = await saltsOf(env);
   const missing = ['his', 'her'].filter((who) => !salts[who]);
   if (missing.length === 2) {
     return door({
       title: 'Choose your passwords',
       body: html`<h1>First, choose your passwords</h1>
-${fromZip ? zipFor(missing, html`<p>Neither book has one yet. Choose the zip that you put online, and this page finds a link for each of you in it.</p>`)
+${zip ? zipFor(zip, missing, html`<p>Neither book has one yet. Choose the zip that you put online, and this page finds a link for each of you in it.</p>`)
     : html`<p>Neither book has one yet. Each has its own set-up link. Open yours to choose a password.</p>`}`,
     });
   }
@@ -67,7 +67,7 @@ ${passwordBox('password', { label: 'Password' })}
 </form>
 ${needsScript}
 ${missing.map((who) => html`<section class="other"><h2>${nameOf(who)} has no password yet</h2>
-${fromZip ? zipFor([who], html`<p>To choose one, open the set-up link you were sent. It’s also in the zip that was put online.</p>`)
+${zip ? zipFor(zip, [who], html`<p>To choose one, open the set-up link you were sent. It’s also in the zip that was put online.</p>`)
     : html`<p>To choose one, open the set-up link you were sent.</p>`}</section>`)}
 <p class="small">Forgotten your password? A new set-up link lets you choose another. The one you had stops working then, and your days and notes stay.</p>`,
   });

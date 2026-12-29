@@ -2,7 +2,7 @@
 // set-up links in it. In a real browser, and always on the edition that comes as a zip.
 
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after } from 'node:test';
@@ -20,12 +20,11 @@ const folder = mkdtempSync(join(tmpdir(), 'hh180-'));
 after(() => rmSync(folder, { recursive: true, force: true }));
 /** As npm run pack makes it. */
 const ZIP = (() => {
-  const from = join(folder, 'private');
-  mkdirSync(from);
+  const [from, to] = ['private', 'made'].map((name) => join(folder, name));
+  for (const path of [from, to]) mkdirSync(path);
   for (const [name, what] of Object.entries({ his: books.his, her: books.her, keys: KEYS })) writeFileSync(join(from, `${name}.json`), JSON.stringify(what));
-  const target = join(folder, 'his-her-180.zip');
-  pack({ folder: from, print() {}, target });
-  return target;
+  pack({ folder: from, to, print() {} });
+  return join(to, readdirSync(to)[0]);
 })();
 const text = (says, name = 'some.txt') => ({ name, mimeType: 'text/plain', buffer: Buffer.from(says) });
 

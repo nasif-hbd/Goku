@@ -67,10 +67,10 @@ ${toFirst}`,
 });
 
 /** For somebody whose book needs a new set-up link first. See src/upload.js. */
-export const lockedPage = (who) => message({
+export const lockedPage = (who, zip) => message({
   title: 'Your book is locked',
   says: 'Your book is still locked',
   passwords: true,
   body: html`<p>This version of the site came with new set-up links. The first one that’s opened unlocks both books. Yours is in the zip that was put online. Your days and notes are still there.</p>
-${zipFor([who])}`,
+${zipFor(zip, [who])}`,
 });

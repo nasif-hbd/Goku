@@ -7,7 +7,7 @@ import { flowerSwitch, head, inside, nameOf } from './layout.js';
 import { passwordBox, zipFor } from './login.js';
 
 export async function settingsPage(context) {
-  const { env, fromZip, me: { who } } = context;
+  const { env, zip, me: { who } } = context;
   const [salts, isOn] = await Promise.all([saltsOf(env), flowerIsOn(env, who)]);
   const other = who === 'his' ? 'her' : 'his';
   return inside(context, {
@@ -21,9 +21,9 @@ export async function settingsPage(context) {
       under: 'What the open page shows, how this device looks, and what you take with you.',
     })}
 <div class="columns even"><div>
-${fromZip && !salts[other] && html`<section class="card"><p class="caps">The other book</p>
+${zip && !salts[other] && html`<section class="card"><p class="caps">The other book</p>
 <h2>${nameOf(other)} has no password yet</h2>
-${zipFor([other], html`<p>Its set-up link is in the zip that you put online. Choose the zip, copy the link and send it.</p>`)}</section>
+${zipFor(zip, [other], html`<p>Its set-up link is in the zip that you put online. Choose the zip, copy the link and send it.</p>`)}</section>
 `}<section class="card"><p class="caps">Your site</p>
 <h2>What it looks like</h2>
 ${flowerSwitch(isOn)}

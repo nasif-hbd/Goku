@@ -6,7 +6,7 @@
 
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { basename, extname, join } from 'node:path';
+import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { buildSync } from 'esbuild';
@@ -14,6 +14,9 @@ import { fingerprint, PEOPLE, SITE, Stop } from './cloudflare.mjs';
 import { unzip, zip } from './zip.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
+
+/** What the zip is called. The login page asks for it by this name. */
+const ZIP = 'his-her-180-site.zip';
 
 const secret = () => randomBytes(32).toString('base64url');
 const sha256 = (data) => createHash('sha256').update(data).digest('hex');
@@ -76,6 +79,7 @@ export const newKeys = () => ({ books: secret(), his: secret(), her: secret() })
 /** What src/upload.js works with. Each link opens a copy of the key for the books. */
 export const contentsOf = ({ books, keys }) => ({
   site: SITE,
+  zip: ZIP,
   print: fingerprint(),
   files: files(),
   books: {
@@ -124,12 +128,12 @@ Whoever opens one of these links chooses the password for that book. Each works
 until that person has a password. Send nobody the other one's link, or this zip.
 `;
 
-/** npm run pack */
-export function pack({ folder, print, target = join(root, 'his-her-180.zip') }) {
+/** npm run pack: the books and their keys are in `folder`, and the zip goes in `to`. */
+export function pack({ folder, print, to = root }) {
   const books = {};
   for (const who of PEOPLE) {
     const path = join(folder, `${who}.json`);
-    if (!existsSync(path)) throw new Stop(`private/${who}.json is missing. It’s never on GitHub. This takes it back out of the last\nzip that was made here:\n  npm run unpack -- his-her-180.zip`);
+    if (!existsSync(path)) throw new Stop(`private/${who}.json is missing. It’s never on GitHub. This takes it back out of the last\nzip that was made here:\n  npm run unpack -- ${ZIP}`);
     books[who] = JSON.parse(readFileSync(path, 'utf8'));
   }
   // The same keys every time, so that a newer version opens the books without new links.
@@ -138,8 +142,8 @@ export function pack({ folder, print, target = join(root, 'his-her-180.zip') }) 
   const keys = JSON.parse(readFileSync(kept, 'utf8'));
 
   const files = { '_worker.js': build(contentsOf({ books, keys })), 'index.html': WRONG_PLACE };
-  writeFileSync(target, zip(files, { 'index.html': linksText(keys) }));
-  print(`${basename(target)} is ready for the Cloudflare dashboard. START-HERE.md says how.
+  writeFileSync(join(to, ZIP), zip(files, { 'index.html': linksText(keys) }));
+  print(`${ZIP} is ready for the Cloudflare dashboard. START-HERE.md says how.
 
 The two set-up links are in it as well, so whoever has this zip can open both
 books. Keep it to yourselves, and upload nothing else from here.`);

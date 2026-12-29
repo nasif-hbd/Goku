@@ -573,10 +573,11 @@ test('a title moves a word with a hyphen to the next line rather than break it',
 test('a flower never touches the words or the button beside it', async () => {
   await site.account('his', PASSWORD);
   const sizes = [[306, 660], [312, 675], [316, 740], [320, 568], [320, 780], [344, 740], [360, 640], [360, 780], [375, 812], [384, 900], [430, 932]];
-  for (const who of ['his', 'her']) {
+  // Day 55 has one of the longest dates.
+  const own = ['/cover', '/day/55', '/week/2', '/book/how', '/notes', '/settings'];
+  for (const [who, paths] of [[null, ['/', '/login', '/start']], ['his', own], ['her', own]]) {
     const page = await (await phone(who)).newPage();
-    // Day 55 has one of the longest dates.
-    for (const path of ['/cover', '/day/55', '/week/2', '/book/how', '/notes', '/settings']) {
+    for (const path of paths) {
       await page.goto(path);
       for (const [width, height] of sizes) {
         await page.setViewportSize({ width, height });
@@ -591,7 +592,8 @@ test('a flower never touches the words or the button beside it', async () => {
             }
           }
           const between = (at, from, to) => Math.max(from, Math.min(to, at));
-          return [...document.querySelectorAll('.petals circle')].map((e) => e.getBoundingClientRect()).filter((petal) => petal.width).flatMap((petal) => {
+          const seen = [...document.querySelectorAll('.petals circle')].filter((e) => e.checkVisibility({ visibilityProperty: true }));
+          return seen.map((e) => e.getBoundingClientRect()).flatMap((petal) => {
             const [x, y] = [petal.x + petal.width / 2, petal.y + petal.height / 2];
             return boxes.filter(([, box, round]) => {
               const [dx, dy] = [x - between(x, box.left + round, box.right - round), y - between(y, box.top + round, box.bottom - round)];
@@ -600,6 +602,34 @@ test('a flower never touches the words or the button beside it', async () => {
           });
         });
         assert.deepEqual(touched, [], `${who} ${path} at ${width} × ${height}`);
+      }
+    }
+  }
+});
+
+test('every flower shows its petals, also in a window narrower than any phone', async () => {
+  await site.account('his', PASSWORD);
+  for (const [who, paths] of [[null, ['/', '/login']], ['her', ['/cover', '/today', '/week/2', '/flower', '/closing']]]) {
+    // In WebKit, Playwright puts a style of its own into the page for a picture, which the site would refuse.
+    const page = await (await phone(who, { reducedMotion: 'reduce', bypassCSP: true })).newPage();
+    for (const width of [180, 240, 390]) {
+      await page.setViewportSize({ width, height: 640 });
+      for (const path of paths) {
+        await page.goto(path);
+        let seen = 0;
+        for (const flower of await page.locator('main svg:has(.petals)').all()) {
+          // A place in the first petal, and one between two petals.
+          const [petal, between] = await flower.evaluate((svg) => {
+            if (!svg.checkVisibility({ visibilityProperty: true })) return [];
+            scrollBy(0, svg.getBoundingClientRect().top - 100);
+            return [[73, 11], [143.5, 11]].map(([x, y]) => new DOMPoint(x, y).matrixTransform(svg.getScreenCTM())).map(({ x, y }) => ({ x, y, width: 1, height: 1 }));
+          });
+          if (!petal) continue;
+          seen += 1;
+          const [one, other] = [await page.screenshot({ clip: petal }), await page.screenshot({ clip: between })];
+          assert.ok(!one.equals(other), `${path} at ${width} px: flower ${seen} has no petals`);
+        }
+        assert.ok(seen > 0 || width < 390, `${path} at ${width} px has a flower`);
       }
     }
   }
@@ -663,6 +693,38 @@ test('no window cuts a flower off, neither a tall, narrow one nor a tablet’s',
       }));
       assert.ok(petals.length > 0, path);
       for (const [left, right] of petals) assert.ok(left >= 0 && right >= 0, `${path} at ${size.width} px: a petal has ${left} px of room on the left and ${right} px on the right`);
+    }
+  }
+});
+
+test('on a laptop the flowers beside the login stay in view, however long the page is', async () => {
+  await site.account('his', PASSWORD);
+  const page = await (await phone(null, { isMobile: false, hasTouch: false, reducedMotion: 'reduce' })).newPage();
+  for (const [width, height] of [[1366, 599], [1024, 640], [820, 620]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/login');
+    assert.ok(await page.evaluate(() => document.documentElement.scrollHeight > innerHeight), `${width} × ${height}: the page is longer than the window`);
+    for (const end of [0, 9999]) {
+      await page.evaluate((end) => scrollTo(0, end), end);
+      const [words, petals] = await page.evaluate(() => ['.story p', '.garden .petals circle'].map((what) => [...document.querySelectorAll(what)].map((e) => e.getBoundingClientRect()))
+        .map((boxes) => [Math.min(...boxes.map((box) => box.top)), Math.max(...boxes.map((box) => box.bottom))]));
+      assert.ok(petals[1] < height, `${width} × ${height}: the petals end at ${petals[1]}`);
+      assert.ok(petals[0] > words[1], `${width} × ${height}: the petals begin at ${petals[0]}, the words end at ${words[1]}`);
+    }
+  }
+});
+
+test('on the first page no card has empty room above and below its flower', async () => {
+  const page = await (await phone(null, { reducedMotion: 'reduce' })).newPage();
+  await page.goto('/');
+  for (const [width, height] of [[390, 844], [820, 1180], [1024, 768], [1180, 820], [1366, 599], [1920, 1080]]) {
+    await page.setViewportSize({ width, height });
+    for (const [wide, high, room] of await page.evaluate(() => [...document.querySelectorAll('.flowers .flower')].map((e) => {
+      const { width, height } = e.getBoundingClientRect();
+      return [width, height, e.closest('.card').clientWidth];
+    }))) {
+      assert.ok(Math.abs(high / wide - 522 / 287) < .02, `${width} × ${height}: a flower of ${wide} × ${high} px`);
+      assert.ok(wide <= room, `${width} × ${height}: it fits into its card`);
     }
   }
 });

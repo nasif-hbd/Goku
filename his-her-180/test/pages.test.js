@@ -700,6 +700,14 @@ test('older Safaris get no "overflow: clip": they would let go of the bar at the
   assert.doesNotMatch(theirs, /overflow(-[xy])?: *clip/);
 });
 
+test('the ring around today is no outline: Safari before 16.4 draws those with square corners, also around a round day', () => {
+  const style = readFileSync(new URL('../public/app.css', import.meta.url), 'utf8').replace(/^@media \(forced-colors: active\) \{[\s\S]*?^\}$/gm, '');
+  const drawn = [...style.matchAll(/([^{}]*)\{([^{}]*)\}/g)].filter(([, , rules]) => /outline: *[1-9]/.test(rules)).map(([, names]) => names.trim().split('\n').at(-1));
+  assert.ok(drawn.length > 3);
+  assert.deepEqual(drawn.filter((names) => !names.split(/, */).every((name) => /:focus/.test(name))), [], 'only what has the focus gets an outline');
+  assert.match(style, /\.here::before[^{}]*\{[^}]*border: 2px solid var\(--accent\)/);
+});
+
 test('“Whose book?” never breaks: Safari 16.4 to 17 can put it on two lines however much room there is', () => {
   const style = readFileSync(new URL('../public/app.css', import.meta.url), 'utf8');
   assert.match(style, /\nlegend \{[^}]*white-space: nowrap;/);

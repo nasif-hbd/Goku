@@ -32,7 +32,7 @@ async function noteKey(db) {
 const unpacked = (bytes) => new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
 
 /** `contents` is what scripts/upload.mjs puts together; `now` returns milliseconds. */
-export function createUpload({ site, print, files, books, links, migrations }, { now = Date.now } = {}) {
+export function createUpload({ site, zip, print, files, books, links, migrations }, { now = Date.now } = {}) {
   const assets = createAssets(files);
   // What this copy of the site has found out already. Cloudflare starts new ones whenever it likes.
   let own = null;
@@ -82,7 +82,7 @@ export function createUpload({ site, print, files, books, links, migrations }, {
     return await kept(env.DB, books.id) !== null;
   }
 
-  const app = createApp({ bookOf, now, onLink, fromZip: true });
+  const app = createApp({ bookOf, now, onLink, zip });
 
   return {
     async fetch(request, env) {
