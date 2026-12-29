@@ -62,7 +62,7 @@ test('the file has everything a person recorded, in the order of the book', asyn
   assert.doesNotMatch(textOf(html), /Day 8\b|Day 34\b|March/, 'nothing about days with nothing recorded');
   assert.equal(coloured(html), 2, 'the flower as it is now');
   const days = tagsOf(html).filter((t) => t.name === 'article');
-  assert.deepEqual(days.map((t) => t.attrs.class === 'on'), [false, true, false, false, true, false], 'the coloured days have their dot');
+  assert.deepEqual(days.map((t) => t.attrs.class), [undefined, 'day on', 'day', 'day', 'day on', 'day'], 'the coloured days have their dot');
 });
 
 test('the file needs nothing but itself, and runs nothing', async () => {

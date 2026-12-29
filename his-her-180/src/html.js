@@ -26,6 +26,8 @@ export function raw(text) {
   return new Raw(text);
 }
 
+const MONTHS = 'January|February|March|April|May|June|July|August|September|October|November|December';
+const APART = new RegExp(`(?<=\\d) (?=(?:mm|cm|ml|m|g|${MONTHS})\\b)|(?<=\\b(?:Day|Week)) (?=\\d)`, 'g');
+
 /** Text in which no line ends between a number and its unit, or inside "1 January" or "Day 30". */
-export const together = (text) =>
-  text.replace(/(?<=\d) (?=(?:mm|cm|ml|m|g|January|February|March|April|May|June)\b)|(?<=\b(?:Day|Week)) (?=\d)/g, '\u00a0');
+export const together = (text) => text.replace(APART, '\u00a0');

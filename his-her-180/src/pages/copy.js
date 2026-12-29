@@ -2,16 +2,15 @@
 // connection. All of it at once would take more processing than Cloudflare's free plan allows for
 // one request, so it is made in parts, and public/record.js puts them together.
 
-import { DAYS, dateOf, isoDate, today } from '../calendar.js';
+import { DAYS, dateOf, days, isoDate, today } from '../calendar.js';
 import { flower } from '../flower.js';
 import { html, raw } from '../html.js';
 import { reply } from '../http.js';
+import { labelOf } from '../parts.js';
 import { marks, notes, written } from '../records.js';
-import { labelOf } from './book.js';
 import { doneDays } from './day.js';
 import { wordmark } from './layout.js';
 import { dayOf, inBookOrder, noteText, partOf } from './notes.js';
-import { days } from './open.js';
 
 // Part 0 is the top with the flower, part 1 the filled-in pages, then ten days each.
 export const COPY_PARTS = 2 + DAYS / 10;
@@ -19,44 +18,41 @@ const partOfCopy = (name) => (dayOf(name) ? 2 + Math.floor((dayOf(name) - 1) / 1
 
 const TICKS = { skin: 'skin', move: 'movement', mind: 'mind' };
 
-// The colours of public/app.css, on light petals: this file may be printed. Paper gets no backgrounds, so what
-// has to be seen on it is drawn with borders.
+// The colours of public/app.css. This file may be printed, and paper gets no backgrounds: what has to be seen on it
+// is drawn with borders.
 const STYLE = raw(`
-.his { --accent: #f5dc4b; --petal: #fbf3c4; --edge: #c2a21c; --fill: #f5dc4b; --on-fill: #11302a; --mark: #11302a; --heart: #f7a9c2; }
-.her { --accent: #f7a9c2; --petal: #fbe3ec; --edge: #d9809f; --fill: #c2255c; --on-fill: #fff; --mark: #c2255c; --heart: #f5dc4b; }
+.his { --petal: #fbeebc; --lit: #b57f0c; --on-lit: #1a1203; --heart: #dc93a0; }
+.her { --petal: #fbe3e1; --lit: #b04f66; --on-lit: #fff; --heart: #e2b74e; }
 *, ::before, ::after { box-sizing: border-box; margin: 0; }
-body { background: #eef2ee; color: #11302a; font: 400 1rem/1.52 'DM Sans', system-ui, sans-serif; overflow-wrap: break-word; -webkit-text-size-adjust: 100%; }
-header, main { padding: 1.6rem max(1.6rem, 50% - 18rem); }
-header { position: relative; overflow: hidden; padding-bottom: 3rem; background: #0f3028 radial-gradient(26rem 15rem at 80% 90%, #28604f, #0f302800); color: #d6e8df; }
-header::after { content: ''; position: absolute; inset: auto -15% -1px; height: 1.6rem; border-radius: 50% 50% 0 0 / 100% 100% 0 0; background: #eef2ee; }
-header b { color: var(--accent); }
-h1 { font-size: 2.6rem; line-height: 1.15; letter-spacing: -.015em; }
-h2 { margin: 2.2rem 0 1rem; font-size: 1.5rem; break-after: avoid; }
-h3 { font-size: 1.06rem; line-height: 1.35; color: var(--mark); }
-article { position: relative; padding: 0 0 1.5rem 2.2rem; break-inside: avoid; }
-article::before { content: ''; position: absolute; inset: .6rem auto -.6rem .4rem; border: .25rem solid #b5d3c4; }
-article:has(+ h2)::before, article:last-of-type::before { bottom: 1.2rem; border-radius: 0 0 99px 99px; }
-article::after { content: ''; position: absolute; left: 0; top: .1rem; width: 1.3rem; height: 1.3rem; border: 1.5px solid #748d82; border-radius: 50%; background: #fff; }
-article.on::after { border: .65rem solid var(--fill); }
-.quiet { color: #536b64; font-size: .9rem; }
-.written { margin-top: .4rem; white-space: pre-wrap; }
+body { background: #f7f7f3; color: #343731; font: 400 1rem/1.6 'DM Sans', system-ui, sans-serif; overflow-wrap: break-word; -webkit-text-size-adjust: 100%; }
+header, main { padding: 1.6rem max(1.25rem, 50% - 20rem); }
+header { background: #f0e2d7; }
+h1 { font-size: 2.2rem; line-height: 1.2; letter-spacing: -.036em; }
+h1 b { margin-left: .12em; color: #93534a; font-size: .52em; font-weight: 600; vertical-align: .72em; }
+h2 { margin: 2.2rem 0 .9rem; font-size: 1.4rem; letter-spacing: -.022em; break-after: avoid; }
+article { margin-bottom: .8rem; padding: 1.05rem 1.25rem 1.15rem; border: 1px solid #e7e8df; border-radius: .9rem; background: #fffefa; break-inside: avoid; }
+h3 { font-size: 1.06rem; line-height: 1.5; }
+.day h3 { position: relative; padding-left: 1.6rem; }
+.day h3::before { content: ''; position: absolute; left: 0; top: .32rem; width: 1rem; height: 1rem; border: 1.5px solid #878d7b; border-radius: 50%; }
+.on h3::before { border: .5rem solid var(--lit); }
+.quiet { color: #676e60; font-size: .875rem; }
+.written, .kept { margin-top: .45rem; }
+.written { white-space: pre-wrap; }
 .kept { width: 100%; border-spacing: 0; }
 .kept td { padding: .3rem .7rem .15rem 0; vertical-align: top; }
 .flower { display: block; width: 100%; max-width: 22rem; margin: .4rem auto 0; }
-.petals { fill: var(--petal); stroke: var(--edge); stroke-width: 1.5; }
-.leaves { fill: #dcebe2; stroke: #7fa893; stroke-width: 1.5; }
-.flower text { fill: #11302a; font-size: 7.95px; text-anchor: middle; }
+.petals { fill: var(--petal); stroke: var(--lit); stroke-opacity: .55; stroke-width: 1.5; }
+.leaves { fill: #dbe5cf; stroke: #7e8f69; stroke-width: 1.5; }
+.flower text { fill: #343731; font-size: 7.95px; text-anchor: middle; }
 .heart circle { fill: var(--heart); }
 .heart text { font-size: 13.5px; font-weight: 700; }
-.dot circle { fill: #fff; stroke: #11302a; stroke-opacity: .4; stroke-width: .8; }
-.dot.photo circle { stroke: var(--edge); stroke-opacity: 1; stroke-width: 2.4; }
-.dot.on circle { fill: var(--fill); }
-.dot.on text { fill: var(--on-fill); font-weight: 700; }
+.dot circle { fill: #fffefa; stroke: #7a6a4a; stroke-opacity: .5; stroke-width: .8; }
+.dot.photo circle { stroke: var(--lit); stroke-opacity: 1; stroke-width: 2.4; }
+.dot.on circle { fill: var(--lit); }
+.dot.on text { fill: var(--on-lit); font-weight: 700; }
 @media print {
-  body, header { background: none; color: #11302a; }
+  body, header, article { background: none; }
   header { padding-block: 0; }
-  header b { color: inherit; }
-  header::after { content: none; }
 }
 `);
 
@@ -74,7 +70,7 @@ const front = ({ now, me }, done, empty) => {
 <body class="${me.who}">
 <header><h1>${wordmark(me.who)}</h1><p>Saved on ${saved.long} ${saved.year}</p></header>
 <main>
-${flower({ who: me.who, done, numbers: true, label: `${days(done.size)} coloured in` })}
+${flower({ who: me.who, done, numbers: true, label: `${done.size} ${days(done.size)} coloured in` })}
 ${empty && html`<p>Nothing is recorded yet.</p>`}
 `;
 };
@@ -89,7 +85,7 @@ function entry(book, name, mine, text) {
   const day = dayOf(name);
   const ticks = Object.keys(TICKS).filter((what) => mine?.[what]).map((what) => TICKS[what]).join(', ');
   const marked = [mine?.done && 'Coloured in', ticks && `Ticked: ${ticks}`].filter(Boolean).join('. ');
-  return html`<article${mine?.done && raw(' class="on"')}><h3>${day ? `Day ${day}` : labelOf(book, name)}</h3>
+  return html`<article${day > 0 && raw(` class="day${mine?.done ? ' on' : ''}"`)}><h3>${day ? `Day ${day}` : labelOf(book, name)}</h3>
 ${day > 0 && html`<p class="quiet">${dateOf(day).long}</p>`}
 ${marked && html`<p>${marked}.</p>`}
 ${text && noteText(name, text)}</article>

@@ -91,7 +91,8 @@ export async function startSite(request) {
     /** What src/records.js reads for a person: { marks, notes, note, open }. */
     read: async (who, page = '') => (await ask.get(`/__read?who=${who}&page=${page}`)).json(),
     async clear() {
-      for (const table of ['notes', 'days', 'sessions', 'links', 'attempts', 'devices', 'accounts']) await sql(`DELETE FROM ${table}`);
+      const answer = await ask.post('/__clear');
+      if (!answer.ok()) throw new Error(`Nothing was cleared: ${answer.status()}`);
     },
     /** A set-up link, as scripts/link.mjs makes it. */
     async link(who, days = 14) {

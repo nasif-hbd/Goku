@@ -27,6 +27,12 @@ export function textOf(html) {
   return textIn(html.slice(html.indexOf('<body')));
 }
 
+/** What a link in the page itself, not in its menu, is called by a screen reader: its label, or else what is written on it. */
+export function nameOf(html, href) {
+  const [, attrs, inside] = [...html.slice(html.indexOf('<main')).matchAll(/<a\b([^>]*)>([^]*?)<\/a>/g)].find(([, own]) => own.includes(` href="${href}"`));
+  return tagsOf(`<a${attrs}>`)[0].attrs['aria-label'] ?? textIn(inside);
+}
+
 export const linksOf = (html) => tagsOf(html).filter((t) => t.name === 'a').map((t) => t.attrs.href);
 
 /** What a browser puts in the page's text box: it drops one line break at the start. */
@@ -49,8 +55,8 @@ export function assertSound(html, where) {
   assert.deepEqual(open, [], `${where}: tags left open`);
   assert.equal(html.replace(COMMENT, '').split('<').length - 2, count, `${where}: a < that is not a tag`);
   assert.match(html, /^<!doctype html>/);
-  // A screen reader jumps between these: a band at the top, the main part with everything else in it, a bar at the foot.
-  assert.match(parts.filter((name) => name !== 'div').join(' '), /^(header )?main( nav)?$/, `${where}: the parts of the page`);
+  // A screen reader jumps between these. A page of a book has a way past its menu first; the second link closes the menu.
+  assert.match(parts.join(' '), /^(?:header main|a nav a header main footer)$/, `${where}: the parts of the page`);
 
   const tags = tagsOf(html);
   const named = (name) => tags.filter((t) => t.name === name);
@@ -145,7 +151,7 @@ export function bookTexts(book) {
     ['/flower', book.flower.slice(0, 2)],
     ['/book', [book.contents.kicker, ...book.contents.title, ...book.contents.items.map(([label]) => label),
       book.weekList.kicker, ...book.weekList.title,
-      ...book.weeks.flatMap((week, i) => [`${i + 1}. ${week.title.join(' ')}`, `Day ${i * 7 + 1}`])]],
+      ...book.weeks.flatMap((week, i) => [`Week ${i + 1} ${week.title.join(" ")}`, `Day ${i * 7 + 1}, ${week.dates}`])]],
     ...book.order.map((id) => [`/book/${id}`, [book.pages[id].kicker, ...book.pages[id].title, ...book.pages[id].blocks.flatMap(blockTexts)]]),
     ...book.weeks.map((week, i) => [`/week/${i + 1}`, [`Week ${i + 1}`, week.dates, ...week.title, ...inline(week.intro), ...week.rows.flat(), ...week.ask]]),
     ...book.days.map((day, i) => [`/day/${i + 1}`, [day.date, `Day ${i + 1}`, day.title, ...inline(day.body),

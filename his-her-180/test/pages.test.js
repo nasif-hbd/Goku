@@ -7,8 +7,8 @@ import { fileAt, folderOf } from '../src/files.js';
 import { DOTS } from '../src/flower.js';
 import { page } from '../src/pages/layout.js';
 import { books } from './fixture.js';
-import { at, SITE, startApi } from './helpers.js';
-import { assertSays, assertSound, bookTexts, crawl, linksOf, tagsOf, textOf, typedCells, typedNote } from './html.js';
+import { at, SITE, startApi, UPLOAD } from './helpers.js';
+import { assertSays, assertSound, bookTexts, crawl, linksOf, nameOf, tagsOf, textOf, typedCells, typedNote } from './html.js';
 
 let api;
 let his;
@@ -35,6 +35,8 @@ const mark = (cookie, day, what = 'done') => ok(api.post('/api/mark', { day, wha
 const save = (cookie, page, text) => ok(api.post('/api/note', { page, text, rev: 0 }, { cookie }));
 const showFlower = (cookie, on = true) => ok(api.post('/api/flower', { on }, { cookie }));
 
+/** The page itself, without the menu, the bar and the foot. test/frame.test.js looks at those. */
+const mainOf = (html) => /<main\b[^>]*>([^]*)<\/main>/.exec(html)[1];
 const having = (html, attribute) => tagsOf(html).filter((t) => attribute in t.attrs);
 const coloured = (html) => having(html, 'class').filter((t) => /^dot\b.* on\b/.test(t.attrs.class)).length;
 const plants = (html) => having(html, 'class').filter((t) => t.attrs.class === 'plant');
@@ -121,7 +123,7 @@ test('each flower on the open page marks today, and only a private one says that
   await mark(her, 9);
   await showFlower(her);
   const { html } = await open('/');
-  const [his180, her180] = [...html.matchAll(/<figure class="(\w+)">([^]*?)<\/figure>/g)].map(([, who, inside]) => ({
+  const [his180, her180] = [...html.matchAll(/<figure class="card (\w+)">([^]*?)<\/figure>/g)].map(([, who, inside]) => ({
     who, says: textOf(`<body>${inside}`), petals: inside.includes(`id="petals-${who}"`), today: having(inside, 'class').filter((t) => /^dot\b.* now\b/.test(t.attrs.class)).length,
   }));
   assert.deepEqual(his180, { who: 'his', says: 'his180 Kept private', petals: true, today: 0 });
@@ -194,7 +196,8 @@ test('each book to choose on the login page shows its flower', async () => {
   for (const who of ['his', 'her']) {
     const [, choice] = html.match(new RegExp(`<label class="pick ${who}">([^]*?)</label>`));
     assert.deepEqual(plants(choice).map((t) => t.attrs['aria-hidden']), ['true']);
-    assert.ok(choice.includes(`id="petals-${who}"`));
+    assert.ok(choice.includes(`url(#petals-${who})`));
+    assert.equal(html.split(`id="petals-${who}"`).length, 2, 'its colours are defined once, in the flower before it');
   }
 });
 
@@ -204,51 +207,48 @@ test('before someone has used their set-up link, the login page says so', async 
   const { html } = await open('/login');
   const choice = (who) => tagsOf(html).find((t) => t.attrs.name === 'who' && t.attrs.value === who).attrs;
   assert.ok('disabled' in choice('his') && !('disabled' in choice('her')));
-  assert.match(textOf(html), /his180 isn’t set up yet/);
-  assert.doesNotMatch(textOf(html), /her180 isn’t set up yet/);
+  assert.match(textOf(html), /his180 has no password yet To choose one, open the set-up link you were sent\./);
+  assert.doesNotMatch(textOf(html), /her180 has no password yet/);
 });
 
-test('while nobody has used a set-up link, the login page has nothing to fill in', async () => {
+test('while nobody has used a set-up link, the login page says how to begin and has nothing to type in', async () => {
   await api.clear();
   const { html } = await open('/login');
-  assert.match(textOf(html), /Neither book is set up yet\. Each has its own set-up link, which has to be opened first\./);
-  assert.deepEqual(tagsOf(html).filter((t) => ['form', 'input', 'button', 'noscript'].includes(t.name)), []);
-  assert.doesNotMatch(textOf(html), /password/i);
-  assert.ok(!filesOf(html).includes('/files/v1/account.js'));
+  assert.match(textOf(html), /First, choose your passwords Neither book has one yet\./);
+  assert.deepEqual(tagsOf(html).filter((t) => t.name === 'form' || t.attrs.type === 'password'), []);
+  // Only a site that came as a zip can ask for it. test/upload.test.js looks at what it does then.
+  assert.equal(/\bzip\b/.test(html), UPLOAD);
+  if (!UPLOAD) assert.match(textOf(html), /Each has its own set-up link\. Open yours to choose a password\.$/);
 });
 
 // Every page
 
-test('each kind of page has its title, its colours, its heading and its links at the foot', async () => {
+test('each kind of page has its title, its look, its name in the bar and its heading', async () => {
   await save(her, 'opening', 'x');
   const said = (html, part) => textOf(`<body>${part.exec(html)?.[1] ?? ''}`);
   const look = (html) => {
     const [body] = tagsOf(html).filter((t) => t.name === 'body');
-    const [band] = tagsOf(html).filter((t) => t.name === 'header');
-    return [said(html, /<title>([^]*?)<\/title>/), body.attrs.class, body.attrs['data-who'], having(html, 'content').find((t) => t.attrs.name === 'theme-color').attrs.content,
-      band?.attrs.class, said(html, /<p class="kicker">([^]*?)<\/p>/), said(html, /<h1\b[^>]*>([^]*?)<\/h1>/), said(html, /<h1\b[^>]*>[^]*?<em>([^]*?)<\/em>/),
-      linksOf(/<nav class="foot"[^]*?<\/nav>/.exec(html)?.[0] ?? '').join(' ')];
+    return [said(html, /<title>([^]*?)<\/title>/), body.attrs.class, body.attrs['data-who'], said(html, /<p class="crumbs">([^]*?)<\/p>/),
+      said(html, /<p class="kicker">([^]*?)<\/p>/), said(html, /<h1\b[^>]*>([^]*?)<\/h1>/), said(html, /<h1\b[^>]*>[^]*?<em>([^]*?)<\/em>/)];
   };
-  const [night, yellow, pink] = ['#0f3028', '#f5dc4b', '#f7a9c2'];
   const last = 'her closing words, after a half-year. Take a break.';
   for (const [now, path, cookie, ...expected] of [
-    ['2027-01-10', '/', null, 'his & her 180', 'dark both', undefined, night, undefined, '', 'Day 10 Sunday 10 January', 'Sunday 10 January', ''],
-    ['2027-01-10', '/login', null, 'Log in, his & her 180', 'dark door', undefined, night, undefined, '', 'Log in', '', ''],
-    ['2027-01-10', '/start', null, 'Choose a password, his & her 180', 'dark door', undefined, night, undefined, '', 'Choose a password.', 'a password.', ''],
-    ['2027-01-10', '/nope', his, 'Not found, his & her 180', 'dark message', undefined, night, undefined, '', 'There’s no page here', '', ''],
-    ['2027-01-10', '/cover', his, 'his180', 'his dark cover', 'his', night, undefined, 'his kicker', 'his cover accent.', 'accent.', '/flower /book/how'],
-    ['2026-12-31', '/today', her, 'her few jobs, her180', 'her', 'her', night, 'top', 'her before kicker', 'her few jobs.', 'jobs.', '/flower /book'],
-    ['2027-01-10', '/today', her, 'Day 10, her180', 'her a-day', 'her', night, 'top', 'Sunday 10 January', 'Day 10 her title 10', 'her title 10', '/flower /week/2'],
-    ['2027-06-30', '/today', her, 'The last page, her180', 'her dark closing', 'her', night, undefined, '', last, last, '/flower /day/180'],
-    ['2027-01-10', '/day/9', his, 'Day 9, his180', 'his a-day', 'his', night, 'top', 'Saturday 9 January', 'Day 9 his title 9', 'his title 9', '/flower /today /week/2'],
-    ['2027-01-10', '/day/30', his, 'Day 30, his180', 'his a-day', 'his', yellow, 'top photo', 'Saturday 30 January', 'Day 30 his consideration', 'his consideration', '/flower /today /week/5'],
-    ['2027-01-10', '/day/30', her, 'Day 30, her180', 'her a-day', 'her', pink, 'top photo', 'Saturday 30 January', 'Day 30 her consideration', 'her consideration', '/flower /today /week/5'],
-    ['2027-01-10', '/week/3', her, 'Week 3, her180', 'her dark a-week', 'her', night, undefined, 'Week 3 her dates 3', `<script>alert("week 3")</script> & 'more' week.`, 'week.', '/flower /today'],
-    ['2027-01-10', '/flower', her, 'Your flower, her180', 'her dark a-flower', 'her', night, undefined, '', 'Your flower', '', '/book /today'],
-    ['2027-01-10', '/book', his, 'Find a page, his180', 'his', 'his', night, 'top one', 'his contents', 'Find something.', 'something.', '/flower /today'],
-    ['2027-01-10', '/book/how', her, 'One a day, her180', 'her', 'her', night, 'top', 'her start', 'One a day.', 'a day.', '/flower /today'],
-    ['2027-01-10', '/notes', her, 'Your notes, her180', 'her', 'her', night, 'top one', 'Only shown to you', 'Your notes.', 'notes.', '/flower /today'],
-    ['2027-01-10', '/settings', his, 'Settings, his180', 'his', 'his', night, 'top one', 'his180', 'Your settings.', 'settings.', '/flower /today'],
+    ['2027-01-10', '/', null, 'his & her 180', 'outside both', undefined, '', '', 'Day 10 Sunday 10 January', 'Sunday 10 January'],
+    ['2027-01-10', '/login', null, 'Log in, his & her 180', 'outside door', undefined, '', '', 'Log in', ''],
+    ['2027-01-10', '/start', null, 'Choose a password, his & her 180', 'outside door', undefined, '', '', 'Choose a password', ''],
+    ['2027-01-10', '/nope', his, 'Not found, his & her 180', 'outside message', undefined, '', '', 'There’s no page here', ''],
+    ['2027-01-10', '/cover', his, 'his180', 'his inside cover', 'his', 'his180 The cover', '', 'his cover accent.', 'accent.'],
+    ['2026-12-31', '/today', her, 'her few jobs, her180', 'her inside a-day', 'her', 'her180 Before Day 1', 'Before Day 1', '1 day to go', 'to go'],
+    ['2027-01-10', '/today', her, 'Day 10, her180', 'her inside a-day', 'her', 'her180 Day 10', 'Week 2, her dates 2', 'Day 10 her title 10', 'her title 10'],
+    ['2027-06-30', '/today', her, 'The last page, her180', 'her inside closing', 'her', 'her180 The last page', '', last, last],
+    ['2027-01-10', '/day/30', his, 'Day 30, his180', 'his inside a-day', 'his', 'his180 Day 30', 'Week 5, his dates 5', 'Day 30 his consideration', 'his consideration'],
+    ['2027-01-10', '/week/3', her, 'Week 3, her180', 'her inside a-week', 'her', 'her180 Week 3', 'Week 3, her dates 3', `<script>alert("week 3")</script> & 'more' week.`, 'week.'],
+    ['2027-01-10', '/flower', her, 'My 180 days, her180', 'her inside all-days', 'her', 'her180 My 180 days', 'Friday 1 January to Tuesday 29 June', 'One day at a time.', ''],
+    ['2027-01-10', '/book', his, 'All pages, his180', 'his inside contents', 'his', 'his180 All pages', 'his contents', 'Find something.', 'something.'],
+    ['2027-01-10', '/book/how', her, 'One a day, her180', 'her inside a-page', 'her', 'her180 One a day.', 'her start', 'One a day.', 'a day.'],
+    ['2027-01-10', '/book/second', her, 'Two of two, her180', 'her inside a-page', 'her', 'her180 her opening', 'her second', 'Two of two.', 'of two.'],
+    ['2027-01-10', '/notes', her, 'My notes, her180', 'her inside all-notes', 'her', 'her180 My notes', 'Only shown to you', 'My notes', ''],
+    ['2027-01-10', '/settings', his, 'Settings, his180', 'his inside settings', 'his', 'his180 Settings', 'Everything about his180', 'Make yourself at home.', ''],
   ]) {
     await api.setNow(at(`${now} 12:00`));
     assert.deepEqual(look((await open(path, cookie)).html), expected, path);
@@ -282,14 +282,14 @@ test('every page of the book renders, says what the book says, and every link on
   }
 });
 
-test('beside a title stands the flower of the person whose page it is, and no screen reader reads it out', async () => {
+test('the cover shows the person’s own flower, without its days, and no screen reader reads it out', async () => {
   for (const [who, cookie] of [['his', his], ['her', her]]) {
-    for (const [path, titles] of [['/book', 2], ['/book/how', 1], ['/notes', 1], ['/settings', 1], ['/cover', 1]]) {
-      const { html } = await open(path, cookie);
-      assertSound(html, path);
-      assert.deepEqual(plants(html).map((t) => t.attrs['aria-hidden']), Array(titles).fill('true'), path);
-      assert.ok(html.includes(`id="petals-${who}"`), path);
-    }
+    await mark(cookie, 9);
+    const { html } = await open('/cover', cookie);
+    assertSound(html, '/cover');
+    assert.deepEqual(plants(html).map((t) => t.attrs['aria-hidden']), ['true']);
+    assert.ok(html.includes(`id="petals-${who}"`));
+    assert.equal(coloured(html), 0);
   }
 });
 
@@ -336,6 +336,13 @@ test('no line ends between a number and its unit, or inside a date or the name o
   await api.setNow(at('2026-12-20 12:00'));
   assert.match((await open('/')).html, /Day 1 is Friday 1\u00a0January\./);
   assert.match((await open('/today', her)).html, /Day 1 opens here on Friday 1\u00a0January\./);
+  // Titles are large, so they break most often: from before Day 1 until after Day 180.
+  for (const [time, onOpen, onToday] of [['2026-12-30 12:00', 'days <em>to go', '>Wednesday 30\u00a0December<'],
+    ['2027-01-20 12:00', '<em>Wednesday 20\u00a0January<', '>Wednesday 20\u00a0January<'], ['2027-07-01 12:00', '<em>was Tuesday 29\u00a0June<', '']]) {
+    await api.setNow(at(time));
+    assert.ok((await open('/')).html.includes(onOpen), `/ on ${time}`);
+    assert.ok((await open('/today', her)).html.includes(onToday), `/today on ${time}`);
+  }
 });
 
 test('drawings, swatches and the skin nights come out as the book has them', async () => {
@@ -369,47 +376,100 @@ test('today moves through before, the days and after', async () => {
   assertSays(await says('2026-12-25 12:00'), ['7 days to go', 'her before text'], 'a week before');
   const evening = await says('2026-12-31 23:59');
   assertSays(evening, ['1 day to go', 'her before text'], 'the evening before');
-  assert.ok(linksOf(evening).includes('/book') && !linksOf(evening).includes('/today'), 'it leads to the pages that can be read, and not to itself');
+  const ways = linksOf(mainOf(evening));
+  assert.ok(ways.includes('/book') && ways.includes('/day/1') && !ways.includes('/today'), 'it leads to the pages that can be read, and not to itself');
   assertSays(await says('2027-01-01 00:00'), ['Friday 1 January', 'Day 1', 'her body 1'], 'midnight');
   assertSays(await says('2027-02-11 09:00'), ['Thursday 11 February', 'Day 42', 'her title 42'], 'Day 42');
   assertSays(await says('2027-06-29 23:59'), ['Day 180', 'her title 180'], 'the last evening');
   assertSays(await says('2027-06-30 00:00'), ['her closing words'], 'the day after');
 });
 
-test('the flower marks today, and every other day’s page leads back to it', async () => {
-  const marked = having((await open('/flower', her)).html, 'class').filter((t) => /^dot\b.* now\b/.test(t.attrs.class));
-  assert.deepEqual(marked.map((t) => [t.attrs.href, t.attrs['aria-label']]), [['/day/10', 'Day 10, today']]);
-  assert.ok(linksOf((await open('/day/9', her)).html).includes('/today'));
-  assert.ok(!linksOf((await open('/day/10', her)).html).includes('/today'));
+test('today is marked in the flower and in the calendars, and every other day’s page leads back to it', async () => {
+  const marked = (html, what) => having(html, 'class').filter((t) => new RegExp(`^${what}\\b.* now\\b`).test(t.attrs.class)).map((t) => [t.attrs.href, nameOf(html, t.attrs.href)]);
+  const { html } = await open('/flower', her);
+  for (const what of ['dot', 'cell']) assert.deepEqual(marked(html, what), [['/day/10', 'Day 10, today']], what);
+  assert.deepEqual(marked((await open('/week/2', her)).html, 'cell'), [['/day/10', '10 Jan her title 10 Sunday, Day 10, today']]);
+  assert.ok(linksOf(mainOf((await open('/day/9', her)).html)).includes('/today'));
+  assert.ok(!linksOf(mainOf((await open('/day/10', her)).html)).includes('/today'));
 });
 
 test('the flower page explains today’s ring only while there is a today', async () => {
   for (const [moment, today] of [['2026-12-31 23:59', false], ['2027-01-01 00:00', true], ['2027-06-29 23:59', true], ['2027-06-30 00:00', false]]) {
     await api.setNow(at(moment));
     const { html } = await open('/flower', her);
-    assert.equal(textOf(html).includes('Photo days have a pink ring, today has a white one.'), today, moment);
-    assert.equal(textOf(html).includes('Photo days have a pink ring.'), !today, moment);
+    assert.equal(textOf(html).match(/A photo day [^.]*\./)[0], `A photo day has a ring around it${today ? ', and today has a dark one' : ''}.`, moment);
     assert.equal(having(html, 'class').some((t) => /^dot\b.* now\b/.test(t.attrs.class)), today, moment);
   }
 });
 
-test('the flower leads to everything else', async () => {
-  const [, list] = /<ul class="list">([^]*?)<\/ul>/.exec((await open('/flower', her)).html);
-  const ways = [...list.matchAll(/<a href="([^"]*)">([^]*?)<\/a>/g)];
-  assert.deepEqual(ways.map(([, to, inside]) => [to, textOf(`<body>${inside}`)]),
-    [['/', 'Both flowers'], ['/book', 'Find a page'], ['/book#weeks', 'Find a week'], ['/notes', 'Your notes'], ['/settings', 'Settings']]);
-  assert.equal(new Set(ways.map(([, , inside]) => inside.match(/<svg[^]*<\/svg>/)[0])).size, 5, 'each has a picture of its own');
+test('all days are there twice, in the flower and in six calendars of thirty, and both say the same', async () => {
+  await api.setNow(at('2027-01-30 12:00'));
+  await mark(her, 9);
+  await mark(her, 30);
+  await api.setNow(DAY_TEN);
+  const { html } = await open('/flower', her);
+  const links = (part) => tagsOf(part).filter((t) => /^(dot|cell)\b/.test(t.attrs.class) && t.name === 'a').map(({ attrs }) => [attrs.href, attrs['aria-label']]);
+  const parts = [...html.matchAll(/<section class="card (chapter[^"]*)">([^]*?)<\/section>/g)];
+  assert.deepEqual(parts.map(([, look, inside]) => [look, textOf(`<body>${inside.slice(0, inside.indexOf('<ol'))}`)]), [
+    ['chapter now', 'Days 1 to 30 1 to 30 January The stem'],
+    ['chapter', 'Days 31 to 60 31 January to 1 March The leaves'],
+    ['chapter', 'Days 61 to 90 2 to 31 March The first petal'],
+    ['chapter', 'Days 91 to 120 1 to 30 April The second petal'],
+    ['chapter', 'Days 121 to 150 1 to 30 May The third petal'],
+    ['chapter', 'Days 151 to 180 31 May to 29 June The fourth petal'],
+  ]);
+  const inFlower = links(/<svg class="flower"[^]*?<\/svg>/.exec(html)[0]);
+  assert.equal(inFlower.length, 180);
+  assert.deepEqual(parts.flatMap(([, , inside]) => links(inside)), inFlower);
+  assert.deepEqual([9, 10, 30, 60].map((day) => inFlower[day - 1][1]), ['Day 9, coloured in', 'Day 10, today', 'Day 30, photo day, coloured in', 'Day 60, photo day']);
+  assert.match(textOf(html), /2 days coloured in/);
+
+  // Nothing is marked as the part that it is now before Day 1 and after Day 180.
+  for (const moment of ['2026-12-31 23:59', '2027-06-30 00:00']) {
+    await api.setNow(at(moment));
+    assert.doesNotMatch((await open('/flower', her)).html, /class="card chapter now"/, moment);
+  }
 });
 
-test('the words under the flower say how to find photo days and today', async () => {
-  const says = async (time, cookie) => {
-    await api.setNow(at(time));
-    return textOf((await open('/flower', cookie)).html).match(/Photo days [^.]*\./)[0];
+test('a day’s page shows its week, its thirty days and the next photo day', async () => {
+  await api.setNow(at('2027-01-31 12:00')); // Day 31
+  await mark(her, 29);
+  const { html } = await open('/day/29', her);
+  const cells = (part) => tagsOf(part).filter((t) => t.name === 'a' && /^cell\b/.test(t.attrs.class)).map(({ attrs }) => [Number(attrs.href.slice(5)), attrs.class, attrs['aria-label']]);
+  const [seven, thirty] = [cells(/<ol class="seven">[^]*?<\/ol>/.exec(html)[0]), cells(/<ol class="days">[^]*?<\/ol>/.exec(html)[0])];
+  assert.deepEqual(seven, [[29, 'cell here on', 'Day 29, coloured in'], [30, 'cell photo', 'Day 30, photo day'], [31, 'cell now', 'Day 31, today'],
+    ...[32, 33, 34, 35].map((day) => [day, 'cell later', `Day ${day}`])]);
+  assert.deepEqual(thirty.map(([day]) => day), Array.from({ length: 30 }, (_, i) => i + 1));
+  assert.deepEqual(thirty.slice(27), [[28, 'cell', 'Day 28'], ...seven.slice(0, 2)]);
+  assert.match(textOf(html), /Coloured in 1 day /);
+
+  const photo = async (day) => /<h2>((?:Next p|P)hoto day)<\/h2>[^]*?<p class="big">([^<]*)</.exec((await open(`/day/${day}`, her)).html).slice(1);
+  assert.deepEqual(await photo(2), ['Next photo day', 'Day 30']);
+  assert.deepEqual(await photo(30), ['Photo day', 'Day 30']);
+  assert.deepEqual(await photo(151), ['Next photo day', 'Day 180']);
+});
+
+test('the list of all pages marks the week it is now, and none before Day 1 or after Day 180', async () => {
+  for (const [moment, week] of [['2026-12-31 23:59', []], ['2027-01-01 00:00', ['/week/1']], ['2027-01-08 00:00', ['/week/2']],
+    ['2027-06-29 23:59', ['/week/26']], ['2027-06-30 00:00', []], ['2027-07-01 00:00', []], ['2027-07-02 00:00', []]]) {
+    await api.setNow(at(moment));
+    const { html } = await open('/book', her);
+    assert.deepEqual(having(html, 'class').filter((t) => t.name === 'a' && t.attrs.class === 'now').map((t) => t.attrs.href), week, moment);
+  }
+});
+
+test('beside a page of the book are the pages it belongs with, and the way back to today', async () => {
+  const list = async (path) => {
+    const [, title, items] = /<h2>([^<]*)<\/h2>\s*<ol class="entries plain">([^]*?)<\/ol>/.exec((await open(path, her)).html);
+    return [title, tagsOf(items).filter((t) => t.name === 'a').map((t) => [t.attrs.href, t.attrs['aria-current']])];
   };
-  assert.equal(await says('2027-01-10 12:00', her), 'Photo days have a pink ring, today has a white one.');
-  assert.equal(await says('2027-01-10 12:00', his), 'Photo days have a yellow ring, today has a white one.');
-  assert.equal(await says('2026-12-31 23:59', her), 'Photo days have a pink ring.');
-  assert.equal(await says('2027-06-30 00:00', his), 'Photo days have a yellow ring.');
+  // The second page belongs to the one before it, which the book's list has.
+  assert.deepEqual(await list('/book/second'), ['her opening', [['/book/opening', undefined], ['/book/second', 'page']]]);
+  assert.deepEqual(await list('/book/hers-only'), ['Around this page', [['/book/second', undefined], ['/book/hers-only', 'page']]]);
+  for (const [moment, says] of [['2026-12-31 23:59', 'Before Day 1 1 day to go'], ['2027-01-10 12:00', 'Today, Day 10 her title 10'], ['2027-06-30 00:00', 'After Day 180 The last page']]) {
+    await api.setNow(at(moment));
+    assert.equal(textOf(`<body>${/<section class="quote">([^]*?)<\/section>/.exec((await open('/book/how', her)).html)[1]}`), says);
+  }
 });
 
 // What was recorded
@@ -458,10 +518,16 @@ test('the week’s page shows which of its days are coloured in', async () => {
   await mark(her, 8);
   await mark(her, 10);
   const { html } = await open('/week/2', her);
-  const days = tagsOf(html).filter((t) => t.name === 'a' && /^Day \d+, /.test(t.attrs['aria-label'] ?? ''));
-  assert.deepEqual(days.map((t) => t.attrs.href), [8, 9, 10, 11, 12, 13, 14].map((day) => `/day/${day}`));
-  assert.deepEqual(days.filter((t) => t.attrs['aria-label'].includes('coloured in')).map((t) => t.attrs.href), ['/day/8', '/day/10']);
-  assert.match(days[2].attrs['aria-label'], /today/);
+  const days = tagsOf(html).filter((t) => t.name === 'a' && /^cell\b/.test(t.attrs.class));
+  assert.deepEqual(days.map((t) => [t.attrs.href, nameOf(html, t.attrs.href)]), [
+    ['/day/8', '8 Jan her title 8 Friday, Day 8, coloured in'],
+    ['/day/9', '9 Jan her title 9 Saturday, Day 9'],
+    ['/day/10', '10 Jan her title 10 Sunday, Day 10, today, coloured in'],
+    ['/day/11', '11 Jan her title 11 Monday, Day 11'],
+    ['/day/12', '12 Jan her title 12 Tuesday, Day 12'],
+    ['/day/13', '13 Jan her title 13 Wednesday, Day 13'],
+    ['/day/14', '14 Jan her title 14 Thursday, Day 14']]);
+  assert.deepEqual(days.filter((t) => / on\b/.test(t.attrs.class)).map((t) => t.attrs.href), ['/day/8', '/day/10']);
 });
 
 test('the week’s page shows where its days are in the flower', async () => {
@@ -501,11 +567,11 @@ async function noteList(path, cookie) {
   const { status, html } = await open(path, cookie);
   assert.equal(status, 200, path);
   assertSound(html, path);
-  const links = tagsOf(html).filter((t) => t.name === 'a').map((t) => t.attrs);
+  const links = tagsOf(mainOf(html)).filter((t) => t.name === 'a').map((t) => t.attrs);
   const toNotes = links.filter((a) => a.href.startsWith('/notes'));
   return {
     html,
-    pages: linksOf(html).filter((to) => /^\/(day|book)\/./.test(to)),
+    pages: linksOf(mainOf(html)).filter((to) => /^\/(day|book)\/./.test(to)),
     parts: toNotes.filter((a) => !a.rel).map((a) => a.href),
     here: toNotes.filter((a) => a['aria-current'] === 'page').map((a) => a.href),
     before: toNotes.find((a) => a.rel === 'prev')?.href,
@@ -576,7 +642,7 @@ test('a filled-in table keeps its columns, also where lines are shorter than oth
   assertSound(html, 'filled-in pages');
 });
 
-test('beside each note is its day’s dot, coloured in or not', async () => {
+test('beside each note is its date, which has a colour if the day is coloured in', async () => {
   await save(her, 'day-8', 'eighth');
   await save(her, 'day-9', 'ninth');
   await save(her, 'opening', 'filled in');
@@ -584,8 +650,8 @@ test('beside each note is its day’s dot, coloured in or not', async () => {
   const entries = async (path) => [...(await open(path, her)).html.matchAll(/<article([^>]*)>([^]*?)<\/article>/g)]
     .map(([, attrs, inside]) => [attrs.trim(), textOf(`<body>${inside}`)]);
   assert.deepEqual(await entries('/notes/january'), [
-    ['', 'Day 8 Friday 8 January eighth'],
-    ['class="on"', 'Day 9 Saturday 9 January, coloured in ninth'],
+    ['', '8 Jan Day 8 Friday 8 January eighth'],
+    ['class="on"', '9 Jan Day 9 Saturday 9 January, coloured in ninth'],
   ]);
   assert.deepEqual(await entries('/notes/filled-in-pages'), [['', `${books.her.contents.items.find(([, id]) => id === 'opening')[0]} filled in`]]);
 });
@@ -644,7 +710,7 @@ const filesOf = (html) => tagsOf(html).map(({ name, attrs }) => (name === 'scrip
 
 test('the style and the scripts have an address that changes when they do, so a browser can keep them', async () => {
   const files = filesOf((await open('/settings', her)).html);
-  assert.deepEqual(files, ['/files/v1/app.css', '/files/v1/record.js', '/files/v1/account.js']);
+  assert.deepEqual(files, ['/files/v1/app.css', '/files/v1/frame.js', '/files/v1/record.js', '/files/v1/account.js']);
   for (const path of files) {
     const response = await api.get(path);
     assert.equal(response.status, 200, path);
@@ -708,11 +774,12 @@ test('the forms with a password have all that a password manager, a keyboard and
 
 test('settings have a button for each thing the script can do, and the page of a set-up link a part for each case', async () => {
   const { html } = await open('/settings', her);
-  const buttons = [...html.matchAll(/<button\b[^>]*>([^]*?)<\/button>/g)].map(([tag, says]) => [tagsOf(tag)[0].attrs, says]);
+  const buttons = [...mainOf(html).matchAll(/<button\b[^>]*>([^]*?)<\/button>/g)].map(([tag, inside]) => [tagsOf(tag)[0].attrs, textOf(`<body>${inside}`)]);
   assert.deepEqual(buttons.map(([attrs, says]) => [attrs['data-act'], attrs.type, says]), [
-    ['flower', 'button', ''], ['copy', 'button', 'Save a copy'], [undefined, undefined, 'Change password'],
-    ['logout', 'button', 'Log out'], ['logout-others', 'button', 'Log out everywhere else']]);
-  assert.equal(buttons[0][0].role, 'switch');
+    ['flower', 'button', ''], [undefined, 'button', ''], ['copy', 'button', 'Save a copy'],
+    ['logout', 'button', 'Log out'], ['logout-others', 'button', 'Log out everywhere else'], [undefined, undefined, 'Change password']]);
+  for (const [attrs] of buttons.slice(0, 2)) assert.equal(attrs.role, 'switch');
+  assert.ok('data-look' in buttons[1][0]);
   assert.deepEqual(having((await open('/start')).html, 'data-when').map(({ attrs }) => [attrs['data-when'], 'hidden' in attrs]),
     [['checking', false], ['none', true], ['gone', true], ['failed', true], ['ready', true]]);
 });
@@ -726,11 +793,12 @@ test('the head of a page has all that nobody sees', async () => {
 <title>Settings, her180</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#0f3028">
+<meta name="theme-color" content="#f7f7f3">
 <link rel="manifest" href="/manifest.json">
-<link rel="icon" href="/icons/flower.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/icons/flower-180.png">
+<link rel="icon" href="/icons/his-her.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/his-her-180.png">
 <link rel="stylesheet" href="/files/v1/app.css">
+<script type="module" src="/files/v1/frame.js"></script>
 <script type="module" src="/files/v1/record.js"></script>
 <script type="module" src="/files/v1/account.js"></script>
 <link rel="preload" href="/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
@@ -765,9 +833,10 @@ test('settings carry what a phone needs to work out this person’s own password
 test('no browser translates the names his180 and her180: Bangla has one word for “his” and “her”', async () => {
   const check = async (path, cookie) => {
     const { html } = await open(path, cookie);
-    assert.match(textOf(html), /180/, path);
+    const names = /\b(his|her) ?180\b|his & her/;
+    assert.match(textOf(html), names, path);
     // What is marked like this is left alone.
-    assert.doesNotMatch(textOf(html.replace(/<(\w+)[^>]* translate="no"[^>]*>.*?<\/\1>/gs, '')), /180/, path);
+    assert.doesNotMatch(textOf(html.replace(/<(\w+)[^>]* translate="no"[^>]*>.*?<\/\1>/gs, '')), names, path);
     return html;
   };
   for (const [path, cookie] of [['/'], ['/login'], ['/cover', her], ['/settings', her]]) await check(path, cookie);
@@ -847,8 +916,8 @@ test('if the records can’t be reached the page says so', async () => {
     const { status, html, headers } = await open('/day/1', her);
     assert.equal(status, 500);
     assertSound(html, '500');
-    assert.match(textOf(html), /^This page can’t be opened right now .* Try again in a few minutes\./);
-    assert.match(html, /<title>Try again, his &amp; her 180<\/title>[^]*<body class="dark message">/);
+    assert.match(textOf(html), /^his & her 180 This page can’t be opened right now .* Try again in a few minutes\./);
+    assert.match(html, /<title>Try again, his &amp; her 180<\/title>[^]*<body class="outside message">/);
     assert.equal(headers.get('Cache-Control'), 'no-store');
     const mark = await api.post('/api/mark', { day: 1, what: 'done', on: true }, { cookie: her });
     assert.deepEqual([mark.status, await mark.json()], [500, {}]);

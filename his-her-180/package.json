@@ -11,6 +11,7 @@
     "online": "node scripts/online.mjs",
     "link": "node scripts/link.mjs",
     "pack": "node scripts/pack.mjs",
+    "unpack": "node scripts/unpack.mjs",
     "test": "node --test \"test/*.test.js\""
   },
   "devDependencies": {

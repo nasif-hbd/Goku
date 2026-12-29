@@ -71,7 +71,7 @@ const BLOCKS = {
   h: ({ x }) => html`<h2>${x}</h2>`,
   ul: ({ items }) => html`<ul class="points">${items.map((x) => html`<li>${inline(x)}</li>`)}</ul>`,
   ol: ({ items }) => html`<ol class="points">${items.map((x) => html`<li>${inline(x)}</li>`)}</ol>`,
-  card: ({ title, blocks }, more) => html`<section class="card"><h2>${title}</h2>${blocksOf(blocks, more)}</section>`,
+  card: ({ title, blocks }, more) => html`<section class="tip"><h2>${title}</h2>${blocksOf(blocks, more)}</section>`,
   say: ({ title, lang, blocks }, more) => html`<section class="say" lang="${lang}"><h2>${title}</h2>${blocksOf(blocks, more)}</section>`,
   rows: ({ items, side }) => html`<dl class="${side ? 'side' : 'heads'}">${items.map(([head, x]) => html`<div><dt>${head}</dt><dd>${inline(x)}</dd></div>`)}</dl>`,
   prices: ({ items }) => html`<dl class="prices">${items.map(([name, price]) => html`<div><dt>${together(name)}</dt><dd>${price}</dd></div>`)}</dl>`,
@@ -92,4 +92,21 @@ export function blocksOf(blocks, more = {}) {
     if (block.half && !blocks[i + 1]?.half) out.push(html`</div>`);
   }
   return out;
+}
+
+const OWN = new Set(['card', 'say']); // these are cards already
+
+/** The same in cards. A heading starts a new one, and so does a second big drawing. */
+export function cardsOf(blocks, more) {
+  const cards = [];
+  for (const [i, block] of blocks.entries()) {
+    const before = blocks[i - 1];
+    if (!before || block.t === 'h' || OWN.has(block.t) || OWN.has(before.t) || (block.t === 'fig' && !block.half && before.t === 'fig')) cards.push([]);
+    cards.at(-1).push(block);
+  }
+  return cards.map((group) => {
+    const inside = blocksOf(group, more);
+    if (OWN.has(group[0].t) || group.every(({ t }) => t === 'small')) return inside;
+    return group[0].t === 'h' ? html`<section class="card">${inside}</section>` : html`<div class="card">${inside}</div>`;
+  });
 }

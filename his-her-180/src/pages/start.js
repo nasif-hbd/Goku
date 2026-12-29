@@ -1,18 +1,13 @@
 // Where a set-up link leads. The link's secret is after the #, which browsers
 // don't send, so public/account.js reads it and shows the part that fits.
 
-import { garden } from '../flower.js';
 import { html } from '../html.js';
-import { page } from './layout.js';
-import { needsScript, passwordBox } from './login.js';
+import { icon } from '../icons.js';
+import { door, needsScript, passwordBox } from './login.js';
 
-export const startPage = () => page({
+export const startPage = () => door({
   title: 'Choose a password',
-  look: 'dark door',
-  passwords: true,
-  body: html`<main class="wrap">
-<p class="brand" translate="no">his &amp; her <b>180</b></p>
-<h1>Choose <em>a password.</em></h1>
+  body: html`<h1>Choose a password</h1>
 <p data-when="checking">Checking your link…</p>
 <p data-when="none" hidden>Open the set-up link you were sent. It ends in a long row of letters and numbers.</p>
 <p data-when="gone" hidden>This link doesn’t work any more. A link works once, for 14 days, and only until a newer one is made. If you’ve chosen a password, <a href="/login">log in</a>. If not, open the newest link you were sent, or ask for a new one.</p>
@@ -23,8 +18,7 @@ export const startPage = () => page({
 ${passwordBox('new', { label: 'New password', isNew: true })}
 <label class="reveal"><input type="checkbox" data-act="reveal"> Show password</label>
 <p class="status" role="alert"></p>
-<button class="button">Save password</button>
+<button class="button">Save password${icon('forward')}</button>
 </form>
-${needsScript}
-${garden}</main>`,
+${needsScript}`,
 });

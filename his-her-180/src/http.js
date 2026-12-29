@@ -23,9 +23,16 @@ export function guarded(response) {
   return response;
 }
 
-// No page is kept by the browser, so the back button shows nothing after logging out.
-export const show = (env, page, status = 200) => new Response(String(page(folderOf(env))),
-  { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+const DARK = 'hh180-look=dark'; // public/frame.js keeps this cookie on a device that shows dark pages
+
+/** A page, as light or dark as this device wants it. The browser keeps none, so the back button shows nothing after logging out. */
+export function show(request, env, page, status = 200) {
+  const dark = (request.headers.get('Cookie') ?? '').split(/; */).includes(DARK);
+  const headers = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' };
+  // Safari forgets what a script has kept after a week. What the site itself sends stays.
+  if (dark) headers['Set-Cookie'] = `${DARK}; Max-Age=31536000; Path=/; Secure; SameSite=Lax`;
+  return new Response(String(page(folderOf(env), dark)), { status, headers });
+}
 
 export const goTo = (address, status = 303) =>
   new Response(null, { status, headers: { Location: address, 'Cache-Control': 'no-store' } });

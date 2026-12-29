@@ -4,6 +4,9 @@
 export const DAYS = 180;
 export const WEEKS = 26;
 export const PHOTO_DAYS = [1, 30, 60, 90, 120, 150, 180];
+/** The parts of the flower, in the order in which it grows: thirty days each. */
+export const CHAPTERS = ['The stem', 'The leaves', 'The first petal', 'The second petal', 'The third petal', 'The fourth petal']
+  .map((name, i) => ({ name, first: i * 30 + 1, last: i * 30 + 30 }));
 
 const DAY_MS = 86_400_000;
 const BANGLADESH_MS = 6 * 3_600_000;
@@ -28,6 +31,9 @@ export function dateOf(day) {
 
 /** The date in Bangladesh at this moment, as in 2027-01-10. */
 export const isoDate = (ms) => new Date(ms + BANGLADESH_MS).toISOString().slice(0, 10);
+
+/** The word that goes with a number of days. */
+export const days = (n) => (n === 1 ? 'day' : 'days');
 
 export function weekOf(day) {
   return Math.ceil(day / 7);

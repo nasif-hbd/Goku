@@ -22,7 +22,7 @@ test('set up, colour in a day, close and reopen: still coloured in', async () =>
   await page.goto('/today');
   await isOn(colour(page), false);
   await colour(page).click();
-  await says(page, 'Coloured in');
+  await expect(colour(page).getByText('Coloured in')).toBeVisible();
   await expect(page.locator('.mini .here')).toHaveClass(/\bon\b/);
   await becomes(async () => (await marksOf('her')).done, true);
 
@@ -148,6 +148,7 @@ test('a wrong password says so, and the right one opens the page that was asked 
 
   // All of it with the keyboard.
   await page.locator('.brand a').focus();
+  await page.keyboard.press('Tab'); // light or dark
   await page.keyboard.press('Tab');
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('[name=username]')).toHaveValue('her180');
@@ -376,7 +377,7 @@ test('everything can be saved as a file', async () => {
   await expect(file.getByRole('heading', { name: 'Day 10' })).toBeVisible();
   await expect(file.getByText('A walk & <b>tea</b>, বাংলা')).toBeVisible();
   // Its style is allowed by its own policy, and nothing else is.
-  assert.equal(await file.evaluate(() => getComputedStyle(document.querySelector('header')).backgroundColor), 'rgb(15, 48, 40)');
+  assert.equal(await file.evaluate(() => getComputedStyle(document.querySelector('header')).backgroundColor), 'rgb(240, 226, 215)');
 });
 
 test('tapping twice makes one file', async () => {
@@ -458,13 +459,21 @@ test('the old app’s service worker is removed, and its reminders with it', asy
   await expect.poll(() => workers(never)).toBe(0);
 });
 
-test('on the open page the flowers grow and their days light up, unless the phone asks for less motion', async () => {
-  await site.sql("INSERT INTO accounts (who, salt, verifier, flower_open, coloured) VALUES ('his', 'none', 'none', 1, '[1,2,5]')");
-  const moving = (page) => page.evaluate(() => document.getAnimations().filter((a) => a instanceof CSSAnimation).length);
-  const page = await open(await phone(), '/');
-  assert.ok(await moving(page) > 0);
-  await expect.poll(() => moving(page)).toBe(0);
-  assert.equal(await moving(await open(await phone(null, { reducedMotion: 'reduce' }), '/')), 0);
+test('the colour spreads over the button and the flower’s dot opens, unless the phone asks for less motion', async () => {
+  for (const [reducedMotion, moves] of [['no-preference', true], ['reduce', false]]) {
+    const page = await open(await phone('her', { reducedMotion }), '/today');
+    // What moves right after the tap: the button's ground and the dot of the day.
+    const moving = await colour(page).evaluate(async (button) => {
+      button.click();
+      await new Promise(requestAnimationFrame);
+      return document.getAnimations().map(({ effect }) => effect.pseudoElement ?? effect.target.getAttribute('class'));
+    });
+    assert.deepEqual(['::before', 'dot here on'].map((what) => moving.includes(what)), [moves, moves], String(moving));
+    await isOn(colour(page));
+    await colour(page).click();
+    await isOn(colour(page), false);
+    await becomes(async () => (await marksOf('her')).done, false);
+  }
 });
 
 const SCREENS = [
@@ -473,7 +482,7 @@ const SCREENS = [
     '/closing', '/notes', '/settings']],
 ];
 
-test('from page to page the flower goes along, unless the phone asks for less motion', async () => {
+test('from page to page only what is different changes, unless the phone asks for less motion', async () => {
   if (ENGINE === 'firefox') return; // It has no such movement yet, so the next page simply appears.
   await site.account('his', PASSWORD);
   for (const [who, paths] of SCREENS) {
@@ -486,7 +495,9 @@ test('from page to page the flower goes along, unless the phone asks for less mo
       for (const path of paths) {
         await Promise.all([page.waitForURL(site.url + path), page.evaluate((path) => location.assign(path), path)]);
         await expect.poll(() => page.evaluate(() => globalThis.moved)).toBe(reducedMotion === 'reduce' ? 'appears' : 'moves');
-        if (reducedMotion !== 'reduce') assert.ok(await page.evaluate(() => [...document.querySelectorAll('svg')].some((e) => /-flower$/.test(getComputedStyle(e).viewTransitionName))), path);
+        // The menu and the bar stay where they are.
+        const stay = await page.evaluate(() => ['.menu', '.bar'].map((what) => document.querySelector(what)).map((e) => e && getComputedStyle(e).viewTransitionName));
+        assert.deepEqual(stay, who ? reducedMotion === 'reduce' ? ['none', 'none'] : ['menu', 'bar'] : [null, 'none'], path);
       }
     }
   }
@@ -499,12 +510,13 @@ test('with everything twice as large on a phone, words stay whole and nothing st
   await saved(note);
   for (const [who, paths] of SCREENS) {
     const page = await (await phone(who, { reducedMotion: 'reduce' })).newPage();
-    // Half of 390 and of 360 px, the widths of most phones.
-    for (const width of [195, 180]) for (const path of paths) {
+    // Half of 390 and of 360 px, the widths of most phones. The menu is a screen of its own.
+    for (const width of [195, 180]) for (const path of who ? [...paths, 'menu'] : paths) {
       await page.setViewportSize({ width, height: 422 });
-      await page.goto(path);
+      if (path === 'menu') await page.getByRole('link', { name: 'Menu', exact: true }).click();
+      else await page.goto(path);
       const [out, broken] = await page.evaluate(() => {
-        const visible = (e) => e instanceof HTMLElement && !e.closest('.hide') && e.getClientRects().length > 0;
+        const visible = (e) => e instanceof HTMLElement && !e.closest('.hide') && e.getClientRects().length > 0 && e.checkVisibility({ visibilityProperty: true });
         const texts = [];
         const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
         while (walker.nextNode()) if (visible(walker.currentNode.parentElement)) texts.push(walker.currentNode);
@@ -512,7 +524,7 @@ test('with everything twice as large on a phone, words stay whole and nothing st
           const range = document.createRange();
           range.setStart(text, from);
           range.setEnd(text, from + length);
-          return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1;
+          return new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top))).size > 1;
         };
         // Only what has no space in it for more than 13 letters may have to be broken. The longest word in a title has 13.
         const broken = (text) => [...text.data.matchAll(/(?<!\S)\S{1,13}(?!\S)/g)].flatMap((part) =>
@@ -528,8 +540,15 @@ test('with everything twice as large on a phone, words stay whole and nothing st
       // Drawings that go on beyond the screen are cut off by the part they belong to. Phones are lax about it at the body.
       const wide = await page.evaluate(() => [document.documentElement, document.body].map((e) => e.scrollWidth));
       assert.deepEqual(wide, [width, width], `${path} at ${width} px scrolls sideways`);
-      const gaps = await page.evaluate(() => [...document.querySelectorAll('.foot a')].map((e) => (e.nextElementSibling?.getBoundingClientRect().x ?? innerWidth) - e.getBoundingClientRect().right));
-      assert.ok(gaps.every((gap) => gap >= 8), `${path} at ${width} px: only ${gaps} px between the links at the foot and to the edge`);
+      const inTheBar = await page.evaluate(() => [...document.querySelector('.bar').children].filter((e) => e.getClientRects().length).map((e) => {
+        const words = document.createRange();
+        words.selectNodeContents(e);
+        const [own, inside] = [e, words].map((part) => part.getBoundingClientRect());
+        return [own.left, Math.max(own.right, inside.right)];
+      }));
+      for (const [i, [left]] of inTheBar.entries()) {
+        assert.ok(!i || left >= inTheBar[i - 1][1], `${path} at ${width} px: things in the bar at the top lie on top of each other, ${JSON.stringify(inTheBar)}`);
+      }
       const over = await page.evaluate(() => [...document.querySelectorAll('.nights th a')].filter((e) => {
         const words = document.createRange();
         words.selectNodeContents(e);
@@ -563,7 +582,7 @@ test('a flower never touches the words or the button beside it', async () => {
         await page.setViewportSize({ width, height });
         const touched = await page.evaluate(() => {
           const boxes = [...document.querySelectorAll('main .button')].map((e) => [e.textContent, e.getBoundingClientRect(), e.offsetHeight / 2]);
-          for (const e of document.querySelectorAll('h1, h1 em, .kicker, .intro, .question')) {
+          for (const e of document.querySelectorAll('h1, h1 em, .title, .label, .lead, .under, .along b, .along .more')) {
             const words = document.createRange();
             for (const part of e.childNodes) {
               if (part.nodeType !== Node.TEXT_NODE) continue;
@@ -600,13 +619,13 @@ test('in Windows’ high contrast, what is chosen or coloured in still looks dif
   assert.notEqual(await look(login, 'input[value=her] + span', 'backgroundColor'), await look(login, 'input[value=his] + span', 'backgroundColor'));
 
   const week = await open(her, '/week/2');
-  assert.notEqual(await look(week, 'a[href="/day/10"]', 'backgroundColor'), await look(week, 'a[href="/day/9"]', 'backgroundColor'));
+  assert.notEqual(await look(week, 'a[href="/day/10"] .date', 'backgroundColor'), await look(week, 'a[href="/day/9"] .date', 'backgroundColor'));
 
   const settings = await open(her, '/settings');
-  const off = await look(settings, '[role=switch]', 'backgroundColor');
-  await settings.getByRole('switch').click();
-  await becomes(() => settings.getByRole('switch').getAttribute('aria-checked'), 'true');
-  assert.notEqual(await look(settings, '[role=switch]', 'backgroundColor'), off);
+  const off = await look(settings, '[data-act=flower]', 'backgroundColor');
+  await settings.locator('[data-act=flower]').click();
+  await expect(settings.locator('[data-act=flower]')).toHaveAttribute('aria-checked', 'true');
+  assert.notEqual(await look(settings, '[data-act=flower]', 'backgroundColor'), off);
 
   // Colours that say something beside words are taken away unless they are asked for.
   await write(today, 'coloured in');
@@ -619,25 +638,31 @@ test('in Windows’ high contrast, what is chosen or coloured in still looks dif
   await saved(book);
   const ground = (page, what, part) => page.locator(what).first().evaluate((e, part) => getComputedStyle(e, part).backgroundColor, part);
   const notes = await open(her, '/notes/january');
-  assert.notEqual(await ground(notes, 'article.on', '::after'), await ground(notes, 'article:not(.on)', '::after'), 'the dot of a coloured day');
-  assert.notEqual(await ground(notes, '.parts [aria-current]'), await ground(notes, '.parts a:not([aria-current])'), 'the chosen month');
+  assert.notEqual(await ground(notes, 'article.on .date'), await ground(notes, 'article:not(.on) .date'), 'the date of a coloured day');
+  const outline = (what) => look(notes, what, 'outlineStyle');
+  assert.deepEqual([await outline('.tabs [aria-current]'), await outline('.tabs a:not([aria-current])')], ['solid', 'none'], 'the chosen month');
   const none = await ground(book, 'td.ring', '::before');
   for (const what of ['td.full', 'td.small', 'ul.points li']) assert.notEqual(await ground(book, what, '::before'), none, what);
 
-  // The flowers are drawings and keep their colours: light dots on dark petals.
-  assert.equal(await look(today, '.mini .dot.on', 'fill'), 'rgb(247, 169, 194)');
+  // The flowers are drawings and keep their colours.
+  assert.equal(await look(today, '.mini .dot.on', 'fill'), 'rgb(176, 79, 102)');
 });
 
-test('a tall, narrow window beside other windows cuts no flower off', async () => {
+test('no window cuts a flower off, neither a tall, narrow one nor a tablet’s', async () => {
   await site.account('his', PASSWORD);
   const page = await (await phone('her', { reducedMotion: 'reduce' })).newPage();
-  for (const size of [{ width: 320, height: 1400 }, { width: 500, height: 2000 }]) {
+  for (const size of [{ width: 320, height: 1400 }, { width: 500, height: 2000 }, { width: 701, height: 1180 }, { width: 820, height: 1180 }]) {
     await page.setViewportSize(size);
     for (const path of ['/', '/login', '/cover', '/today', '/flower', '/closing']) {
       await page.goto(path);
-      const flowers = await page.evaluate(() => [...document.querySelectorAll('.flower, .mini, .plant')].map((e) => e.getBoundingClientRect()).map(({ left, right }) => [left, right]));
-      assert.ok(flowers.length > 0, path);
-      for (const [left, right] of flowers) assert.ok(left >= 0 && right <= size.width, `${path} at ${size.width} px: a flower from ${left} to ${right}`);
+      const petals = await page.evaluate(() => [...document.querySelectorAll('.petals circle')].filter((e) => e.getClientRects().length > 0).map((e) => {
+        let cutter = e.closest('svg').parentElement;
+        while (cutter !== document.documentElement && getComputedStyle(cutter).overflowX === 'visible') cutter = cutter.parentElement;
+        const [petal, room] = [e, cutter].map((it) => it.getBoundingClientRect());
+        return [petal.left - room.left, room.right - petal.right].map(Math.round);
+      }));
+      assert.ok(petals.length > 0, path);
+      for (const [left, right] of petals) assert.ok(left >= 0 && right >= 0, `${path} at ${size.width} px: a petal has ${left} px of room on the left and ${right} px on the right`);
     }
   }
 });
@@ -660,7 +685,7 @@ test('where scroll bars take room, as on Windows, no page can be pushed sideways
   }
   assert.ok(bars > 10, `only ${bars} pages have such a scroll bar`);
 
-  // A phone has no such scroll bars and gets no clip: Safari 15.4's engine would let go of the bar at the foot.
+  // A phone has no such scroll bars and gets no clip: Safari 15.4's engine would let go of the bar at the top.
   const page = await open(await phone('her'), '/today');
   assert.equal(await page.evaluate(() => getComputedStyle(document.body).overflow), 'visible');
 });
@@ -668,8 +693,9 @@ test('where scroll bars take room, as on Windows, no page can be pushed sideways
 test('on a computer the scroll bar has the colours of the page', async () => {
   const context = await phone('his', { isMobile: false, hasTouch: false });
   const bar = async (path) => (await open(context, path)).evaluate(() => getComputedStyle(document.documentElement).scrollbarColor);
-  assert.equal(await bar('/today'), 'rgb(116, 141, 130) rgb(238, 242, 238)');
-  assert.equal(await bar('/flower'), 'rgb(107, 138, 125) rgb(15, 48, 40)');
+  assert.equal(await bar('/today'), 'rgb(135, 141, 123) rgb(247, 247, 243)');
+  await context.addCookies([{ name: 'hh180-look', value: 'dark', url: site.url, secure: true, sameSite: 'Lax' }]);
+  assert.equal(await bar('/today'), 'rgb(134, 147, 134) rgb(30, 36, 33)');
 });
 
 test('every screen works with the keyboard and has no sideways scroll at 320 px', async () => {
@@ -695,7 +721,7 @@ test('every screen works with the keyboard and has no sideways scroll at 320 px'
       assert.deepEqual(hardToTap, [], `${path}: under 24 px`);
       const count = await page.evaluate(() => {
         window.stops = [...document.querySelectorAll('a[href], button, input, textarea')]
-          .filter((e) => !e.disabled && e.tabIndex >= 0 && e.getClientRects().length)
+          .filter((e) => !e.disabled && e.tabIndex >= 0 && e.getClientRects().length && e.checkVisibility({ visibilityProperty: true }))
           // Radio buttons are one stop: the arrow keys move between them.
           .filter((e, i, all) => e.type !== 'radio' || all.find((other) => other.name === e.name) === e);
         return window.stops.length;

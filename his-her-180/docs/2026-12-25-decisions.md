@@ -46,10 +46,11 @@ the wrong call.
 - **A page that can't reach its records says so**, instead of showing Cloudflare's own
   error, and a typed address without https goes to https. Cost: none.
 
-## The look
+## The look of 27 December
 
-Asked for on 27 December: "It should look the best." The books' colours, letters and
-flower stayed; what is made of them is the site's own.
+"It should look the best." The books' colours, letters and flower stayed; what was made
+of them was the site's own. Two days later it gave way to the look of the app before, which
+is the next section. What isn't mentioned there still holds.
 
 - **Two flowers in a garden at night.** Dark velvet petals and green leaves, so that a
   coloured day is a light on them. The books' flower is an outline to colour in with a
@@ -79,6 +80,42 @@ flower stayed; what is made of them is the site's own.
   without dark areas. Cost: a second set of colours.
 - **Coloured days are read from the row that counts them**, not from up to 180 rows, on
   every page that only needs to know which ones. Cost: none.
+
+## The look of the app before (29 December)
+
+"Keep this UI. Rest should be same." It was rebuilt here from pictures of that app and from
+its style, screen by screen. None of its code is used.
+
+- **The menu has four pages of the site and up to eight of the book.** Everything else is
+  under "All pages". Which eight is chosen by hand, because a menu is on the screen all the
+  time, also when somebody looks over a shoulder. Cost: a file beside the books
+  (`private/menu.json`), and one more tap to the rest.
+- **What that app counted is left out**: streaks, percentages, points and rings. The design
+  rules them out. In their place are the days of this week, how many days are coloured in
+  and the next photo day. Cost: it isn't the old screen number by number.
+- **So are its functions that are not in the design**: the chat, water, mood, reminders,
+  own tasks. A button that does nothing would be worse than none. Cost: whoever looks for
+  one of them won't find it.
+- **Small letters are larger and pale ones darker than they were.** Some were 7 px high, and
+  some could hardly be told from the paper. Only the numbers in the flower's dots are under
+  10 px now, and what has to be read has at least 4.5 to 1 against its ground. Cost: a
+  little less fits on a screen.
+- **The flowers are drawn for light paper**: pale petals, and a coloured day is a full dot.
+  The garden at night doesn't go with cream and terracotta. In dark colours the same
+  drawing has other shades. Cost: a second set of them.
+- **Pages are light until somebody presses the moon**, whatever the device prefers, because
+  that app was. The choice is a cookie, so that the next page is dark from the start. Cost:
+  whoever has everything dark has to press once on each device.
+- **On a phone the menu opens over the page**, and Back closes it where the browser lets a
+  page know. Without JavaScript the same button jumps to the menu. Cost: some CSS.
+- **From page to page only the menu and the bar stay where they are.** The flower that went
+  along needed a place on every page, and cards have their own. Cost: one effect less.
+- **Down to half a phone's width everything still fits**, which is a phone with everything
+  twice as large. Words stay whole there. Cost: a block of CSS for each width.
+- **Icons are the ones that app used**, from the same free set, and only those that are
+  needed (`src/icons.js`). Cost: none.
+- **Firefox is told to scroll to the days of the flower** when somebody goes through them
+  with the Tab key, as it doesn't do that inside a drawing. Cost: five lines.
 
 ## Logging in
 
@@ -176,7 +213,18 @@ it is, so that way needs a file of its own.
   is left alone. Cost: the site looks at each one when it starts.
 - **The two links that come with the upload don't run out.** Until one has been opened
   nobody could make another. Cost: they have to be kept private until both people have a
-  password. After that they do nothing.
+  password. After that they do nothing on the site, but they still open the books in the zip
+  they came with.
+- **They are in the zip itself**, and the login page finds them there. Before, they came in a
+  file of their own, and the page only said that such links exist. Cost: some code that reads
+  a zip in the browser, and the zip has to be kept as private as the links were.
+- **They stand in the zip's list of files, not in a file.** Whatever is a file would be
+  uploaded, and could be read by anyone if the worker didn't run. Cost: they are gone from a
+  zip that was unpacked and packed again.
+- **Nobody can choose a password without a link**, also while no password is set. "The first
+  one to come gets the book" would let a stranger have it. Cost: one more step at the start.
+- **`npm run unpack` makes `private/` again out of the zip**, so that the zip is the only
+  thing to keep. Cost: none.
 - **A forgotten password takes one line in the database's console**, which makes a link and
   shows it. Cost: the link can be read in the database until it is opened.
 - **Every other address of the project only says where the site is.** Logins and unsaved

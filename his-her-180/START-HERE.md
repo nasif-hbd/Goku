@@ -1,9 +1,10 @@
 # Put his & her 180 online
 
-Everything happens in Cloudflare's dashboard, in a browser. You need the Cloudflare
-login that has ylarena.online, the zip that was made for uploading, and the two
-set-up links that came with it. The names in the dashboard can differ a little from
-the ones here.
+Everything happens in Cloudflare's dashboard, in a browser. You need two things: the
+Cloudflare login that has ylarena.online, and `his-her-180.zip`. The names in the
+dashboard can differ a little from the ones here.
+
+Is the site online already, and is this a newer zip? Then step 3 is all there is to do.
 
 ## 1. Make a database
 
@@ -27,12 +28,17 @@ the ones here.
 3. Open https://180.ylarena.online. If something is still missing, the page there
    says what it is.
 
-## 4. Open the links
+## 4. Choose your passwords
 
-There is one link for his180 and one for her180. Whoever opens a link chooses the
-password for that book, so give each person only their own, and send it privately.
-A link works until its person has a password. The books stay locked until one of
-the two has been opened.
+1. On the site, press **Log in**. It says that neither book has a password yet.
+2. Press **Choose the zip** and choose `his-her-180.zip`, the one you've just uploaded.
+   The page finds a link for each book in it. The zip stays on your computer.
+3. Next to the other person's book, press **Copy the link**, and send it to them
+   privately. Whoever opens it chooses the password for that book.
+4. Next to your own, press **Choose a password**.
+
+A link works until its person has a password. To copy the other one later, log in and
+open **Settings**. It's the same button with the same zip.
 
 After that the phone stays logged in, in the browser where the password was chosen.
 Some apps, such as Messenger, open links in a small browser of their own. Its menu
@@ -76,8 +82,8 @@ and notes stay.
 copy**. You get one file with your coloured days, your ticks and everything you've
 written. Each person can do that for their own book only.
 
-**A newer version of the site.** Upload its zip as in step 3. Days, notes and
-passwords stay.
+**A newer version of the site.** Upload its zip as in step 3, and keep that one instead
+of the zip before. Days, notes and passwords stay.
 
 **Something that has gone missing.** Cloudflare can put the database back to how it
 was at any minute of the last 7 days, for both books at once. That takes a command. It
@@ -100,9 +106,14 @@ old app.
 
 ## Good to know
 
-- **Upload nothing but the zip that was made for it.** In that one the books are
-  sealed. Any other file you upload can be read by whoever finds its address. That
-  goes above all for the folder `private`, which has the text of both books.
+- **Keep the zip to yourselves, and only the newest one.** The two links in it open the
+  books. Cloudflare doesn't get them, because they aren't in one of its files but in
+  the list of what is in the zip.
+- **Upload it as it is.** In its files the books are sealed. Anything else you upload
+  can be read by whoever finds its address. And a zip that was unpacked and packed again
+  has no links in it any more.
+- **A newer version is made from the newest zip**, so don't lose it. The site itself
+  doesn't need it any more once both of you have a password.
 - **Never delete the database `his-her-180`.** It holds the days, the notes and the
   passwords, and the keys that open the notes and the books.
 - **Who can read the notes.** On the site, only the person who wrote them. But whoever

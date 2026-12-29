@@ -15,6 +15,24 @@ must print `0 differences` for both books.
 
 `flower.py` prints the flower's shape; its numbers are in `src/flower.js`.
 
+With `his-her-180.zip` at hand none of this is needed: `npm run unpack` takes both books
+out of it again.
+
+## The menu
+
+The PDFs don't say which pages belong in the menu at the side. That is chosen by hand in
+`private/menu.json`, and `books.py` puts it into both books:
+
+```json
+{ "his": { "sections": ["page id"], "pictures": { "page id": "sun" } }, "her": {} }
+```
+
+`sections` are the pages in the menu and at the end of each day's page. They are on the
+screen all the time, so leave out whatever nobody else should see over a shoulder. The
+list of all pages has them anyway. `pictures` gives a page its icon, by its name in
+`src/icons.js`; without one it gets a book. Where the file is missing, the menu has the
+first pages of the book's own contents.
+
 ## Bangla
 
 The PDFs store Bangla in drawing order, so it can't be copied out. It is typed
@@ -31,6 +49,7 @@ by eye:
 { who, order: [page id], pages: {id: {pdf, kicker, title: [plain, accent], blocks, leftOut?}},
   cover: {brand, tag, kicker, title, lines, foot}, flower: [sentence], closing: {pdf, text},
   contents: {kicker, title, items: [[label, page id]]}, weekList: {kicker, title},
+  sections?: [page id], pictures?: {page id: icon},
   weeks: 26 × {pdf, dates, title, intro: Inline, rows: [[label, text]], ask: [label, question]},
   days: 180 × {pdf, date, title, body: Inline, night: "full" | "ring" | "small",
                tonight: {head, chips: [[text, highlighted]]},

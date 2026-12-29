@@ -54,6 +54,8 @@ function book(who) {
     flower: [`${who} tap a dot.`, `${who} colour it in.`, `${who} photo dots.`],
     contents: { kicker: `${who} contents`, title: ['Find', 'something.'], items: [[`${who} opening`, 'opening'], [`${who} own page`, own]] },
     weekList: { kicker: `${who} weeks`, title: ['Find', 'a stretch.'] },
+    // Only one of the two says which parts the menu shows.
+    ...(who === 'her' ? { sections: ['opening', own], pictures: { opening: 'sparkles', [own]: 'no such picture' } } : {}),
     order: ['how', 'before', 'opening', 'second', own],
     pages: {
       how: { pdf: 2, kicker: `${who} start`, title: ['One', 'a day.'], blocks: [{ t: 'p', x: [`${who} how text`] }] },

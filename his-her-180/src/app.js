@@ -4,9 +4,9 @@ import * as accounts from './accounts.js';
 import { DAYS, today } from './calendar.js';
 import { fileAt } from './files.js';
 import { goTo, guarded, reply, show } from './http.js';
-import { beforePage, bookPage, closingPage, contentsPage, coverPage } from './pages/book.js';
+import { bookPage, closingPage, contentsPage, coverPage } from './pages/book.js';
 import * as copies from './pages/copy.js';
-import { dayPage } from './pages/day.js';
+import { beforePage, dayPage } from './pages/day.js';
 import { flowerPage } from './pages/flower.js';
 import { loginPage } from './pages/login.js';
 import { notesPage } from './pages/notes.js';
@@ -71,9 +71,9 @@ function parsed(text) {
 /**
  * `bookOf(env, who)` gives a person's book in the format of tools/README.md, or null while it's locked; `now`
  * returns milliseconds. `onLink(env, token)` hears of every set-up link before it's looked up, and says
- * whether it may be used.
+ * whether it may be used. `fromZip` is true if the links came in the zip that this site was uploaded as.
  */
-export function createApp({ bookOf, now = Date.now, onLink = async () => true }) {
+export function createApp({ bookOf, now = Date.now, onLink = async () => true, fromZip = false }) {
   async function api(request, env, url) {
     const handler = OPEN.get(url.pathname) ?? MEMBERS.get(url.pathname);
     if (!handler || request.method !== 'POST') return reply(404);
@@ -92,23 +92,23 @@ export function createApp({ bookOf, now = Date.now, onLink = async () => true })
   async function pages(request, env, url) {
     const path = url.pathname;
     const make = memberPage(path);
-    if (!make && !['/', '/login', '/start'].includes(path)) return show(env, lostPage(), 404);
+    if (!make && !['/', '/login', '/start'].includes(path)) return show(request, env, lostPage(), 404);
     const time = now();
     const me = await accounts.session(request, env, time);
-    const context = { env, now: time, me };
+    const context = { env, now: time, me, fromZip };
 
-    if (path === '/') return show(env, await openPage(context));
-    if (path === '/start') return show(env, startPage());
+    if (path === '/') return show(request, env, await openPage(context));
+    if (path === '/start') return show(request, env, startPage());
     if (path === '/login') {
       const wanted = url.searchParams.get('to') ?? '';
       const to = memberPage(wanted) ? wanted : '/today';
-      return me ? goTo(to) : show(env, await loginPage(context, to));
+      return me ? goTo(to) : show(request, env, await loginPage(context, to));
     }
     if (!me) return goTo(`/login?to=${encodeURIComponent(path)}`);
     const book = await bookOf(env, me.who);
-    if (!book) return show(env, lockedPage(), 503);
+    if (!book) return show(request, env, lockedPage(me.who), 503);
     const page = await make({ ...context, book });
-    return page ? show(env, page) : show(env, lostPage(), 404);
+    return page ? show(request, env, page) : show(request, env, lostPage(), 404);
   }
 
   async function answer(request, env) {
@@ -120,7 +120,7 @@ export function createApp({ bookOf, now = Date.now, onLink = async () => true })
       return await fileAt(env, url) ?? await (isApi ? api : pages)(request, env, url);
     } catch (error) {
       console.error(error);
-      return isApi ? reply(500) : show(env, brokenPage(), 500);
+      return isApi ? reply(500) : show(request, env, brokenPage(), 500);
     }
   }
 

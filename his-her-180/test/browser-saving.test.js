@@ -73,10 +73,9 @@ test('a failed save says so next to what was tapped, and puts it back', async ()
   await tick(page, 'move').click();
   await expect(step.getByRole('status')).toHaveText(NOT_SAVED);
   await inSight(step.getByRole('status'));
-  // The button is just above the bar at the foot, so there is no room for the message yet.
+  // The button is just above the window's lower edge, so there is no room for the message yet.
   await page.evaluate(() => {
-    const bar = document.querySelector('.foot').getBoundingClientRect().top;
-    scrollBy({ top: document.querySelector('.colour').getBoundingClientRect().bottom - bar + 4, behavior: 'instant' });
+    scrollBy({ top: document.querySelector('.colour').getBoundingClientRect().bottom - innerHeight + 4, behavior: 'instant' });
   });
   await colour(page).click();
   await expect(page.locator('.record > .status')).toHaveText(NOT_SAVED);
@@ -114,7 +113,7 @@ test('the switch puts a flower on the open page and takes it off again', async (
   await colour(page).click();
   await becomes(async () => (await marksOf('her', 3)).done, true);
   await page.goto('/settings');
-  const show = page.getByRole('switch');
+  const show = page.getByRole('switch', { name: 'Show your flower on the open page' });
   await expect(show).not.toBeChecked();
   await show.click();
   await expect(show).toBeChecked();
@@ -137,7 +136,7 @@ test('after the first page, the next one needs nothing but itself', async () => 
   // Firefox gets the two icons a moment after the page.
   if (ENGINE === 'firefox') await becomes(async () => (await loaded()).filter((name) => name.includes('/icons/')).length, 2);
   await page.goto('/flower');
-  await expect(page.getByRole('link', { name: 'Day 10, today' })).toBeVisible();
+  await expect(page.locator('.flower').getByRole('link', { name: 'Day 10, today' })).toBeVisible();
   await page.waitForTimeout(500);
   // Safari always asks for the manifest again, once the page is there.
   assert.deepEqual((await loaded()).filter((name) => !name.endsWith('/manifest.json')), []);
@@ -191,7 +190,7 @@ test('a note that can’t be opened says so where it would be', async () => {
   const page = await open(await phone('her'), '/today');
   await says(page, 'Something is written here, but it can’t be opened');
   const edge = (what) => page.locator(what).evaluate((e) => e.getBoundingClientRect().left);
-  assert.equal(await edge('.note p'), await edge('.note label'));
+  assert.equal(await edge('.note p:not(.pill, #hint)'), await edge('.note label'));
 });
 
 test('a note that is full says so', async () => {
@@ -326,9 +325,10 @@ test('a note typed offline survives closing the page and saves later', async () 
   await write(other, 'about yesterday');
   await says(page, NOT_SAVED_YET);
   await says(other, NOT_SAVED_YET);
+  // Asked before the pages close: they try once more then, and Playwright's "offline" ends with the page.
+  assert.equal(await noteOf('her'), 'typed at home');
   await page.close();
   await other.close();
-  assert.equal(await noteOf('her'), 'typed at home');
 
   // With no way through for the first, the second isn't tried: each could take 15 seconds.
   await context.setOffline(false);
@@ -698,13 +698,15 @@ test('a login that has ended keeps the draft and asks to log in', async () => {
 // Coming back to a page
 
 test('going back to the flower shows the day that was just coloured in', async () => {
-  const page = await open(await phone('her', { keepsPages: true }), '/flower');
-  await page.getByRole('link', { name: 'Day 9', exact: true }).click();
+  // Playwright scrolls to the dot and taps at once, so the page mustn't glide there.
+  const page = await open(await phone('her', { keepsPages: true, reducedMotion: 'reduce' }), '/flower');
+  const [dot, cell] = ['.flower', '.chapter'].map((part) => page.locator(part));
+  await dot.getByRole('link', { name: 'Day 9', exact: true }).click();
   await page.waitForURL('/day/9');
   await colour(page).click();
   await becomes(async () => (await marksOf('her', 9)).done, true);
   await page.goBack();
-  await expect(page.getByRole('link', { name: 'Day 9, coloured in' })).toBeVisible();
+  for (const place of [dot, cell]) await expect(place.getByRole('link', { name: 'Day 9, coloured in' })).toBeVisible();
 });
 
 test('a page left open overnight shows the new day when you come back', async () => {
@@ -761,7 +763,7 @@ test('coming back waits for a tap that is still on its way', async () => {
   await turn(page, 'hidden');
   await page.clock.setSystemTime(DAY_TEN + 4 * 60 * 60_000);
   await turn(page, 'visible');
-  await becomes(() => page.evaluate(() => window.sameLoad), undefined);
+  await page.waitForFunction(() => !window.sameLoad); // the page is a new one
   await isOn(colour(page));
 });
 

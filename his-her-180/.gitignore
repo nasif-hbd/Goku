@@ -10,5 +10,5 @@ dist/
 __pycache__/
 test-results/
 
-# Made by npm run pack
-upload/
+# Made by npm run pack. Whoever has one can open both books.
+*.zip

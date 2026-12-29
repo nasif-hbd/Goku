@@ -21,6 +21,7 @@ logging.getLogger("pdfminer").setLevel(logging.ERROR)
 
 ACCENT = {"his": "#f5dc4b", "her": "#c2255c"}
 BANGLA_FILE = "private/bangla.json"
+MENU_FILE = "private/menu.json"
 
 
 # ---------- reading pages ----------
@@ -514,10 +515,11 @@ def main():
     args.add_argument("--his", required=True)
     args.add_argument("--her", required=True)
     paths = args.parse_args()
-    bangla = json.load(open(BANGLA_FILE, encoding="utf-8")) if os.path.exists(BANGLA_FILE) else {}
+    typed = lambda path: json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {}
+    bangla, menu = typed(BANGLA_FILE), typed(MENU_FILE)
     os.makedirs("private", exist_ok=True)
     for who in ("his", "her"):
-        data = book(who, getattr(paths, who), bangla)
+        data = book(who, getattr(paths, who), bangla) | menu.get(who, {})
         with open(f"private/{who}.json", "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=1)
         print(f"private/{who}.json: {len(data['days'])} days, {len(data['weeks'])} weeks, {len(data['pages'])} other pages")

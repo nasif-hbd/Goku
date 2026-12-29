@@ -46,6 +46,31 @@ export async function post(path, body = {}) {
 
 // Telling the person
 
+let onItsWay = 0; // how many days, ticks and notes are being sent
+const typing = new Set(); // the notes that will be sent in a moment
+const failed = new Set(); // the buttons whose last tap didn't arrive
+
+/** Sends something that is recorded. The bar at the top of the page says how that goes. */
+async function record(path, body) {
+  onItsWay++;
+  tellBar();
+  const answer = await post(path, body);
+  onItsWay--;
+  tellBar();
+  return answer;
+}
+
+/** Says at the top whether everything is saved, also what other pages have left on this device. */
+function tellBar() {
+  const line = document.querySelector('.saved');
+  if (!line) return;
+  const busy = onItsWay + typing.size > 0;
+  const drafts = unkept.size + draftPages().length > 0;
+  line.textContent = busy ? 'Saving…' : drafts ? 'Not saved yet' : failed.size ? 'Not saved' : 'All saved';
+  line.classList.toggle('not', !busy && (drafts || failed.size > 0));
+  line.hidden = false;
+}
+
 /** The line that says what became of something: the first one after it on the page. */
 const lineAfter = (element) => [...document.querySelectorAll('[role=status]')]
   .find((line) => element.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING);
@@ -77,6 +102,20 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) leave
 
 // Buttons that are on or off
 
+/** Shows the day of this page as coloured in or not, wherever it is: in the flower, the week, the thirty days and the count. */
+function paint(on) {
+  for (const place of document.querySelectorAll('.here')) {
+    place.classList.toggle('on', on);
+    const label = place.getAttribute('aria-label')?.replace(/, coloured in$/, '');
+    if (label) place.setAttribute('aria-label', on ? `${label}, coloured in` : label);
+  }
+  const count = document.querySelector('[data-count]');
+  const days = Number(count.dataset.count) + (on ? 1 : -1);
+  count.dataset.count = days;
+  count.textContent = days;
+  count.nextElementSibling.textContent = days === 1 ? 'day' : 'days';
+}
+
 /** The button changes at once, and goes back if the site doesn't save it. One request at a time. */
 function toggle(button, attribute, send) {
   const line = lineAfter(button);
@@ -85,8 +124,9 @@ function toggle(button, attribute, send) {
   let sent = null; // what is on its way
 
   const turn = (on) => {
+    if (isOn() === on) return;
     button.setAttribute(attribute, String(on));
-    if (button.dataset.mark === 'done') document.querySelector('.mini .here').classList.toggle('on', on);
+    if (button.dataset.mark === 'done') paint(on);
   };
 
   button.addEventListener('click', async () => {
@@ -98,22 +138,25 @@ function toggle(button, attribute, send) {
       const { status } = await send(sent);
       if (status === 200) {
         saved = sent;
+        failed.delete(button);
       } else {
         turn(saved);
         say(line, notSaved(status));
+        failed.add(button);
       }
     }
     sent = null;
+    tellBar();
   });
   whenLeft(() => { if (sent !== null && sent !== isOn()) send(isOn()); });
 }
 
 for (const button of document.querySelectorAll('[data-mark]')) {
   const { mark, day } = button.dataset;
-  toggle(button, 'aria-pressed', (on) => post('/api/mark', { day: Number(day), what: mark, on }));
+  toggle(button, 'aria-pressed', (on) => record('/api/mark', { day: Number(day), what: mark, on }));
 }
 for (const button of document.querySelectorAll('[data-act=flower]')) {
-  toggle(button, 'aria-checked', (on) => post('/api/flower', { on }));
+  toggle(button, 'aria-checked', (on) => record('/api/flower', { on }));
 }
 
 // Notes
@@ -132,6 +175,7 @@ const keepDraft = (page, draft) => {
 const dropDraft = (page) => {
   unkept.delete(page);
   localStorage.removeItem(DRAFTS + page);
+  tellBar();
 };
 const draftPages = () => Object.keys(localStorage)
   .filter((key) => key.startsWith(DRAFTS)).map((key) => key.slice(DRAFTS.length));
@@ -154,7 +198,7 @@ async function sendDraft(page) {
     const { text, rev } = draft;
     draft.sent = [...new Set([...draft.sent, fingerprint(text)])];
     keepDraft(page, draft);
-    answer = await post('/api/note', { page, text, rev });
+    answer = await record('/api/note', { page, text, rev });
     const mine = answer.status === 409 && !answer.locked && (answer.text === '' || draft.sent.includes(fingerprint(answer.text)));
     if (answer.status !== 200 && !mine) return answer;
 
@@ -239,6 +283,8 @@ function editor(field) {
 
   async function save() {
     clearTimeout(timer);
+    typing.delete(page);
+    tellBar();
     if (saving || choice || !draftOf(page)) return;
     saving = true;
     const answer = await sendDraft(page);
@@ -294,6 +340,8 @@ function editor(field) {
     const before = shown;
     changed();
     keepDraft(page, { rev, sent: [fingerprint(before)], ...draftOf(page), text: shown });
+    typing.add(page);
+    tellBar();
     clearTimeout(timer);
     timer = setTimeout(save, 1500);
   });
@@ -414,8 +462,10 @@ document.addEventListener('visibilitychange', () => {
 });
 addEventListener('pageshow', (event) => { if (event.persisted && stillMine()) refresh(); });
 addEventListener('storage', stillMine);
+addEventListener('storage', tellBar);
 
 if (who) {
+  tellBar();
   const before = draftPages().length;
   sendOtherDrafts().then((left) => { if (left.length < before && location.pathname.startsWith('/notes')) location.reload(); });
 }

@@ -47,6 +47,12 @@ export const DOTS = [
   [183.8, 259.7], [168.7, 244.6], [160.6, 225.1], [160.6, 203.8], [168.7, 184.2],
 ];
 
+/** What a link to a day says to someone who can't see it. The part about the colour comes last: public/record.js changes it. */
+export const saysOf = (day, now) => `Day ${day}${moreOf(day, now)}`;
+/** Only what is special about it: ", today, photo day, coloured in". */
+export const moreOf = (day, { today, done }) =>
+  [day === today && ', today', PHOTO_DAYS.includes(day) && ', photo day', done.has(day) && ', coloured in'].filter(Boolean).join('');
+
 const HEART = [143.5, 143.9];
 
 /** Colour runs from the heart outwards, and from the top of the stem down. public/app.css says which colours. */
@@ -91,8 +97,7 @@ export function flower({ who, done, today = 0, link = false, numbers = false, la
     const name = classes.filter(Boolean).join(' ');
     const mark = html`<circle cx="${x}" cy="${y}" r="8.5"/>${numbers && html`<text x="${x}" y="${(y + 2.8).toFixed(1)}">${day}</text>`}`;
     if (!link) return html`<g class="${name}">${mark}</g>`;
-    const says = [`Day ${day}`, day === today && 'today', done.has(day) && 'coloured in'].filter(Boolean).join(', ');
-    return html`<a href="/day/${day}" class="${name}" aria-label="${says}">${mark}</a>`;
+    return html`<a href="/day/${day}" class="${name}" aria-label="${saysOf(day, { today, done })}">${mark}</a>`;
   });
   const role = link ? raw(' role="group" aria-label="The 180 days"') : html` role="img" aria-label="${label}"`;
   return html`<svg class="flower" viewBox="${VIEW}"${role}>${numbers && !link ? ON_PAPER : PLANTED[who]}${heart(numbers && LAST_DAY)}${dots ?? LINES}</svg>`;
@@ -106,6 +111,10 @@ export function miniFlower({ who, done, days }) {
   const here = days.map((day) => dot(day, ' here', days.length > 1 ? 9 : 11.7));
   return html`<svg class="mini" viewBox="${VIEW}" aria-hidden="true">${PLANTED[who]}${heart()}${rest}${here}</svg>`;
 }
+
+/** Which part of the flower thirty of its days are. It uses the shades of the flower before it. */
+export const partOfFlower = (who, first) => html`<svg class="part" viewBox="${VIEW}" aria-hidden="true">${planted(who, true)}${heart()}<g>${
+  DOTS.slice(first - 1, first + 29).map(([x, y]) => html`<circle cx="${x}" cy="${y}" r="9"/>`)}</g></svg>`;
 
 const beside = (who, again) => raw(String(
   html`<svg class="plant" viewBox="${VIEW}" aria-hidden="true">${planted(who, again)}${heart()}${LINES}</svg>`));

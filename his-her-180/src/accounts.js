@@ -132,7 +132,13 @@ async function countTry({ env, now }, limits) {
 
 const forgetTries = ({ env }, [[name]]) => env.DB.prepare('DELETE FROM attempts WHERE bucket = ?').bind(name);
 
-export const saltOf = (env, who) => env.DB.prepare('SELECT salt FROM accounts WHERE who = ?').bind(who).first('salt');
+const saltOf = (env, who) => env.DB.prepare('SELECT salt FROM accounts WHERE who = ?').bind(who).first('salt');
+
+/** The salts of everyone who has a password: { his, her }. */
+export async function saltsOf(env) {
+  const { results } = await env.DB.prepare('SELECT who, salt FROM accounts').all();
+  return Object.fromEntries(results.map(({ who, salt }) => [who, salt]));
+}
 
 async function login(context) {
   const { env, now, body, request } = context;

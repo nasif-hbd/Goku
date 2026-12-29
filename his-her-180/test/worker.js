@@ -65,6 +65,12 @@ export function withBackDoors(make) {
       const { text, values } = await request.json();
       return Response.json((await env.DB.prepare(text).bind(...values).all()).results);
     }
+    if (url.pathname === '/__clear') {
+      // All of it at once, as a save from the test before may still be on its way.
+      const tables = ['notes', 'days', 'sessions', 'links', 'attempts', 'devices', 'accounts'];
+      await env.DB.batch(tables.map((table) => env.DB.prepare(`DELETE FROM ${table}`)));
+      return new Response('ok');
+    }
     if (url.pathname === '/__slow') {
       slow = Number(url.searchParams.get('ms'));
       return new Response('ok');

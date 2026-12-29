@@ -151,13 +151,13 @@ test('the settings for going online are this folder’s own, with the database�
 
 test('the files’ fingerprint changes when one of them does, and only then', () => {
   const folder = mkdtempSync(join(tmpdir(), 'hh180-'));
-  const names = ['app.css', 'record.js', 'account.js'];
+  const names = ['app.css', 'frame.js', 'record.js', 'account.js'];
   const print = (changed) => {
     for (const name of names) writeFileSync(join(folder, name), name === changed ? `${name}, changed` : name);
     return fingerprint(folder);
   };
   assert.match(print(), /^[0-9a-f]{12}$/);
-  assert.equal(new Set([print(), ...names.map(print)]).size, 4);
+  assert.equal(new Set([print(), ...names.map(print)]).size, 5);
   assert.equal(print(), print());
   rmSync(folder, { recursive: true });
 });

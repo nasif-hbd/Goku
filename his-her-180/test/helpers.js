@@ -31,7 +31,8 @@ export function migrations(files = readdirSync(path('../migrations')).sort()) {
  * dashboard instead, see src/upload.js. It has to do the same.
  */
 export const UPLOAD = process.env.EDITION === 'upload';
-const KEYS = newKeys();
+/** What opens that file: the key of the books, and the secret of each set-up link. */
+export const KEYS = newKeys();
 
 /** That file, with the tests' back doors unless `entry` is the real one. */
 export function uploadFor({ entry, site }) {

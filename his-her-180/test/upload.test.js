@@ -3,14 +3,16 @@
 
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { convertV4MiniflareOptions, Miniflare } from 'miniflare';
-import { build, contentsOf, newKeys } from '../scripts/upload.mjs';
+import { build, contentsOf, newKeys, pack, unpack } from '../scripts/upload.mjs';
+import { zip } from '../scripts/zip.mjs';
 import { books } from './fixture.js';
 import { at, cookieOf, DAY, secret, sha256, startApi } from './helpers.js';
-import { assertSound, linksOf, textOf } from './html.js';
+import { assertSound, linksOf, tagsOf, textOf } from './html.js';
+import { unzip } from './unzip.js';
 
 const SITE = 'https://180.ylarena.online';
 const MIGRATIONS = readdirSync(new URL('../migrations/', import.meta.url)).sort();
@@ -247,7 +249,8 @@ test('the books stay locked until one of the links has been opened', async () =>
     assert.equal(response.status, 503, path);
     const html = await response.text();
     assertSound(html, path);
-    assert.match(textOf(html), /locked.*set-up link/s);
+    assert.match(textOf(html), /locked.*the zip/is);
+    assert.deepEqual(tagsOf(html).filter((t) => 'data-link' in t.attrs).map((t) => t.attrs['data-link']), ['her'], 'her own link is enough');
   }
   assert.equal((await site.post('/api/note', { page: 'day-3', text: 'x', rev: 0 }, { cookie })).status, 503);
   assert.equal((await site.post('/api/copy', { part: 0 }, { cookie })).status, 503);
@@ -279,6 +282,92 @@ test('the file gives nothing away: no word of the books, no link and no key', as
   }
   // Locked anew each time, so that two files don't show what has changed between them.
   assert.notEqual(contentsOf({ books, keys }).books.his, contents.books.his);
+});
+
+/** A folder like private/, with the made-up books in it. */
+function privateFolder() {
+  const path = join(folder(), 'private');
+  mkdirSync(path);
+  for (const who of ['his', 'her']) writeFileSync(join(path, `${who}.json`), JSON.stringify(books[who]));
+  return path;
+}
+
+test('npm run pack makes one zip: the site in it, and the set-up links where no upload takes them', async () => {
+  const from = privateFolder();
+  const target = join(folder(), 'his-her-180.zip');
+  const said = [];
+  const make = () => {
+    pack({ folder: from, print: (text) => said.push(text), target });
+    return unzip(readFileSync(target));
+  };
+  const { files, comments } = make();
+  assert.deepEqual(Object.keys(files), ['_worker.js', 'index.html']);
+  const own = JSON.parse(readFileSync(join(from, 'keys.json'), 'utf8'));
+  assert.deepEqual(comments, { 'index.html': comments['index.html'] });
+  assert.deepEqual(comments['index.html'].match(/\S+#\S+/g), [`${SITE}/start#${own.his}`, `${SITE}/start#${own.her}`]);
+  for (const [name, data] of Object.entries(files)) for (const key of Object.values(own)) assert.ok(!data.includes(key), name);
+  assert.deepEqual(readdirSync(from).sort(), ['her.json', 'his.json', 'keys.json'], 'there’s nothing beside the zip to look after');
+  for (const key of Object.values(own)) assert.ok(!said.join().includes(key));
+
+  // What is in it runs, and its links open it.
+  const site = await start({ script: files['_worker.js'].toString() });
+  const cookie = await site.setUp(own.her);
+  assert.match(await site.text('/cover', { cookie }), /her cover/);
+  // The next one has the same links and opens the same books.
+  assert.equal(make().comments['index.html'], comments['index.html']);
+});
+
+test('the zip is all there is to keep: private/ comes back out of it', () => {
+  const from = privateFolder();
+  const target = join(folder(), 'his-her-180.zip');
+  pack({ folder: from, print() {}, target });
+  const back = join(folder(), 'private');
+  unpack({ zip: readFileSync(target), folder: back, print() {} });
+  assert.deepEqual(readdirSync(back).sort(), readdirSync(from).sort());
+  for (const name of readdirSync(from)) assert.deepEqual(JSON.parse(readFileSync(join(back, name), 'utf8')), JSON.parse(readFileSync(join(from, name), 'utf8')), name);
+
+  // Nothing that is there is replaced, and a file that isn't one of these zips is refused.
+  assert.throws(() => unpack({ zip: readFileSync(target), folder: back, print() {} }), /already/);
+  for (const other of [Buffer.from('not a zip'), zip({ 'index.html': 'another' }), zip(unzip(readFileSync(target)).files)]) {
+    const none = join(folder(), 'private');
+    assert.throws(() => unpack({ zip: other, folder: none, print() {} }), /isn’t/);
+    assert.throws(() => readdirSync(none), /ENOENT/);
+  }
+});
+
+test('while somebody has no password, the login page and the settings of the other lead to it with the zip', async () => {
+  const site = await start();
+  const parts = async (path, options) => {
+    const html = await (await site.get(path, options)).text();
+    assertSound(html, path);
+    const tags = tagsOf(html);
+    return {
+      says: textOf(html),
+      chooses: tags.filter((t) => t.name === 'input' && t.attrs.type === 'file').length,
+      for: tags.filter((t) => 'data-link' in t.attrs).map((t) => t.attrs['data-link']),
+      passwords: tags.filter((t) => t.attrs.type === 'password').length,
+      script: tags.some((t) => t.attrs.src?.endsWith('/account.js')),
+    };
+  };
+  const nobody = await parts('/login');
+  assert.match(nobody.says, /First, choose your passwords/);
+  assert.match(nobody.says, /the zip/i);
+  assert.deepEqual([nobody.chooses, nobody.for, nobody.passwords, nobody.script], [1, ['his', 'her'], 0, true]);
+
+  const cookie = await site.setUp(keys.his);
+  for (const [path, options] of [['/login', {}], ['/settings', { cookie }]]) {
+    const one = await parts(path, options);
+    assert.match(one.says, /her180 has no password yet/, path);
+    assert.deepEqual([one.chooses, one.for, one.script], [1, ['her'], true], path);
+  }
+  assert.equal((await parts('/today', { cookie })).chooses, 0);
+
+  const hers = await site.setUp(keys.her);
+  for (const [path, options] of [['/login', {}], ['/settings', { cookie }], ['/settings', { cookie: hers }]]) {
+    const all = await parts(path, options);
+    assert.doesNotMatch(all.says, /no password yet|the zip/i, path);
+    assert.deepEqual([all.chooses, all.for], [0, []], path);
+  }
 });
 
 test('a forgotten password: the line in the guide makes a new link, in the database’s own console', async () => {
@@ -391,7 +480,7 @@ test('at any other address it only says where the site is', async () => {
       assert.deepEqual([response.status, response.headers.get('Cache-Control')], [path === '/' ? 200 : 404, 'no-store'], other + path);
       const html = await response.text();
       assertSound(html, other + path);
-      assert.deepEqual(linksOf(html), [`${SITE}/`]);
+      assert.deepEqual(linksOf(html.slice(html.indexOf('<main'))), [`${SITE}/`]);
       assert.match(textOf(html), /180\.ylarena\.online.*Production.*Custom domains/s);
     }
     assert.equal((await site.post('/api/login', { who: 'his', key: secret() }, { site: other, origin: other })).status, 404);
@@ -416,13 +505,16 @@ test('it never hands out a file of an upload, not even one that Cloudflare still
 test('it answers the same as the site that a command puts online', async () => {
   const [upload, other] = await Promise.all([start(), startApi()]);
   try {
+    // Both people have a password. Until then an upload also asks for its zip, see above.
     const cookies = [];
-    for (const site of [{ ...upload, link: async () => keys.his }, other]) {
-      const response = await site.post('/api/start', { token: await site.link('his'), salt: 'A'.repeat(22), key: 'B'.repeat(43) }, site === other ? { site: SITE, origin: SITE } : {});
-      assert.equal(response.status, 200);
-      cookies.push(cookieOf(response));
+    for (const site of [{ ...upload, link: async (who) => keys[who] }, other]) {
+      for (const who of ['her', 'his']) {
+        const response = await site.post('/api/start', { token: await site.link(who), salt: 'A'.repeat(22), key: 'B'.repeat(43) }, site === other ? { site: SITE, origin: SITE } : {});
+        assert.equal(response.status, 200);
+        if (who === 'his') cookies.push(cookieOf(response));
+      }
     }
-    const FILES = ['app.css', 'record.js', 'account.js', 'sw.js', 'manifest.json', 'robots.txt', 'licences.txt', 'fonts/dm-sans.woff2', 'fonts/lora-italic.woff2', 'icons/flower.svg', 'icons/flower-180.png', 'icons/flower-512.png'];
+    const FILES = ['app.css', 'frame.js', 'record.js', 'account.js', 'sw.js', 'manifest.json', 'robots.txt', 'licences.txt', 'fonts/dm-sans.woff2', 'fonts/lora-italic.woff2', 'icons/his-her.svg', 'icons/his-her-180.png', 'icons/his-her-512.png'];
     const print = (path, name) => path.replace('PRINT', name);
     for (const path of ['/', '/login', '/start', '/today', '/day/5', '/day/181', '/week/2', '/flower', '/book', '/book/second', '/cover', '/closing', '/notes', '/settings', '/nope',
       ...FILES.map((name) => `/${name}`), '/files/PRINT/app.css', '/files/PRINT/record.js', '/files/old/app.css', '/_headers', '/fonts', '/icons/']) {
@@ -448,7 +540,7 @@ test('it answers the same as the site that a command puts online', async () => {
 
 test('a browser that has a file already isn’t sent it again', async () => {
   const site = await start();
-  for (const path of ['/app.css', '/icons/flower.svg', '/fonts/dm-sans.woff2']) {
+  for (const path of ['/app.css', '/icons/his-her.svg', '/fonts/dm-sans.woff2']) {
     const first = await site.get(path);
     const tag = first.headers.get('ETag');
     assert.match(tag, /^"\w{32}"$/, path);

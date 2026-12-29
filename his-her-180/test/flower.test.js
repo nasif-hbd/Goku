@@ -23,7 +23,7 @@ test('the days grow from the foot of the stem to the petals', () => {
 test('in a person’s own flower every day is a link that says whether it is coloured in', () => {
   const svg = flower({ who: 'her', done: new Set([1, 3]), today: 3, link: true, numbers: true });
   assert.equal(count(svg, /<a /g), 180);
-  assert.match(String(svg), /<a href="\/day\/1"[^>]*aria-label="Day 1, coloured in"/);
+  assert.match(String(svg), /<a href="\/day\/1"[^>]*aria-label="Day 1, photo day, coloured in"/);
   assert.match(String(svg), /<a href="\/day\/2"[^>]*aria-label="Day 2"/);
   assert.match(String(svg), /<a href="\/day\/3"[^>]*aria-label="Day 3, today, coloured in"/);
   assert.equal(count(svg, /class="dot[^"]* on\b/g), 2);

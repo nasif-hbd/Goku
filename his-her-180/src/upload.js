@@ -82,7 +82,7 @@ export function createUpload({ site, print, files, books, links, migrations }, {
     return await kept(env.DB, books.id) !== null;
   }
 
-  const app = createApp({ bookOf, now, onLink });
+  const app = createApp({ bookOf, now, onLink, fromZip: true });
 
   return {
     async fetch(request, env) {
@@ -93,7 +93,7 @@ export function createUpload({ site, print, files, books, links, migrations }, {
       const styled = await fileAt(mine, url);
       if (styled) return guarded(styled);
 
-      const say = (page, status) => guarded(url.pathname.startsWith('/api/') ? reply(status) : show(mine, page, status));
+      const say = (page, status) => guarded(url.pathname.startsWith('/api/') ? reply(status) : show(request, mine, page, status));
       if (url.host !== new URL(site).host && !['localhost', '127.0.0.1'].includes(url.hostname)) {
         return say(elsewherePage(site), url.pathname === '/' ? 200 : 404);
       }

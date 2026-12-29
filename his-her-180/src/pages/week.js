@@ -1,41 +1,51 @@
-import { dateOf, PHOTO_DAYS, today, WEEKS, weekDays } from '../calendar.js';
+import { dateOf, today, WEEKS, weekDays } from '../calendar.js';
 import { inline } from '../blocks.js';
-import { miniFlower } from '../flower.js';
+import { miniFlower, moreOf } from '../flower.js';
 import { html } from '../html.js';
+import { icon } from '../icons.js';
 import { coloured } from '../records.js';
-import { foot, page, pager, theFlower, toToday } from './layout.js';
+import { askCard, lookOf } from './cards.js';
+import { head, inside, pager } from './layout.js';
 
-export async function weekPage({ env, now, me, book }, week) {
+/** For the four rows that every week has. */
+const ART = ['sparkles', 'dumbbell', 'footprints', 'brain'];
+
+export async function weekPage(context, week) {
   if (week > WEEKS) return null;
-  const { dates, title: [plain, accent], intro, rows, ask: [together, question] } = book.weeks[week - 1];
-  const days = weekDays(week);
-  const done = await coloured(env, me.who);
-  const current = today(now);
+  const { env, now, me: { who }, book } = context;
+  const { dates, title: [plain, accent], intro, rows, ask } = book.weeks[week - 1];
+  const all = weekDays(week);
+  const calendar = { today: today(now), done: await coloured(env, who) };
 
-  const circle = (day) => {
-    const { short, long } = dateOf(day);
-    const isToday = day === current;
-    const photo = PHOTO_DAYS.includes(day);
-    const says = [`Day ${day}`, long, isToday && 'today', photo && 'photo day', done.has(day) && 'coloured in'].filter(Boolean).join(', ');
-    const look = [isToday && 'now', photo && 'photo', done.has(day) && 'on'].filter(Boolean).join(' ');
-    return html`<li><span aria-hidden="true">${short}</span><a class="${look}" href="/day/${day}" aria-label="${says}">${day}</a></li>`;
+  const row = (day) => {
+    const { date, month, weekday } = dateOf(day);
+    const more = moreOf(day, calendar);
+    return html`<li><a class="${lookOf(day, calendar)}" href="/day/${day}"><span class="date"><b>${date}</b> <small>${month.slice(0, 3)}</small></span>
+<span><b>${book.days[day - 1].title}</b> <small>${weekday}, Day ${day}${more && html`<span class="hide">${more}</span>`}</small></span>${icon('right')}</a></li>
+`;
   };
 
-  return page({
+  return inside(context, {
     title: `Week ${week}`,
-    who: me.who,
-    look: 'dark a-week',
-    body: html`<main class="wrap">
-<p class="kicker"><span>Week ${week}</span> <span>${dates}</span></p>
-<h1>${plain} <em>${accent}</em></h1>
-<p class="intro">${inline(intro)}</p>
-<ol class="circles">${days.map(circle)}</ol>
-<dl class="side">${rows.map(([label, text]) => html`<div><dt>${label}</dt><dd>${text}</dd></div>`)}</dl>
-<section class="ask"><h2>${together}</h2>
-<p class="question">${question}</p>
-${miniFlower({ who: me.who, done, days })}</section>
-${pager(week > 1 && [`/week/${week - 1}`, `Week ${week - 1}`], week < WEEKS && [`/week/${week + 1}`, `Week ${week + 1}`])}
-</main>
-${foot(theFlower, toToday)}`,
+    at: `/week/${week}`,
+    look: 'a-week',
+    body: html`${head({
+      kicker: html`Week ${week}, ${dates}`,
+      title: html`<h1>${plain} <em>${accent}</em></h1>`,
+      beside: pager(week > 1 && [`/week/${week - 1}`, `Week ${week - 1}`], week < WEEKS && [`/week/${week + 1}`, `Week ${week + 1}`]),
+    })}
+<div class="panel"><p class="lead">${inline(intro)}</p>
+${miniFlower({ who, done: calendar.done, days: all })}</div>
+<div class="columns"><div>
+<section class="card"><p class="caps">Day by day</p>
+<h2>${all.length === 7 ? 'Seven' : 'The last five'} days</h2>
+<ol class="entries">${all.map(row)}</ol></section>
+</div><div>
+<section class="card"><p class="caps">All week</p>
+<h2>What it’s made of</h2>
+<dl class="shelf">${rows.map(([label, text], i) => html`<div><dt><span class="square">${icon(ART[i])}</span>${label}</dt><dd>${text}</dd></div>
+`)}</dl></section>
+${askCard(ask)}
+</div></div>`,
   });
 }

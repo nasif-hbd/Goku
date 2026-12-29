@@ -148,3 +148,68 @@ for (const form of document.querySelectorAll('[data-form=start]')) {
   readLink(form);
   addEventListener('hashchange', () => location.reload()); // another link, opened in the same tab
 }
+
+// The zip that the site was put online with has the two set-up links near its end. scripts/upload.mjs puts them there.
+
+const LINKS = /\/start#([\w-]{43})(?![\w-])/g;
+
+/** Shows the links in a file that still work, each with its own line. Returns what to say if there are none. */
+async function findLinks(part, file) {
+  let end;
+  try {
+    end = await file.slice(-70_000).text();
+  } catch {
+    return 'Your browser can’t read this file. Download the zip to this device, then choose it again.';
+  }
+  const tokens = [...end.matchAll(LINKS)].map(([, token]) => token).slice(0, 10);
+  if (!tokens.length) return 'There are no set-up links in this file. Choose the zip you put online last, just as you got it.';
+  const answers = await Promise.all(tokens.map(async (token) => ({ token, ...await post('/api/start/look', { token }) })));
+  let found = 0;
+  for (const { status, who, token } of answers) {
+    const row = part.querySelector(`[data-link=${who}]`);
+    if (status !== 200 || !row) continue;
+    row.querySelector('a').href = `/start#${token}`;
+    if (row.hidden) found += 1;
+    row.hidden = false;
+  }
+  const other = answers.find(({ status }) => status !== 200 && status !== 410);
+  if (!found) return other ? whyNot(other) : 'The links in this file don’t work any more. Choose the zip you put online last.';
+  const box = part.querySelector('.found');
+  box.querySelector('p').textContent = found > 1
+    ? 'Here are both links. Copy the other person’s and send it to them. Then choose your own password.'
+    : 'Here’s the link. Whoever opens it chooses the password, so send it only to the person who has this book.';
+  part.querySelector('.ask').hidden = true;
+  box.hidden = false;
+  box.focus();
+  return '';
+}
+
+for (const part of document.querySelectorAll('[data-zip]')) {
+  const line = part.querySelector('.status');
+  const input = part.querySelector('[type=file]');
+  input.addEventListener('change', async () => {
+    const [file] = input.files;
+    if (!file) return;
+    line.textContent = '';
+    line.textContent = await findLinks(part, file);
+    input.value = ''; // so that the same file can be chosen once more
+  });
+  for (const button of part.querySelectorAll('[data-act=copy-link]')) {
+    const row = button.closest('li');
+    button.addEventListener('click', async () => {
+      const { href } = row.querySelector('a');
+      try {
+        await navigator.clipboard.writeText(href);
+        button.querySelector('span').textContent = 'Copied';
+        line.textContent = 'Copied. Send it only to them: whoever opens it chooses the password.';
+      } catch {
+        const box = row.querySelector('input');
+        box.value = href;
+        box.hidden = false;
+        box.select();
+        box.focus();
+        line.textContent = 'This browser doesn’t let a page copy. Copy the link from the box above.';
+      }
+    });
+  }
+}

@@ -11,7 +11,11 @@ import { at, startApi } from './helpers.js';
 
 const LOOKS = new URL('./looks/', import.meta.url);
 
-/** Where each one is, and who looks at it. */
+const NOW = at('2027-01-10 12:00');
+const BEFORE = at('2026-12-30 12:00');
+const AFTER = at('2027-07-01 12:00');
+
+/** Where each one is, who looks at it, and when if not on Day 10. */
 const PAGES = {
   open: ['/'],
   login: ['/login?to=/week/2'],
@@ -35,6 +39,10 @@ const PAGES = {
   notes: ['/notes', 'her'],
   'notes-filled-in': ['/notes/filled-in-pages', 'her'],
   settings: ['/settings', 'his'],
+  'open-before': ['/', null, BEFORE],
+  before: ['/today', 'her', BEFORE],
+  'open-after': ['/', null, AFTER],
+  'flower-after': ['/flower', 'his', AFTER],
 };
 /** The parts of the copy she can save: the top, the pages she filled in, and her first ten days. */
 const COPY = ['copy-0', 'copy-1', 'copy-2'];
@@ -43,7 +51,7 @@ let api;
 const cookies = {};
 
 before(async () => {
-  api = await startApi({ now: at('2027-01-10 12:00') });
+  api = await startApi({ now: NOW });
   for (const [who, salt] of [['his', 'A'.repeat(22)], ['her', 'B'.repeat(22)]]) cookies[who] = await api.account(who, { salt });
   const say = async (who, to, body) => assert.equal((await api.post(to, body, { cookie: cookies[who] })).status, 200);
   for (const [who, days] of [['his', [1, 2, 9]], ['her', [1, 3, 8, 9, 10]]]) for (const day of days) await say(who, '/api/mark', { day, what: 'done', on: true });
@@ -67,7 +75,12 @@ function asItWas(name, read) {
   });
 }
 
-for (const [name, [path, who]] of Object.entries(PAGES)) asItWas(name, async () => (await api.get(path, { cookie: cookies[who] })).text());
+for (const [name, [path, who, now = NOW]] of Object.entries(PAGES)) asItWas(name, async () => {
+  await api.setNow(now);
+  const answer = await api.get(path, { cookie: cookies[who] });
+  await api.setNow(NOW);
+  return answer.text();
+});
 COPY.forEach((name, part) => asItWas(name, async () => (await (await api.post('/api/copy', { part }, { cookie: cookies.her })).json()).html));
 
 test('nothing is kept there that no test looks at', () => {

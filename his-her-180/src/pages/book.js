@@ -1,94 +1,104 @@
 // The pages of a book that aren't days or weeks.
 
-import { dateOf, today } from '../calendar.js';
-import { blocksOf } from '../blocks.js';
+import { DAYS, today, weekDays, weekOf } from '../calendar.js';
+import { blocksOf, cardsOf } from '../blocks.js';
 import { flower, plant } from '../flower.js';
-import { html, together } from '../html.js';
+import { html } from '../html.js';
 import { icon } from '../icons.js';
+import { entryOf, groupOf, labelOf } from '../parts.js';
 import { coloured, flowerIsOn, note } from '../records.js';
-import { flowerSwitch, foot, page, pager, theFlower, top, toPages, toToday, whole, wordmark } from './layout.js';
-import { days } from './open.js';
+import { allCards, todayCard } from './cards.js';
+import { flowerSwitch, head, inside, pager, whole, wordmark } from './layout.js';
 
-/** What the book's own list calls a page. Pages it doesn't list go by their title. */
-export function labelOf(book, id) {
-  const listed = book.contents.items.find(([, to]) => to === id);
-  return listed ? listed[0] : book.pages[id].title.join(' ');
-}
+const pair = ([plain, accent]) => html`${plain} <em>${accent}</em>`;
 
-export async function contentsPage({ me, book }) {
-  const { contents, weekList, weeks } = book;
-  return page({
-    title: 'Find a page',
-    who: me.who,
-    body: html`${top({ ...contents, who: me.who, look: 'one' })}
-<main>
-<ul class="wrap list">${contents.items.map(([label, id]) => html`<li><a href="/book/${id}">${label}</a></li>
-`)}<li><a href="/cover">The cover</a></li></ul>
-${top({ ...weekList, who: me.who, look: 'one', level: 2, id: 'weeks' })}
-<ul class="wrap list weeks">${weeks.map(({ title }, i) => html`<li><a href="/week/${i + 1}"><b>${i + 1}.</b> ${title.join(' ')} <span>Day ${i * 7 + 1}</span></a></li>
-`)}</ul>
-</main>
-${foot(theFlower, toToday)}`,
+export async function contentsPage(context) {
+  const { now, book: { contents, weekList, weeks } } = context;
+  const current = today(now) <= DAYS && weekOf(today(now));
+  const row = ({ title, dates }, i) => html`<li><a href="/week/${i + 1}"${i + 1 === current && html` class="now"`}><span class="date"><small>Week</small> <b>${i + 1}</b></span>
+<span><b>${title.join(' ')}</b> <small>Day ${weekDays(i + 1)[0]}, ${dates}</small></span>${icon('right')}</a></li>
+`;
+  return inside(context, {
+    title: 'All pages',
+    at: '/book',
+    look: 'contents',
+    body: html`${head({ kicker: contents.kicker, title: html`<h1>${pair(contents.title)}</h1>`, under: html`Looking for a certain week? <a href="#weeks">Go to the weeks</a>` })}
+${allCards(context.book)}
+<section class="card" id="weeks"><p class="caps">${weekList.kicker}</p>
+<h2>${pair(weekList.title)}</h2>
+<ol class="entries two">${weeks.map(row)}</ol></section>`,
   });
 }
 
-/** One page of the book. `first` goes above its text, and is only there on today's page. */
-export async function bookPage({ env, me, book }, id, first) {
+/** One page of the book: its first paragraph on a coloured ground, the rest in cards, and beside them the pages around it. */
+export async function bookPage(context, id) {
+  const { env, me, book } = context;
   if (!Object.hasOwn(book.pages, id)) return null;
   const { kicker, title, blocks } = book.pages[id];
   const saved = blocks.some((block) => block.t === 'fill') ? await note(env, me.who, id) : null;
-  const at = book.order.indexOf(id);
+  const more = { days: book.days, page: id, saved };
+  const begins = blocks[0].t === 'p' ? 1 : 0;
+
+  const { order } = book;
+  const at = order.indexOf(id);
+  const group = groupOf(book, id);
+  const near = group.length > 1 ? group : order.slice(Math.max(at - 1, 0), at + 2);
   const neighbour = (other) => [`/book/${other}`, book.pages[other].title.join(' ')];
-  const before = at ? neighbour(book.order[at - 1]) : ['/cover', 'The cover'];
-  const after = at < book.order.length - 1 ? neighbour(book.order[at + 1]) : ['/week/1', 'Week 1'];
-  return page({
+
+  return inside(context, {
     title: title.join(' '),
-    who: me.who,
-    body: html`${top({ who: me.who, kicker, title })}
-<main class="wrap reading">
-${first}
-${blocksOf(blocks, { days: book.days, page: id, saved })}
-${pager(before, after)}
-</main>
-${foot(theFlower, first ? toPages : toToday)}`,
+    here: labelOf(book, group[0]),
+    at: `/book/${id}`,
+    look: 'a-page',
+    body: html`${head({ kicker, title: html`<h1>${pair(title)}</h1>` })}
+${begins > 0 && html`<div class="panel"><div class="lead">${blocksOf(blocks.slice(0, 1), more)}</div>${icon(entryOf(book, group[0]).art, 1.1)}</div>`}
+<div class="columns"><div>
+${cardsOf(blocks.slice(begins), more)}
+${pager(at ? neighbour(order[at - 1]) : ['/cover', 'The cover'], at < order.length - 1 ? neighbour(order[at + 1]) : ['/week/1', 'Week 1'])}
+</div><div>
+<section class="card"><p class="caps">Your book</p>
+<h2>${group.length > 1 ? labelOf(book, group[0]) : 'Around this page'}</h2>
+<ol class="entries plain">${near.map((other) => html`<li><a href="/book/${other}"${other === id && html` aria-current="page"`}><b>${book.pages[other].title.join(' ')}</b>${icon('right')}</a></li>
+`)}</ol></section>
+${todayCard(context)}
+</div></div>`,
   });
 }
 
-/** Today's page until Day 1. */
-export function beforePage(context) {
-  const left = 1 - today(context.now);
-  return bookPage(context, 'before', html`<section class="wait"><h2>${days(left)} <em>to go</em></h2>
-<p>Day 1 opens here on ${together(dateOf(1).long)}. Until then you can read any page.</p></section>`);
-}
-
 /** The cover, where a person arrives after choosing their password. */
-export async function coverPage({ env, me, book }) {
-  const { tag, kicker, title: [plain, accent], lines, foot: last } = book.cover;
-  return page({
-    who: me.who,
-    look: 'dark cover',
-    body: html`<main class="wrap">
-<div class="logo"><span>${icon('flower')}</span><p class="brand">${wordmark(me.who)}</p><p>${tag}</p></div>
-<p class="kicker">${kicker}</p>
-<h1>${plain} <em>${accent}</em></h1>
-<div class="begin"><p class="intro">${lines.join(' ')}</p>
-<a class="button" href="/today">Open today’s page</a>
-${plant(me.who)}</div>
+export async function coverPage(context) {
+  const { env, me, book } = context;
+  const { tag, kicker, title, lines, foot } = book.cover;
+  return inside(context, {
+    here: 'The cover',
+    at: '/cover',
+    look: 'cover',
+    body: html`<section class="hero"><div class="words">
+<p class="brand">${icon('flower', 1.8)}${wordmark(me.who)}</p>
+<p class="tag">${tag}</p>
+<p class="label">${kicker}</p>
+<h1>${pair(title)}</h1>
+<p class="lead">${lines.join(' ')}</p>
+<div class="buttons"><a class="button" href="/today">Open today’s page${icon('forward')}</a>
+<a class="button quiet" href="/book/${book.order[0]}">${labelOf(book, book.order[0])}</a></div></div>
+${plant(me.who)}</section>
 <div class="card">${flowerSwitch(await flowerIsOn(env, me.who))}</div>
-<p class="last">${icon('shield')}${last}</p>
-</main>
-${foot(theFlower, html`<a href="/book/${book.order[0]}">${labelOf(book, book.order[0])}</a>`)}`,
+<p class="promise">${icon('shield')}${foot}</p>`,
   });
 }
 
 /** The book's last page, and today's page after Day 180. */
-export async function closingPage({ env, me, book }) {
-  return page({
+export async function closingPage(context) {
+  const { env, now, me, book } = context;
+  return inside(context, {
     title: 'The last page',
-    who: me.who,
-    look: 'dark closing',
-    body: html`<main class="wrap"><h1><em>${whole(book.closing.text)}</em></h1>
-${flower({ who: me.who, done: await coloured(env, me.who), label: 'Your flower' })}</main>
-${foot(theFlower, html`<a href="/day/180">Day 180</a>`)}`,
+    at: today(now) > DAYS ? '/today' : '/closing',
+    look: 'closing',
+    body: html`<section class="hero"><div class="words">
+<p class="label">The last page</p>
+<h1><em>${whole(book.closing.text)}</em></h1>
+<div class="buttons"><a class="button" href="/flower">My 180 days${icon('forward')}</a>
+<a class="button quiet" href="/day/180">${icon('left')}Day 180</a></div></div>
+${flower({ who: me.who, done: await coloured(env, me.who), label: 'Your flower' })}</section>`,
   });
 }
