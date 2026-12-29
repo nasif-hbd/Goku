@@ -2,6 +2,7 @@
 
 import { DAYS, today } from './calendar.js';
 import { reply } from './http.js';
+import { seal, unseal } from './seal.js';
 
 const MARKS = ['done', 'skin', 'move', 'mind'];
 export const LONGEST_NOTE = 4000; // as a text box counts them
@@ -55,44 +56,22 @@ async function flower({ env, body, me }) {
   return reply(200);
 }
 
-// Notes are encrypted with NOTE_KEY, which is not in the database. Each one is
-// tied to its person and page, so it can't be opened in anyone else's place.
+// Notes are sealed with NOTE_KEY, each one for its person and page.
 
-const IV_BYTES = 12;
-
-const cipher = (iv, who, page) =>
-  ({ name: 'AES-GCM', iv, additionalData: new TextEncoder().encode(`${who}|${page}`) });
-
-const noteKey = (env, use) =>
-  crypto.subtle.importKey('raw', Uint8Array.fromBase64(env.NOTE_KEY, { alphabet: 'base64url' }), 'AES-GCM', false, [use]);
-
-async function seal(env, who, page, text) {
-  const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
-  const body = await crypto.subtle.encrypt(cipher(iv, who, page), await noteKey(env, 'encrypt'), new TextEncoder().encode(text));
-  const all = new Uint8Array(IV_BYTES + body.byteLength);
-  all.set(iv);
-  all.set(new Uint8Array(body), IV_BYTES);
-  return all.toBase64();
-}
+const place = (who, page) => `${who}|${page}`;
 
 /** The text, or null if it can't be opened with this key, person and page. */
-async function unseal(env, who, page, sealed) {
+async function opened(env, who, page, sealed) {
   if (!sealed) return '';
-  try {
-    const all = Uint8Array.fromBase64(sealed);
-    const text = await crypto.subtle.decrypt(
-      cipher(all.subarray(0, IV_BYTES), who, page), await noteKey(env, 'decrypt'), all.subarray(IV_BYTES));
-    return new TextDecoder().decode(text);
-  } catch {
-    return null;
-  }
+  const text = await unseal(env.NOTE_KEY, place(who, page), sealed);
+  return text && new TextDecoder().decode(text);
 }
 
 /** One note: { text, rev, locked }. rev is 0 if there is none; locked means it's there but can't be opened. */
 export async function note(env, who, page) {
   const row = await env.DB.prepare('SELECT rev, sealed FROM notes WHERE who = ? AND page = ?').bind(who, page).first();
   if (!row) return { text: '', rev: 0, locked: false };
-  const text = await unseal(env, who, page, row.sealed);
+  const text = await opened(env, who, page, row.sealed);
   return { text: text ?? '', rev: row.rev, locked: text === null };
 }
 
@@ -109,7 +88,7 @@ export async function notes(env, who, pages) {
     .bind(who, JSON.stringify(pages)).all();
   results.sort((a, b) => pages.indexOf(a.page) - pages.indexOf(b.page));
   return Promise.all(results.map(async ({ page, sealed }) => {
-    const text = await unseal(env, who, page, sealed);
+    const text = await opened(env, who, page, sealed);
     return text === null ? { page, text: '', locked: true } : { page, text };
   }));
 }
@@ -121,13 +100,14 @@ function takesNote(book, page) {
   return Object.hasOwn(book.pages, page) && book.pages[page].blocks.some((block) => block.t === 'fill');
 }
 
-async function saveNote({ env, now, body, me, books }) {
+async function saveNote({ env, now, body, me, bookOf }) {
   const { page, text, rev } = body ?? {};
   if (typeof page !== 'string' || typeof text !== 'string' || !Number.isSafeInteger(rev) || rev < 0) return reply(400);
   if (text.length > LONGEST_NOTE) return reply(413);
-  if (!takesNote(books[me.who], page)) return reply(404);
+  const book = await bookOf(env, me.who);
+  if (!book || !env.NOTE_KEY) return reply(503);
+  if (!takesNote(book, page)) return reply(404);
   if (page.startsWith('day-') && Number(page.slice(4)) > today(now)) return reply(403);
-  if (!env.NOTE_KEY) return reply(503);
 
   const old = await note(env, me.who, page);
   if (old.locked) return reply(409, old);
@@ -135,7 +115,7 @@ async function saveNote({ env, now, body, me, books }) {
     `INSERT INTO notes (who, page, rev, sealed) VALUES (?1, ?2, ?3 + 1, ?4)
      ON CONFLICT (who, page) DO UPDATE SET rev = excluded.rev, sealed = excluded.sealed WHERE notes.rev = ?3
      RETURNING rev`)
-    .bind(me.who, page, rev, text && await seal(env, me.who, page, text)).first();
+    .bind(me.who, page, rev, text && await seal(env.NOTE_KEY, place(me.who, page), new TextEncoder().encode(text))).first();
   if (saved) return reply(200, { rev: saved.rev });
   const { text: newer, rev: newerRev } = await note(env, me.who, page);
   return reply(409, { text: newer, rev: newerRev });

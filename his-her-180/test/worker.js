@@ -30,12 +30,13 @@ function counting(db, rows) {
   };
 }
 
-export function testWorker(books) {
+/** `make` gets the clock and returns the site. */
+export function withBackDoors(make) {
   const rows = { read: 0, written: 0 };
   let ms = 0;
   let slow = 0;
   let before = false;
-  const app = createApp({ books, now: () => ms });
+  const app = make({ now: () => ms });
 
   async function fetch(request, env) {
     const url = new URL(request.url);
@@ -51,10 +52,11 @@ export function testWorker(books) {
     if (url.pathname === '/__read') {
       const { who, page } = Object.fromEntries(url.searchParams);
       const open = await openFlowers(env);
+      const keyed = { ...env, NOTE_KEY: env.NOTE_KEY ?? await env.DB.prepare("SELECT value FROM keys WHERE name = 'notes'").first('value') };
       return Response.json({
         marks: Object.fromEntries(await marks(env, who)),
-        notes: await notes(env, who, await written(env, who)),
-        note: page && await note(env, who, page),
+        notes: await notes(keyed, who, await written(env, who)),
+        note: page && await note(keyed, who, page),
         open: { his: open.his && [...open.his], her: open.her && [...open.her] },
       });
     }
@@ -72,7 +74,8 @@ export function testWorker(books) {
       return new Response('ok');
     }
     if (url.pathname === '/sw.js') {
-      return before ? new Response(SW_BEFORE, { headers: { 'Content-Type': 'text/javascript' } }) : env.ASSETS.fetch(request);
+      if (before) return new Response(SW_BEFORE, { headers: { 'Content-Type': 'text/javascript' } });
+      if (env.FILES) return env.ASSETS.fetch(request); // The upload has its files inside.
     }
     const response = await app.fetch(request, { ...env, DB: counting(env.DB, rows) });
     if (slow && url.pathname.startsWith('/api/')) await new Promise((next) => setTimeout(next, slow));
@@ -80,3 +83,5 @@ export function testWorker(books) {
   }
   return { fetch };
 }
+
+export const testWorker = (books) => withBackDoors(({ now }) => createApp({ bookOf: (env, who) => books[who], now }));

@@ -4,7 +4,8 @@ A website for two people who each have a 180-day book, with one page a day. Each
 them logs in, reads today's page from their own book and colours the day in. The
 open page shows how far both have come, as two flowers with a dot for every day.
 
-To put it online, read [START-HERE.md](START-HERE.md).
+To put it online in Cloudflare's dashboard, read [START-HERE.md](START-HERE.md). It
+can also be done [with commands](docs/with-commands.md).
 
 ## The books are not in here
 
@@ -20,7 +21,7 @@ they are missing. Putting the site online needs them.
 ## How it works
 
 - **One Cloudflare Worker** renders every page and answers a small JSON API
-  (`src/`). There is no front-end framework. `public/record.js` saves what is tapped
+  (`src/app.js`). There is no front-end framework. `public/record.js` saves what is tapped
   and typed, and `public/account.js` handles passwords.
 - **One D1 database** holds the two accounts, the coloured days and the notes
   (`migrations/`).
@@ -29,8 +30,9 @@ they are missing. Putting the site online needs them.
 - **Passwords** are stretched in the browser, because Cloudflare's free plan allows
   10 ms of processing per request. The server stores a hash of the result.
 - **Set-up links** work once, for 14 days, and only until a newer one is made. The
-  database has only their hash.
-- **Notes** are encrypted with a key that is a secret of the Worker. Each save
+  database has only their hash. The two that come with an upload work until their
+  person has a password.
+- **Notes** are encrypted, each one for its person and page (`src/seal.js`). Each save
   carries the version it was typed on, so an older copy never replaces a newer one.
   Until the site has a note, it is kept in the browser.
 - **Save a copy** in the settings makes one file with everything a person has recorded
@@ -38,6 +40,23 @@ they are missing. Putting the site online needs them.
 - **The style and the scripts** have an address that changes when they do, so browsers
   can keep them (`src/files.js`).
 - **Pages** run no inline script or style (Content-Security-Policy).
+
+## Two ways online
+
+| | In the dashboard | With commands |
+|---|---|---|
+| Made by | `npm run pack` | `npm run online` |
+| Runs as | `_worker.js` in a Pages project | a Worker of its own |
+| The books | sealed in that file | in the Worker, as they are |
+| Tables | made by the site on its first visit | made by Wrangler |
+| Key for the notes | in the database | a secret of the Worker |
+| New set-up link | a line for the database's console | `npm run link` |
+
+An upload is one file with everything in it: the code, `public/`, `migrations/` and the
+two books. Anything uploaded in the dashboard is handed out to whoever asks for it, if
+it ends up in the wrong place. So the books in it are sealed, and what opens them is
+not in the file. It comes with the first set-up link that is opened, and stays in the
+database from then on (`src/upload.js`, `scripts/upload.mjs`).
 
 The reasons are in [docs/2026-12-25-design.md](docs/2026-12-25-design.md), and what was
 decided while building in [docs/2026-12-25-decisions.md](docs/2026-12-25-decisions.md).
@@ -50,6 +69,7 @@ Node.js 22.12 or newer.
 |---|---|
 | `npm ci` | Installs the tools |
 | `npm test` | Runs all tests |
+| `npm run pack` | Makes the folder `upload/` for the dashboard, and `private/set-up-links.txt` |
 | `npm run online` | Puts the site online, or a newer version of it |
 | `npm run link -- his` | Prints a new set-up link, here for `his` |
 
@@ -67,6 +87,9 @@ npx playwright install chromium webkit firefox
 
 They run in Chromium. For Safari's engine or Firefox, set `TEST_BROWSER` to `webkit`
 or `firefox`.
+
+All tests run the site as the commands put it online. With `EDITION` set to `upload`
+they run the file for the dashboard instead, which has to pass the same ones.
 
 `test/looks/` holds one page of every kind as it was when somebody last looked at it,
 and `test/looks.test.js` fails when one of them comes out differently. After a change

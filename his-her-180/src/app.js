@@ -2,15 +2,15 @@
 
 import * as accounts from './accounts.js';
 import { DAYS, today } from './calendar.js';
-import { fileAt, folderOf } from './files.js';
-import { reply } from './http.js';
+import { fileAt } from './files.js';
+import { goTo, guarded, reply, show } from './http.js';
 import { beforePage, bookPage, closingPage, contentsPage, coverPage } from './pages/book.js';
 import * as copies from './pages/copy.js';
 import { dayPage } from './pages/day.js';
 import { flowerPage } from './pages/flower.js';
 import { loginPage } from './pages/login.js';
 import { notesPage } from './pages/notes.js';
-import { brokenPage, lostPage, openPage } from './pages/open.js';
+import { brokenPage, lockedPage, lostPage, openPage } from './pages/open.js';
 import { settingsPage } from './pages/settings.js';
 import { startPage } from './pages/start.js';
 import { weekPage } from './pages/week.js';
@@ -48,21 +48,6 @@ function memberPage(path) {
   return null;
 }
 
-// Nothing runs or loads from anywhere but this site.
-const HEADERS = {
-  'Content-Security-Policy': [
-    "default-src 'none'", "script-src 'self'", "style-src 'self'", "font-src 'self'", "img-src 'self'",
-    "connect-src 'self'", "manifest-src 'self'", "form-action 'self'", "frame-ancestors 'none'", "base-uri 'none'",
-  ].join('; '),
-  'X-Content-Type-Options': 'nosniff',
-  'X-Frame-Options': 'DENY', // frame-ancestors, for old browsers
-  'Referrer-Policy': 'same-origin',
-  'Strict-Transport-Security': 'max-age=31536000',
-  'Cross-Origin-Opener-Policy': 'same-origin',
-  'Cross-Origin-Resource-Policy': 'same-origin',
-  'Permissions-Policy': 'camera=(), geolocation=(), microphone=(), payment=(), usb=()',
-};
-
 /** What a request says, or null if it's longer than any this site makes. It doesn't have to state its size. */
 async function textOf(request) {
   const pieces = [];
@@ -83,15 +68,12 @@ function parsed(text) {
   }
 }
 
-// No page is kept by the browser, so the back button shows nothing after logging out.
-const show = (env, page, status = 200) => new Response(String(page(folderOf(env))),
-  { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
-
-const goTo = (address, status = 303) =>
-  new Response(null, { status, headers: { Location: address, 'Cache-Control': 'no-store' } });
-
-/** `books` is { his, her } in the format of tools/README.md; `now` returns milliseconds. */
-export function createApp({ books, now = Date.now }) {
+/**
+ * `bookOf(env, who)` gives a person's book in the format of tools/README.md, or null while it's locked; `now`
+ * returns milliseconds. `onLink(env, token)` hears of every set-up link before it's looked up, and says
+ * whether it may be used.
+ */
+export function createApp({ bookOf, now = Date.now, onLink = async () => true }) {
   async function api(request, env, url) {
     const handler = OPEN.get(url.pathname) ?? MEMBERS.get(url.pathname);
     if (!handler || request.method !== 'POST') return reply(404);
@@ -104,7 +86,7 @@ export function createApp({ books, now = Date.now }) {
     const me = await accounts.session(request, env, time);
     // A page says whose it is. One left open by her can't save into his book once he has logged in.
     if (MEMBERS.has(url.pathname) && (!me || (body?.who ?? me.who) !== me.who)) return reply(401);
-    return handler({ request, env, now: time, body, me, books });
+    return handler({ request, env, now: time, body, me, bookOf, onLink });
   }
 
   async function pages(request, env, url) {
@@ -113,7 +95,7 @@ export function createApp({ books, now = Date.now }) {
     if (!make && !['/', '/login', '/start'].includes(path)) return show(env, lostPage(), 404);
     const time = now();
     const me = await accounts.session(request, env, time);
-    const context = { env, now: time, me, book: me && books[me.who] };
+    const context = { env, now: time, me };
 
     if (path === '/') return show(env, await openPage(context));
     if (path === '/start') return show(env, startPage());
@@ -123,7 +105,9 @@ export function createApp({ books, now = Date.now }) {
       return me ? goTo(to) : show(env, await loginPage(context, to));
     }
     if (!me) return goTo(`/login?to=${encodeURIComponent(path)}`);
-    const page = await make(context);
+    const book = await bookOf(env, me.who);
+    if (!book) return show(env, lockedPage(), 503);
+    const page = await make({ ...context, book });
     return page ? show(env, page) : show(env, lostPage(), 404);
   }
 
@@ -141,10 +125,6 @@ export function createApp({ books, now = Date.now }) {
   }
 
   return {
-    async fetch(request, env) {
-      const response = await answer(request, env);
-      for (const [name, value] of Object.entries(HEADERS)) response.headers.set(name, value);
-      return response;
-    },
+    fetch: async (request, env) => guarded(await answer(request, env)),
   };
 }

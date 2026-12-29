@@ -59,3 +59,13 @@ export const brokenPage = () => page({
 <a class="button" href="/">Go to the first page</a>
 ${garden}</main>`,
 });
+
+/** For somebody whose book needs a new set-up link first. See src/upload.js. */
+export const lockedPage = () => page({
+  title: 'Your book is locked',
+  look: 'dark message',
+  body: html`<main class="wrap"><h1>Your book is still locked</h1>
+<p>This version of the site came with new set-up links. Open yours and choose a password. Your days and notes are still there.</p>
+<a class="button" href="/">Go to the first page</a>
+${garden}</main>`,
+});

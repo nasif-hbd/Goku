@@ -11,9 +11,9 @@ import { setTimeout as pause } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { FILES } from '../src/files.js';
 
-const SITE = 'https://180.ylarena.online';
+export const SITE = 'https://180.ylarena.online';
 const NAME = 'his-her-180'; // the Worker, and its database
-const PEOPLE = ['his', 'her'];
+export const PEOPLE = ['his', 'her'];
 const LINK_DAYS = 14;
 
 const root = fileURLToPath(new URL('..', import.meta.url));

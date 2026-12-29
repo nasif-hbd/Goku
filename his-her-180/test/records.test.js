@@ -2,7 +2,7 @@ import { after, before, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { openFlowers } from '../src/records.js';
-import { at, migrations, secret, startApi } from './helpers.js';
+import { at, migrations, secret, startApi, UPLOAD } from './helpers.js';
 
 let api;
 let his;
@@ -181,7 +181,7 @@ test('a note that can’t be decrypted is kept, not replaced', async () => {
   assert.equal((await api.read('her', 'day-1')).note.text, 'her words');
 });
 
-test('without its key the site keeps old notes and says new ones can’t be saved', async () => {
+test('without its key the site keeps old notes and says new ones can’t be saved', { skip: UPLOAD && 'An upload makes its own' }, async () => {
   const keyless = await startApi({ now: DAY_TEN, noteKey: null });
   try {
     const cookie = await keyless.account('his');

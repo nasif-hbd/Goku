@@ -97,14 +97,16 @@ ${text && noteText(name, text)}</article>
 }
 
 async function copy(context) {
-  const { env, now, me, body, books } = context;
+  const { env, now, me, body, bookOf } = context;
   const number = body?.part;
   if (!Number.isInteger(number) || number < 0 || number >= COPY_PARTS) return reply(400);
+  const book = await bookOf(env, me.who);
+  if (!book) return reply(503);
   const answer = (...pieces) => reply(200, { name: `${me.who}180-${isoDate(now)}.html`, html: String(html`${pieces}`) });
 
   const [all, withNote] = await Promise.all([marks(env, me.who), written(env, me.who)]);
   const marked = [...all].filter(([, mine]) => Object.values(mine).some(Boolean)).map(([day]) => `day-${day}`);
-  const recorded = inBookOrder(books[me.who], [...new Set([...withNote, ...marked])]);
+  const recorded = inBookOrder(book, [...new Set([...withNote, ...marked])]);
   if (number === 0) return answer(front(context, doneDays(all), !recorded.length));
 
   const here = recorded.filter((name) => partOfCopy(name) === number);
@@ -115,7 +117,7 @@ async function copy(context) {
     const heading = (!last || partOf(last) !== partOf(name)) && html`<h2>${partOf(name)}</h2>
 `;
     last = name;
-    return [heading, entry(books[me.who], name, all.get(dayOf(name)), texts.get(name))];
+    return [heading, entry(book, name, all.get(dayOf(name)), texts.get(name))];
   });
   return answer(entries, number === COPY_PARTS - 1 && END);
 }

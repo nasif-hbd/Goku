@@ -1,53 +1,37 @@
 # Put his & her 180 online
 
-These steps are for Windows. You need the Cloudflare login that has ylarena.online.
+Everything happens in Cloudflare's dashboard, in a browser. You need the Cloudflare
+login that has ylarena.online, the zip that was made for uploading, and the two
+set-up links that came with it. The names in the dashboard can differ a little from
+the ones here.
 
-## 1. Save what is in the old app
+## 1. Make a database
 
-The old app goes offline when the new site takes over 180.ylarena.online. Its
-records stay in its own database and are not copied to the new site. To keep a
-copy you can read, do this first:
+1. Open https://dash.cloudflare.com, then **D1 SQL database**. It is under **Storage
+   & databases** in the menu.
+2. Choose **Create Database**, name it `his-her-180` and create it. Leave it empty.
+   The site fills it by itself.
 
-1. Open https://180.ylarena.online and log in.
-2. Open **Settings** and press **Export all my records**.
+## 2. Connect it
 
-Everyone who uses the old app has to do this with their own login.
+1. Open **Workers & Pages**, then the project that has 180.ylarena.online.
+2. Under **Settings**, **Bindings**, choose **Add**, then **D1 database**.
+3. Write `RECORDS` as the variable name, choose `his-her-180` and save. If another
+   database is connected there already, leave it. It belongs to the old app.
 
-## 2. Get the folder ready
+## 3. Upload the zip
 
-1. Right-click the zip, choose **Extract All**, and open the new folder. You are in
-   the right place when you see folders called `private` and `public`.
-2. If you don't have Node.js yet, install the **LTS** version from https://nodejs.org.
-   It has to be 22.12 or newer.
-3. Click the address bar at the top of the folder's window, type `cmd` and press
-   Enter. A black window opens. The commands below go in there.
-4. Type this, press Enter, and wait until you can type again:
+1. In the same project, choose **Create a new deployment**, and **Production**.
+2. Drop the zip in as it is, without unpacking it, and deploy it.
+3. Open https://180.ylarena.online. If something is still missing, the page there
+   says what it is.
 
-```bash
-npm ci
-```
+## 4. Open the links
 
-## 3. Put it online
-
-```bash
-npm run online
-```
-
-1. It says what will happen. Type `yes`.
-2. If your browser opens, log in to Cloudflare, allow Wrangler, and go back to the
-   black window. Wrangler is Cloudflare's own tool.
-3. Wrangler asks whether 180.ylarena.online should point to the new site, and shows
-   the name of the app that has the address now. **Write that name down.** You need
-   it if you ever want to go back. Then type `y`.
-
-If something goes wrong, it stops and says why. Run the same command again once
-that is sorted out. It goes on from where it stopped.
-
-## 4. Send the links
-
-At the end you see two links, one for his180 and one for her180. Whoever opens a
-link chooses the password for that book, so send each person only their own link,
-and send it privately. Each link works once, for 14 days.
+There is one link for his180 and one for her180. Whoever opens a link chooses the
+password for that book, so give each person only their own, and send it privately.
+A link works until its person has a password. The books stay locked until one of
+the two has been opened.
 
 After that the phone stays logged in, in the browser where the password was chosen.
 Some apps, such as Messenger, open links in a small browser of their own. Its menu
@@ -64,57 +48,50 @@ be coloured in yet.
 
 ## Later
 
-**A forgotten password, or a link that is too old.** Open the black window in this
-folder again and type one of these:
+**A forgotten password.** In the dashboard, open **D1 SQL database**, `his-her-180`
+and **Console**. Paste one of these lines and press **Execute**. The first is for
+his180:
 
-```bash
-npm run link -- his
+```sql
+INSERT INTO links (digest, who, expires_at) VALUES ('new-h' || lower(hex(randomblob(21))), 'his', (unixepoch() + 1209600) * 1000) RETURNING 'https://180.ylarena.online/start#' || substr(digest, 5) AS link;
 ```
 
-```bash
-npm run link -- her
+And this one is for her180:
+
+```sql
+INSERT INTO links (digest, who, expires_at) VALUES ('new-h' || lower(hex(randomblob(21))), 'her', (unixepoch() + 1209600) * 1000) RETURNING 'https://180.ylarena.online/start#' || substr(digest, 5) AS link;
 ```
 
-The new link replaces any older one and lets that person choose a new password.
-Their days and notes stay.
+It answers with a new link. If you don't see one, this line shows it:
+
+```sql
+SELECT who, 'https://180.ylarena.online/start#' || substr(digest, 5) AS link FROM links WHERE digest LIKE 'new-%';
+```
+
+The link works once, for 14 days, and lets that person choose a new password. Days
+and notes stay.
 
 **A copy of what you've recorded.** On the site, open **Settings** and press **Save a
 copy**. You get one file with your coloured days, your ticks and everything you've
 written. Each person can do that for their own book only.
 
-**A newer version of the site.** Extract the new zip to a folder of its own and do
-steps 2 and 3 in there. Days, notes and passwords stay. You can then delete the old
-folder.
+**A newer version of the site.** Upload its zip as in step 3. Days, notes and
+passwords stay.
 
 **Something that has gone missing.** Cloudflare can put the database back to how it
-was at any minute of the last 7 days. That goes for both books at once, and whatever
-was saved after that minute is lost, even a new password. So both of you save a copy
-first. Then open the black window in this folder again and type this, with your own
-date and time in it. The `+06:00` stands for Bangladesh time.
-
-```bash
-npx wrangler d1 time-travel restore his-her-180 --timestamp=2027-01-05T21:30:00+06:00
-```
-
-Type `y` when it asks. At the end it says how to undo it. If you have put a newer
-version of the site online since that minute, also run `npm run online` once more.
-
-**This folder.** Keep it, because new links are made from here. Don't put it on
-GitHub or share it: the folder `private` holds the text of both books.
+was at any minute of the last 7 days, for both books at once. That takes a command. It
+is under **Later** in [docs/with-commands.md](docs/with-commands.md).
 
 ## Going back to the old app
 
-The old app is still in your Cloudflare account, only without its address. The
-names in Cloudflare's dashboard can differ a little from these.
+Open the project in **Workers & Pages** and find the old app's last deployment under
+**Deployments**. Its menu, the three dots, has **Rollback to this deployment**. The
+same menu brings the new site back, with all its days and notes.
 
-1. Open https://dash.cloudflare.com, then **Workers & Pages**, then `his-her-180`.
-2. Under **Settings**, **Domains & Routes**, remove 180.ylarena.online.
-3. Go back to **Workers & Pages** and open the old app, by the name you wrote down.
-4. Under **Settings**, **Domains & Routes**, add 180.ylarena.online as a custom
-   domain.
-
-To use the new site again, run `npm run online` and type `y` when Wrangler asks
-whether to go on. The days and notes will still be there.
+The old app keeps its records in a database of its own, and nothing of them is copied
+to the new site. To keep a copy you can read, log in to the old app, open
+**Settings** and press **Export all my records**. Everyone who used it has to do that
+with their own login.
 
 One thing doesn't come back by itself. A phone that has opened the new site no
 longer gets the old app's water reminders. They have to be switched on again in the
@@ -122,12 +99,13 @@ old app.
 
 ## Good to know
 
-- **Never delete `his-her-180` in Cloudflare**, neither the Worker nor the database.
-  The key that locks the notes is in the Worker. Without it, nobody can read the
-  notes again.
-- **Who can read the notes.** On the site, only the person who wrote them. In the
-  database they are locked. But whoever has the Cloudflare login could make a new
-  link for either book, or put a changed version of the site online.
+- **Upload nothing but the zip that was made for it.** In that one the books are
+  sealed. Any other file you upload can be read by whoever finds its address. That
+  goes above all for the folder `private`, which has the text of both books.
+- **Never delete the database `his-her-180`.** It holds the days, the notes and the
+  passwords, and the keys that open the notes and the books.
+- **Who can read the notes.** On the site, only the person who wrote them. But whoever
+  has the Cloudflare login has the database with its keys, and could open everything.
 - **If the site asks for an emailed code** before it opens, Cloudflare Access is
   switched on for the address. In the dashboard, open **Zero Trust**, **Access**,
   **Applications**, and take 180.ylarena.online off the application that has it.

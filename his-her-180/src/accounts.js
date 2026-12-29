@@ -66,16 +66,18 @@ const loggedIn = (login, device) => [cookie(LOGIN, login.token, YEAR / 1000), co
 
 const LINK = 'FROM links WHERE digest = ?1 AND expires_at > ?2';
 
-async function look({ env, now, body }) {
+async function look({ env, now, body, onLink }) {
   if (!fits(body, { token: KEY })) return reply(400);
+  if (!await onLink(env, body.token)) return reply(410);
   const link = await env.DB.prepare(`SELECT who ${LINK}`).bind(await digest(body.token), now).first();
   return link ? reply(200, { who: link.who }) : reply(410);
 }
 
 /** Sets the password. One transaction, and every part needs the link to be unused. */
 async function start(context) {
-  const { env, now, body } = context;
+  const { env, now, body, onLink } = context;
   if (!fits(body, { token: KEY, salt: SALT, key: KEY })) return reply(400);
+  if (!await onLink(env, body.token)) return reply(410);
   const [link, login, device] = await Promise.all([digest(body.token), newToken(), deviceOf(context)]);
   const run = (sql, ...values) => env.DB.prepare(sql).bind(link, now, ...values);
   const results = await env.DB.batch([

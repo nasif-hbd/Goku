@@ -63,9 +63,10 @@ test('what has been done to the database once is never changed, only added to', 
     '0001_start.sql': '401d8e3b1f2db2eb241d065a471e329619e994f73512cb3c3c51badceccb9573',
     '0002_known_devices.sql': '79023e58c1476817a36f4f041f4b208a39b98c09f0a24574bddc42d834103dad',
     '0003_coloured_days.sql': '54fb36e933009b156048f7c0ac70b07ba591ee3a1bf54608d4985c4900e327d6',
+    '0004_keys.sql': '0b9d9d4d8d228439ce002594efe55f691cd85a9641452f85ae6bca06c4806a1b',
   };
   const names = readdirSync(folder).sort();
-  assert.deepEqual(names.slice(0, 3), Object.keys(done), 'a new one gets a higher number');
+  assert.deepEqual(names.slice(0, 4), Object.keys(done), 'a new one gets a higher number');
   for (const [name, digest] of Object.entries(done)) {
     assert.equal(sha256(readFileSync(new URL(name, folder), 'utf8').replaceAll('\r\n', '\n')), digest, name);
   }

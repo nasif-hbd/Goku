@@ -157,6 +157,31 @@ flower stayed; what is made of them is the site's own.
 - **All steps are in `scripts/cloudflare.mjs`**, so the tests run them in their real
   order. Cost: none.
 
+## An upload for the dashboard (29 December)
+
+The site was made to go online with commands. The owner uploads sites in Cloudflare's
+dashboard, which the design never asked about. Whatever is uploaded there is handed out as
+it is, so that way needs a file of its own.
+
+- **The site can also be one file that is uploaded in the dashboard.** It makes its own
+  database ready and needs no command. Cost: two ways online, and the tests have to run
+  for both.
+- **The books in that file are sealed**, and the key isn't in it. The first set-up link
+  that is opened brings the key. Cost: about 2 ms each time Cloudflare starts a copy of
+  the site.
+- **The keys for the books and the notes are in the database.** There's nowhere else to
+  keep them without somebody typing them in. Cost: whoever has the Cloudflare login could
+  open the notes. With the other way they would need one more step.
+- **Any name does for the database's connection**, and a database with other tables in it
+  is left alone. Cost: the site looks at each one when it starts.
+- **The two links that come with the upload don't run out.** Until one has been opened
+  nobody could make another. Cost: they have to be kept private until both people have a
+  password. After that they do nothing.
+- **A forgotten password takes one line in the database's console**, which makes a link and
+  shows it. Cost: the link can be read in the database until it is opened.
+- **Every other address of the project only says where the site is.** Logins and unsaved
+  notes belong to one address. Cost: none.
+
 ## Code and tests
 
 - **The books' files hold more than planned**: contents, cover, closing page, week rows,

@@ -4,4 +4,6 @@ import her from '../private/her.json';
 import his from '../private/his.json';
 import { createApp } from './app.js';
 
-export default createApp({ books: { his, her } });
+const books = { his, her };
+
+export default createApp({ bookOf: (env, who) => books[who] });

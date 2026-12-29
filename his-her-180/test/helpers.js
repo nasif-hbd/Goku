@@ -6,6 +6,8 @@ import { createHash, randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { buildSync } from 'esbuild';
 import { convertV4MiniflareOptions, Miniflare } from 'miniflare';
+import { build, contentsOf, newKeys } from '../scripts/upload.mjs';
+import { books as madeUp } from './fixture.js';
 
 export const SITE = 'https://site.test';
 export const DAY = 86_400_000;
@@ -24,20 +26,46 @@ export function migrations(files = readdirSync(path('../migrations')).sort()) {
     .replace(/--.*$/gm, '').split(';').map((s) => s.trim()).filter(Boolean));
 }
 
+/**
+ * The tests run the site as a command puts it online. With EDITION=upload they run the file for Cloudflare's
+ * dashboard instead, see src/upload.js. It has to do the same.
+ */
+export const UPLOAD = process.env.EDITION === 'upload';
+const KEYS = newKeys();
+
+/** That file, with the tests' back doors unless `entry` is the real one. */
+export function uploadFor({ entry, site }) {
+  const books = entry === './entry.js' ? madeUp
+    : Object.fromEntries(['his', 'her'].map((who) => [who, JSON.parse(readFileSync(path(`../private/${who}.json`), 'utf8'))]));
+  return build({ ...contentsOf({ books, keys: KEYS }), site, print: 'v1' }, entry.startsWith('../src/') ? undefined : `
+    import { createUpload } from './src/upload.js';
+    import { withBackDoors } from './test/worker.js';
+    export default withBackDoors((options) => createUpload(contents, options));`);
+}
+
+/** What an upload that is in use has in its database besides the tables, each as [SQL, ...values]. */
+export const uploadRows = (noteKey) => [
+  ['CREATE TABLE d1_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE, applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL)'],
+  ...readdirSync(path('../migrations')).sort().map((name) => ['INSERT INTO d1_migrations (name) VALUES (?)', name]),
+  ...[['notes', noteKey], [`books ${sha256(KEYS.books).slice(0, 16)}`, KEYS.books]]
+    .map((row) => ['INSERT INTO keys (name, value) VALUES (?, ?)', ...row]),
+];
+
 export async function startApi({ now = at('2027-01-10 12:00'), noteKey = secret(), entry = './entry.js' } = {}) {
-  const { outputFiles } = buildSync({
-    entryPoints: [path(entry)], bundle: true, write: false, format: 'esm', target: 'es2024',
-  });
+  const script = () => buildSync({ entryPoints: [path(entry)], bundle: true, write: false, format: 'esm', target: 'es2024' }).outputFiles[0].text;
   const mf = new Miniflare(convertV4MiniflareOptions({
     modules: true,
-    script: outputFiles[0].text,
     compatibilityDate: '2026-12-01',
     d1Databases: ['DB', 'EMPTY'],
-    bindings: { FILES: 'v1', ...(noteKey && { NOTE_KEY: noteKey }) },
-    assets: { directory: path('../public'), binding: 'ASSETS', routerConfig: { has_user_worker: true } },
+    ...(UPLOAD ? { script: uploadFor({ entry, site: SITE }) } : {
+      script: script(),
+      bindings: { FILES: 'v1', ...(noteKey && { NOTE_KEY: noteKey }) },
+      assets: { directory: path('../public'), binding: 'ASSETS', routerConfig: { has_user_worker: true } },
+    }),
   }));
   const db = await mf.getD1Database('DB');
   await db.batch(migrations().map((sql) => db.prepare(sql)));
+  if (UPLOAD) await db.batch(uploadRows(noteKey).map(([sql, ...values]) => db.prepare(sql).bind(...values)));
 
   const send = (method, to, { site = SITE, body, stream, cookie, origin = SITE, ip = '203.0.113.5', headers = {} } = {}) =>
     mf.dispatchFetch(site + to, {
@@ -56,6 +84,7 @@ export async function startApi({ now = at('2027-01-10 12:00'), noteKey = secret(
 
   const api = {
     db,
+    send,
     post: (to, body = {}, options = {}) => send('POST', to, { body, ...options }),
     get: (to, options = {}) => send('GET', to, options),
     async setNow(ms) { now = ms; await send('GET', `/__now?ms=${ms}`); },

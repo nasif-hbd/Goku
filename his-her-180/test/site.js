@@ -4,12 +4,12 @@
 import { spawn } from 'node:child_process';
 import { pbkdf2Sync } from 'node:crypto';
 import { once } from 'node:events';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DAY, migrations, secret, sha256 } from './helpers.js';
+import { DAY, migrations, secret, sha256, UPLOAD, uploadFor, uploadRows } from './helpers.js';
 
 const file = (name) => fileURLToPath(new URL(`../${name}`, import.meta.url));
 
@@ -40,6 +40,14 @@ function writeConfig(folder) {
   return path;
 }
 
+/** What Wrangler has to be told to run the edition that is tested. */
+function options(folder) {
+  if (!UPLOAD) return ['dev', '--local', '--config', writeConfig(folder)];
+  mkdirSync(join(folder, 'upload'));
+  writeFileSync(join(folder, 'upload/_worker.js'), uploadFor({ entry: './entry.js', site: 'https://180.ylarena.online' }));
+  return ['pages', 'dev', join(folder, 'upload'), '--d1', 'DB=his-her-180', '--compatibility-date', '2026-12-01'];
+}
+
 async function untilReady(child) {
   let said = '';
   for (const stream of [child.stdout, child.stderr]) stream.setEncoding('utf8').on('data', (text) => { said += text; });
@@ -56,9 +64,9 @@ const stretched = (password, salt) => pbkdf2Sync(password, salt, 600_000, 32, 's
 export async function startSite(request) {
   const folder = mkdtempSync(join(tmpdir(), 'hh180-'));
   const [port, inspector] = [await freePort(), await freePort()];
-  const child = spawn(process.execPath, [file('node_modules/wrangler/bin/wrangler.js'), 'dev', '--local',
-    '--config', writeConfig(folder), '--persist-to', folder, '--local-protocol', 'https',
-    '--port', port, '--inspector-port', inspector], { env: { ...process.env, CI: '1' } });
+  const child = spawn(process.execPath, [file('node_modules/wrangler/bin/wrangler.js'), ...options(folder),
+    '--persist-to', join(folder, 'state'), '--local-protocol', 'https',
+    '--port', port, '--inspector-port', inspector], { cwd: folder, env: { ...process.env, CI: '1' } });
   await untilReady(child);
 
   const url = `https://localhost:${port}`;
@@ -69,6 +77,7 @@ export async function startSite(request) {
     return answer.json();
   };
   for (const statement of migrations()) await sql(statement);
+  if (UPLOAD) for (const row of uploadRows(secret())) await sql(...row);
   let now = 0;
 
   return {
