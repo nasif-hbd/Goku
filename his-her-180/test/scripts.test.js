@@ -1,6 +1,6 @@
 // Going online, with a pretend Wrangler that remembers what it was told.
 
-import { test } from 'node:test';
+import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -16,6 +16,16 @@ const LINK = /https:\/\/180\.ylarena\.online\/start#([\w-]{43})/g;
 const newSite = { url: `${SITE}/`, text: String(page({ body: '' })('')) };
 const oldSite = { url: `${SITE}/`, text: '<title>Something else</title>' };
 
+const folders = [];
+after(() => {
+  for (const folder of folders) rmSync(folder, { recursive: true, force: true });
+});
+
+function newFolder() {
+  folders.push(mkdtempSync(join(tmpdir(), 'hh180-')));
+  return folders.at(-1);
+}
+
 /**
  * A Cloudflare account and a person at the keyboard. `fails` is how the command starts that goes wrong,
  * and `odd` how the ones start that work but print `prints`.
@@ -24,7 +34,7 @@ function world({ databases = ['another'], secrets = [], passwords = [], loggedIn
   const commands = [];
   const said = [];
   const asked = [];
-  const folder = mkdtempSync(join(tmpdir(), 'hh180-'));
+  const folder = newFolder();
   for (const who of ['his', 'her']) writeFileSync(join(folder, `${who}.json`), '{}');
 
   const answer = (args, input) => {
@@ -150,7 +160,7 @@ test('the settings for going online are this folder’s own, with the database�
 });
 
 test('the files’ fingerprint changes when one of them does, and only then', () => {
-  const folder = mkdtempSync(join(tmpdir(), 'hh180-'));
+  const folder = newFolder();
   const names = ['app.css', 'dahlia.css', 'frame.js', 'record.js', 'account.js'];
   const print = (changed) => {
     for (const name of names) writeFileSync(join(folder, name), name === changed ? `${name}, changed` : name);
@@ -159,7 +169,6 @@ test('the files’ fingerprint changes when one of them does, and only then', ()
   assert.match(print(), /^[0-9a-f]{12}$/);
   assert.equal(new Set([print(), ...names.map(print)]).size, names.length + 1);
   assert.equal(print(), print());
-  rmSync(folder, { recursive: true });
 });
 
 test('makes the note key once and never again', async () => {
