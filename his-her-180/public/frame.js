@@ -82,6 +82,9 @@ if (menu) {
 document.addEventListener('focusin', ({ target }) => {
   if (!target.matches('a.dot:focus-visible')) return;
   const { top, bottom } = target.getBoundingClientRect();
-  const [above, below] = [top - 80, bottom + 16 - innerHeight]; // the bar at the top may lie over the page
+  // A bar may lie over the page. How much room it needs is in the style.
+  const style = getComputedStyle(root);
+  const above = top - (parseFloat(style.scrollPaddingTop) || 16);
+  const below = bottom + (parseFloat(style.scrollPaddingBottom) || 16) - innerHeight;
   if (above < 0 || below > 0) scrollBy({ top: above < 0 ? above : below, behavior: 'instant' });
 });

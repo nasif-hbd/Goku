@@ -22,6 +22,16 @@ function store(key, value) {
 
 let unanswered = 0;
 
+// What is said about an answer can take up room, and everything below it moves. A button that is just being pressed
+// would be missed then. So an answer waits until it's let go, for a second at most.
+let still = Promise.resolve();
+let letGo = () => {};
+addEventListener('pointerdown', () => {
+  still = new Promise((done) => { letGo = done; });
+  setTimeout(letGo, 1000);
+});
+for (const event of ['pointerup', 'pointercancel']) addEventListener(event, () => setTimeout(letGo, 100)); // the click comes first
+
 /** Sends one request and returns its answer, with its status. Status 0 means that nothing came back. */
 export async function post(path, body = {}) {
   const stop = new AbortController();
@@ -39,8 +49,9 @@ export async function post(path, body = {}) {
   } catch {
     return { status: 0 };
   } finally {
-    unanswered--;
     clearTimeout(timer);
+    await still;
+    unanswered--;
   }
 }
 

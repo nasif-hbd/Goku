@@ -453,6 +453,7 @@ ol.points li::before { counter-increment: n; content: counter(n); position: abso
 .in-4 { grid-template-columns: repeat(4, 1fr); text-align: center; }
 .swatches svg { display: block; width: 100%; height: 3.2rem; margin-bottom: .3rem; border: 1px solid #34373124; border-radius: .6rem; }
 .in-4 svg { height: 1.6rem; border-radius: 99px; }
+@media (max-width: 21.4rem) { .in-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } } /* four long names need the width of most phones */
 
 figure { min-width: 0; }
 .drawing { display: block; width: 100%; height: auto; overflow: hidden; border-radius: .7rem; background: #fdfcf8; font-family: var(--sans); }

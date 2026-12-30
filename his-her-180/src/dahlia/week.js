@@ -9,7 +9,7 @@ import { emblem, lookOf } from './petals.js';
 export async function weekPage(context, week) {
   if (week > WEEKS) return null;
   const { env, now, me: { who }, book } = context;
-  const { dates, title, intro, rows, ask: [together_, question] } = book.weeks[week - 1];
+  const { dates, title, intro, rows, ask: [heading, question] } = book.weeks[week - 1];
   const calendar = { today: today(now), done: await coloured(env, who) };
 
   const petal = (day) => {
@@ -29,7 +29,7 @@ ${when(together(`Week ${week}`), together(dates))}
 <ol class="petals">${weekDays(week).map(petal)}</ol></section>
 <dl class="four">${rows.map(([label, text]) => html`<div><dt>${label}</dt><dd>${text}</dd></div>
 `)}</dl>
-<section class="talk">${emblem(true)}<h2>${together_}</h2>
+<section class="talk">${emblem(true)}<h2>${heading}</h2>
 <p>${question}</p></section>
 ${ways(week > 1 && [`/week/${week - 1}`, `Week ${week - 1}`], week < WEEKS && [`/week/${week + 1}`, `Week ${week + 1}`])}`,
   });

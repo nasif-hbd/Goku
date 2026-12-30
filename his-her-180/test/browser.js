@@ -43,7 +43,10 @@ const CHROMIUM = { args: ['--ignore-certificate-errors'] };
  */
 const KEEPING = { ...CHROMIUM, channel: 'chromium', ignoreDefaultArgs: ['--disable-back-forward-cache', '--hide-scrollbars'] };
 
-const launch = (options) => playwright[ENGINE].launch(ENGINE === 'chromium' ? options : {});
+// The site's Cross-Origin-Opener-Policy moves a new tab to another process, and there Playwright's Firefox now and then
+// misses that the page has loaded.
+const FIREFOX = { firefoxUserPrefs: { 'browser.tabs.remote.useCrossOriginOpenerPolicy': false } };
+const launch = (options) => playwright[ENGINE].launch({ chromium: options, firefox: FIREFOX }[ENGINE]);
 
 export let site;
 let browser;
@@ -126,6 +129,19 @@ export async function logIn(page, who, password = PASSWORD) {
   await page.locator(`.pick.${who}`).click();
   await page.getByLabel('Password', { exact: true }).fill(password);
   await press(page, 'Log in');
+}
+
+/**
+ * Presses a button, and tells what begins to move right after: the class of an element, or the name of the part that
+ * only the style adds to one. It has to be a real press. After a click() from a script Chromium often moves nothing.
+ */
+export async function movingAfter(page, button) {
+  await page.evaluate(() => {
+    globalThis.moving = [];
+    document.addEventListener('transitionrun', ({ target, pseudoElement }) => globalThis.moving.push(pseudoElement || target.getAttribute('class')));
+  });
+  await button.click();
+  return page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(() => done(globalThis.moving))); }));
 }
 
 export const isOn = (button, on = true) => expect(button).toHaveAttribute('aria-pressed', String(on));

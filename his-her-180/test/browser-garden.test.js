@@ -2,7 +2,7 @@
 // contrast and the keyboard make of it.
 
 import assert from 'node:assert/strict';
-import { becomes, chosen, colour, ENGINE, expect, isOn, linesOf, marksOf, open, PASSWORD, phone as anyPhone, saved, SCREENS, site, test,
+import { becomes, chosen, colour, ENGINE, expect, isOn, linesOf, marksOf, movingAfter, open, PASSWORD, phone as anyPhone, saved, SCREENS, site, test,
   write } from './browser.js';
 
 const phone = (who, options) => anyPhone(who, { look: 'garden', ...options });
@@ -10,12 +10,8 @@ const phone = (who, options) => anyPhone(who, { look: 'garden', ...options });
 test('the colour spreads over the button and the flower’s dot opens, unless the phone asks for less motion', async () => {
   for (const [reducedMotion, moves] of [['no-preference', true], ['reduce', false]]) {
     const page = await open(await phone('her', { reducedMotion }), '/today');
-    // What moves right after the tap: the button's ground and the dot of the day.
-    const moving = await colour(page).evaluate(async (button) => {
-      button.click();
-      await new Promise(requestAnimationFrame);
-      return document.getAnimations().map(({ effect }) => effect.pseudoElement ?? effect.target.getAttribute('class'));
-    });
+    const moving = await movingAfter(page, colour(page));
+    // The button's ground and the dot of the day
     assert.deepEqual(['::before', 'dot here on'].map((what) => moving.includes(what)), [moves, moves], String(moving));
     await isOn(colour(page));
     await colour(page).click();

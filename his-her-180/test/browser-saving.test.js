@@ -379,6 +379,31 @@ test('a note that couldn’t be saved is saved once the phone is online again', 
   assert.equal(await noteOf('her'), 'in the lift again');
 });
 
+test('a press right after typing hits what it was aimed at, though the message about the note moves the page', async () => {
+  for (const [who, letsGo] of [['her', true], ['his', false]]) {
+    const context = await phone(who);
+    const page = await open(context, '/today');
+    await context.route('**/api/note', (route) => route.abort());
+    await box(page).fill('typed in the lift');
+    const next = page.getByRole('link', { name: 'Day 11' }).last(); // below the note
+    await next.scrollIntoViewIfNeeded();
+    const { x, y, width, height } = await next.boundingBox();
+    await page.mouse.move(x + width / 2, y + height / 2);
+    const failed = page.waitForEvent('requestfailed');
+    await page.mouse.down(); // leaves the box, so the note is sent, and that has failed before the button is up again
+    await failed;
+    await page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); }));
+    const line = page.locator('.note [role=status]');
+    await expect(line).toHaveText('');
+    if (letsGo) {
+      await page.mouse.up();
+      await expect(page).toHaveURL('/day/11');
+    } else {
+      await expect(line).toHaveText(NOT_SAVED_YET); // it isn't kept from anyone for long
+    }
+  }
+});
+
 test('a phone without any room left still saves a note, and never says that it keeps it', async () => {
   const context = await phone('her');
   await context.addInitScript(() => {

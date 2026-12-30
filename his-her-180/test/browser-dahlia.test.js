@@ -2,8 +2,8 @@
 // of every size, large letters, high contrast and the keyboard make of every screen.
 
 import assert from 'node:assert/strict';
-import { answer, becomes, chosen, colour, ENGINE, expect, isOn, LAPTOP, marksOf, NOT_SAVED, NOT_SAVED_YET, open, PASSWORD, phone as anyPhone,
-  press, saved, says, SCREENS, site, test, tick, turn, write } from './browser.js';
+import { answer, becomes, box, chosen, colour, ENGINE, expect, isOn, LAPTOP, marksOf, movingAfter, noteOf, NOT_SAVED, NOT_SAVED_YET, open, PASSWORD,
+  phone as anyPhone, press, saved, says, SCREENS, site, test, tick, turn, write } from './browser.js';
 import { at } from './helpers.js';
 
 const phone = (who, options) => anyPhone(who, { look: 'dahlia', ...options });
@@ -46,6 +46,19 @@ test('the other look begins at the top of the page, also when it was chosen at t
   await isIn(page, 'garden');
   await expect(page).toHaveURL('/day/9');
   assert.equal(await page.evaluate(() => scrollY), 0);
+});
+
+test('changing the look loses nothing that was just typed, also when it couldn’t be saved at once', async () => {
+  const context = await phone('her');
+  const page = await open(context, '/today');
+  let tries = 0;
+  await context.route('**/api/note', (route) => (tries++ ? route.continue() : route.abort()));
+  await box(page).fill('typed a moment ago');
+  await page.getByRole('contentinfo').getByRole('button', { name: 'Garden look' }).click();
+  await isIn(page, 'garden');
+  await expect(box(page)).toHaveValue('typed a moment ago');
+  await saved(page);
+  assert.equal(await noteOf('her'), 'typed a moment ago');
 });
 
 test('a page that the browser has kept comes back in the look that was chosen since', async () => {
@@ -234,12 +247,8 @@ test('the colour runs over the petal and the first page opens like a flower, unl
     const context = await phone(who, { reducedMotion });
     const page = await open(context, '/today');
     for (const button of [colour(page), tick(page, 'skin')]) {
-      const moving = await button.evaluate(async (e) => {
-        e.click();
-        await new Promise(requestAnimationFrame);
-        return document.getAnimations().filter(({ effect }) => effect.target === e && effect.pseudoElement === '::before').length > 0;
-      });
-      assert.equal(moving, moves);
+      const moving = await movingAfter(page, button);
+      assert.equal(moving.includes('::before'), moves, String(moving));
       await isOn(button);
     }
     const front = await context.newPage();

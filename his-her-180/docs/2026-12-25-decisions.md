@@ -115,7 +115,7 @@ its style, screen by screen. None of its code is used.
 - **Icons are the ones that app used**, from the same free set, and only those that are
   needed (`src/icons.js`). Cost: none.
 - **Firefox is told to scroll to the days of the flower** when somebody goes through them
-  with the Tab key, as it doesn't do that inside a drawing. Cost: five lines.
+  with the Tab key, as it doesn't do that inside a drawing. Cost: a few lines.
 
 ## Logging in
 
@@ -157,6 +157,9 @@ its style, screen by screen. None of its code is used.
 - **One note open in two tabs is the same text in both.** What is typed in one appears in
   the other, and one choice between two copies counts for both. Before, the tab where
   something was typed last could put aside what was typed in the first. Cost: none.
+- **While something is being pressed, an answer waits.** What is said under a note moves
+  everything below it, and a click on a button there missed it. Cost: it can be said a
+  second later.
 - **An emptied note is stored as nothing**, so months without notes can be left out
   without opening any. Cost: whoever looks in the database can tell that a note was
   emptied.
@@ -267,7 +270,7 @@ The owner asked for a second, completely new look and left all of it to the buil
 - **Two checks moved to where they fit**: that private pages are never kept by the browser
   is tested with the pages, and the test site shows which flowers are on. Cost: none.
 - **The browser tests are several files that run side by side**, in Chromium, Safari's
-  engine or Firefox, and the two about logging in and saving in either look. Cost: six runs
+  engine or Firefox, and those about logging in and saving in either look. Cost: six runs
   to see everything.
 - **Playwright isn't installed with the rest**, because putting the site online would then
   download browsers too. Without it those tests are skipped, and say so. Cost: someone
