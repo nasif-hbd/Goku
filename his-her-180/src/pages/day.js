@@ -1,16 +1,13 @@
 import { DAYS, dateOf, days, PHOTO_DAYS, today, weekDays, weekOf } from '../calendar.js';
 import { blocksOf, inline, lockedNote } from '../blocks.js';
+import { whole } from '../document.js';
 import { miniFlower } from '../flower.js';
 import { html, together } from '../html.js';
 import { icon } from '../icons.js';
 import { labelOf } from '../parts.js';
-import { coloured, LONGEST_NOTE, marks, note } from '../records.js';
+import { coloured, doneDays, LONGEST_NOTE, marks, note, UNMARKED } from '../records.js';
 import { askCard, cell, chapterOf, monthCard, sectionCards } from './cards.js';
-import { head, inside, pager, whole } from './layout.js';
-
-const NONE = { done: false, skin: false, move: false, mind: false };
-
-export const doneDays = (all) => new Set([...all].filter(([, m]) => m.done).map(([day]) => day));
+import { head, inside, pager } from './layout.js';
 
 /** Where this day is on the way through all of them. It says nothing about what has been recorded. */
 const along = (day) => html`<div class="along"><p><b>Day ${day}</b> of ${DAYS}</p>
@@ -52,7 +49,7 @@ export async function dayPage(context, day) {
   const open = day <= current;
   const photo = PHOTO_DAYS.includes(day);
   const [all, saved] = await Promise.all([marks(env, who), note(env, who, `day-${day}`)]);
-  const mine = all.get(day) ?? NONE;
+  const mine = all.get(day) ?? UNMARKED;
   const done = doneDays(all);
   const calendar = { today: current, done, here: day };
   const nextPhoto = PHOTO_DAYS.find((other) => other >= day);

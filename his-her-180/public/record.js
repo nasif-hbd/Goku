@@ -47,12 +47,14 @@ export async function post(path, body = {}) {
 // Telling the person
 
 let onItsWay = 0; // how many days, ticks and notes are being sent
+let recorded = false; // whether any were, since this page was opened
 const typing = new Set(); // the notes that will be sent in a moment
 const failed = new Set(); // the buttons whose last tap didn't arrive
 
 /** Sends something that is recorded. The bar at the top of the page says how that goes. */
 async function record(path, body) {
   onItsWay++;
+  recorded = true;
   tellBar();
   const answer = await post(path, body);
   onItsWay--;
@@ -67,7 +69,7 @@ function tellBar() {
   const busy = onItsWay + typing.size > 0;
   const drafts = unkept.size + draftPages().length > 0;
   line.textContent = busy ? 'Saving…' : drafts ? 'Not saved yet' : failed.size ? 'Not saved' : 'All saved';
-  line.classList.toggle('not', !busy && (drafts || failed.size > 0));
+  line.dataset.is = busy ? 'busy' : drafts || failed.size ? 'not' : recorded ? 'new' : 'old'; // "old": it has been since the page was opened
   line.hidden = false;
 }
 

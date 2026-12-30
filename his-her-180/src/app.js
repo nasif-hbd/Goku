@@ -2,18 +2,11 @@
 
 import * as accounts from './accounts.js';
 import { DAYS, today } from './calendar.js';
+import * as copies from './copy.js';
 import { fileAt } from './files.js';
 import { goTo, guarded, reply, show } from './http.js';
-import { bookPage, closingPage, contentsPage, coverPage } from './pages/book.js';
-import * as copies from './pages/copy.js';
-import { beforePage, dayPage } from './pages/day.js';
-import { flowerPage } from './pages/flower.js';
-import { loginPage } from './pages/login.js';
-import { notesPage } from './pages/notes.js';
-import { brokenPage, lockedPage, lostPage, openPage } from './pages/open.js';
-import { settingsPage } from './pages/settings.js';
-import { startPage } from './pages/start.js';
-import { weekPage } from './pages/week.js';
+import { pagesFor } from './looks.js';
+import { broken, locked, lost } from './messages.js';
 import * as records from './records.js';
 
 const OPEN = new Map(Object.entries(accounts.open));
@@ -21,29 +14,29 @@ const MEMBERS = new Map(Object.entries({ ...accounts.members, ...records.members
 const LONGEST_REQUEST = 50_000; // bytes; the longest this site makes is a note of 4,000 letters
 
 /** Today's page: the book's opening pages until Day 1, then each day's page, then the last page. */
-function todayPage(context) {
+function todayPage(look, context) {
   const day = today(context.now);
-  return day < 1 ? beforePage(context) : day > DAYS ? closingPage(context) : dayPage(context, day);
+  return day < 1 ? look.beforePage(context) : day > DAYS ? look.closingPage(context) : look.dayPage(context, day);
 }
 
-/** Pages that need a login. A page returns nothing if this person's book doesn't have it. */
+/** Pages that need a login, as the look has them that was chosen. It returns nothing if this person's book doesn't have a page. */
 const PAGES = [
   [/^\/today$/, todayPage],
-  [/^\/day\/([1-9]\d{0,2})$/, (context, day) => dayPage(context, Number(day))],
-  [/^\/week\/([1-9]\d?)$/, (context, week) => weekPage(context, Number(week))],
-  [/^\/flower$/, flowerPage],
-  [/^\/book$/, contentsPage],
-  [/^\/book\/([\w-]+)$/, (context, id) => bookPage(context, id)],
-  [/^\/cover$/, coverPage],
-  [/^\/closing$/, closingPage],
-  [/^\/notes(?:\/([a-z-]+))?$/, notesPage],
-  [/^\/settings$/, settingsPage],
+  [/^\/day\/([1-9]\d{0,2})$/, (look, context, day) => look.dayPage(context, Number(day))],
+  [/^\/week\/([1-9]\d?)$/, (look, context, week) => look.weekPage(context, Number(week))],
+  [/^\/flower$/, (look, context) => look.flowerPage(context)],
+  [/^\/book$/, (look, context) => look.contentsPage(context)],
+  [/^\/book\/([\w-]+)$/, (look, context, id) => look.bookPage(context, id)],
+  [/^\/cover$/, (look, context) => look.coverPage(context)],
+  [/^\/closing$/, (look, context) => look.closingPage(context)],
+  [/^\/notes(?:\/([a-z-]+))?$/, (look, context, part) => look.notesPage(context, part)],
+  [/^\/settings$/, (look, context) => look.settingsPage(context)],
 ];
 
 function memberPage(path) {
   for (const [pattern, make] of PAGES) {
     const match = pattern.exec(path);
-    if (match) return (context) => make(context, ...match.slice(1));
+    if (match) return (look, context) => make(look, context, ...match.slice(1));
   }
   return null;
 }
@@ -91,24 +84,25 @@ export function createApp({ bookOf, now = Date.now, onLink = async () => true, z
 
   async function pages(request, env, url) {
     const path = url.pathname;
+    const look = pagesFor(request);
     const make = memberPage(path);
-    if (!make && !['/', '/login', '/start'].includes(path)) return show(request, env, lostPage(), 404);
+    if (!make && !['/', '/login', '/start'].includes(path)) return show(request, env, look.message(lost), 404);
     const time = now();
     const me = await accounts.session(request, env, time);
     const context = { env, now: time, me, zip };
 
-    if (path === '/') return show(request, env, await openPage(context));
-    if (path === '/start') return show(request, env, startPage());
+    if (path === '/') return show(request, env, await look.openPage(context));
+    if (path === '/start') return show(request, env, look.startPage());
     if (path === '/login') {
       const wanted = url.searchParams.get('to') ?? '';
       const to = memberPage(wanted) ? wanted : '/today';
-      return me ? goTo(to) : show(request, env, await loginPage(context, to));
+      return me ? goTo(to) : show(request, env, await look.loginPage(context, to));
     }
     if (!me) return goTo(`/login?to=${encodeURIComponent(path)}`);
     const book = await bookOf(env, me.who);
-    if (!book) return show(request, env, lockedPage(me.who, zip), 503);
-    const page = await make({ ...context, book });
-    return page ? show(request, env, page) : show(request, env, lostPage(), 404);
+    if (!book) return show(request, env, look.message(locked(me.who, zip)), 503);
+    const page = await make(look, { ...context, book });
+    return page ? show(request, env, page) : show(request, env, look.message(lost), 404);
   }
 
   async function answer(request, env) {
@@ -120,7 +114,7 @@ export function createApp({ bookOf, now = Date.now, onLink = async () => true, z
       return await fileAt(env, url) ?? await (isApi ? api : pages)(request, env, url);
     } catch (error) {
       console.error(error);
-      return isApi ? reply(500) : show(request, env, brokenPage(), 500);
+      return isApi ? reply(500) : show(request, env, pagesFor(request).message(broken), 500);
     }
   }
 

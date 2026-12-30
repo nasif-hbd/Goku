@@ -1,4 +1,4 @@
-// Light or dark pages, the menu of small screens, and the way through the flower with the Tab key.
+// Light or dark pages, the two looks of the site, the menu of small screens, and the way through the flower with the Tab key.
 
 const root = document.documentElement;
 root.classList.add('scripted');
@@ -13,7 +13,7 @@ function look(dark) {
   root.classList.toggle('dark', dark);
   for (const button of looks) button.setAttribute(button.matches('[role=switch]') ? 'aria-checked' : 'aria-pressed', String(dark));
   // The phone's own bar at the top has the colour of the page.
-  document.querySelector('meta[name=theme-color]').content = getComputedStyle(root).getPropertyValue('--ground').trim();
+  document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).getPropertyValue('--ground').trim();
 }
 
 for (const button of looks) button.addEventListener('click', () => {
@@ -24,6 +24,19 @@ for (const button of looks) button.addEventListener('click', () => {
 });
 // It may have been changed in another tab.
 document.addEventListener('visibilitychange', () => { if (!document.hidden && isDark() !== root.classList.contains('dark')) look(isDark()); });
+
+// The two looks. Each has pages of its own, so the site has to send this one again. See src/looks.js.
+
+const DAHLIA = 'hh180-style=dahlia';
+const isDahlia = Boolean(document.querySelector('link[href$="/dahlia.css"]'));
+
+for (const button of document.querySelectorAll('[data-style]')) button.addEventListener('click', () => {
+  document.cookie = `${DAHLIA}; Max-Age=${button.dataset.style === 'dahlia' ? 31_536_000 : 0}; Path=/; Secure; SameSite=Lax`;
+  scrollTo({ top: 0, behavior: 'instant' });
+  location.reload();
+});
+// A page that the browser has kept comes back in the look it was left in.
+addEventListener('pageshow', ({ persisted }) => { if (persisted && document.cookie.split('; ').includes(DAHLIA) !== isDahlia) location.reload(); });
 
 // The menu
 

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { html, raw } from '../src/html.js';
-import { whole } from '../src/pages/layout.js';
+import { whole } from '../src/document.js';
 
 test('values are escaped in text and in attributes', () => {
   assert.equal(

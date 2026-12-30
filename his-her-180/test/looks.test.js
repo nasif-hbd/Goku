@@ -1,4 +1,4 @@
-// Every kind of page, letter for letter as it was when somebody last looked at it. What was changed
+// Every kind of page in both looks, letter for letter as it was when somebody last looked at it. What was changed
 // by mistake shows up here, also where nobody sees it: a label for a screen reader, a class, an icon.
 //
 // After a change that was meant, write them anew and read what `git diff` says about them:
@@ -44,6 +44,8 @@ const PAGES = {
   'open-after': ['/', null, AFTER],
   'flower-after': ['/flower', 'his', AFTER],
 };
+/** What the files of each look begin with, and what a device that has chosen it sends along. */
+const CHOSEN = { '': undefined, 'dahlia-': 'hh180-style=dahlia' };
 /** The parts of the copy she can save: the top, the pages she filled in, and her first ten days. */
 const COPY = ['copy-0', 'copy-1', 'copy-2'];
 
@@ -75,14 +77,17 @@ function asItWas(name, read) {
   });
 }
 
-for (const [name, [path, who, now = NOW]] of Object.entries(PAGES)) asItWas(name, async () => {
-  await api.setNow(now);
-  const answer = await api.get(path, { cookie: cookies[who] });
-  await api.setNow(NOW);
-  return answer.text();
-});
+for (const [look, chosen] of Object.entries(CHOSEN)) {
+  for (const [name, [path, who, now = NOW]] of Object.entries(PAGES)) asItWas(look + name, async () => {
+    await api.setNow(now);
+    const answer = await api.get(path, { cookie: [cookies[who], chosen].filter(Boolean).join('; ') });
+    await api.setNow(NOW);
+    return answer.text();
+  });
+}
 COPY.forEach((name, part) => asItWas(name, async () => (await (await api.post('/api/copy', { part }, { cookie: cookies.her })).json()).html));
 
 test('nothing is kept there that no test looks at', () => {
-  assert.deepEqual(readdirSync(LOOKS).sort(), [...Object.keys(PAGES), ...COPY].map((name) => `${name}.html`).sort());
+  const pages = Object.keys(CHOSEN).flatMap((look) => Object.keys(PAGES).map((name) => look + name));
+  assert.deepEqual(readdirSync(LOOKS).sort(), [...pages, ...COPY].map((name) => `${name}.html`).sort());
 });

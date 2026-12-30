@@ -2,13 +2,15 @@
 
 import { DAYS, today, weekDays, weekOf } from '../calendar.js';
 import { blocksOf, cardsOf } from '../blocks.js';
+import { whole, wordmark } from '../document.js';
 import { flower, plant } from '../flower.js';
+import { flowerSwitch } from '../forms.js';
 import { html } from '../html.js';
 import { icon } from '../icons.js';
 import { entryOf, groupOf, labelOf } from '../parts.js';
 import { coloured, flowerIsOn, note } from '../records.js';
 import { allCards, todayCard } from './cards.js';
-import { flowerSwitch, head, inside, pager, whole, wordmark } from './layout.js';
+import { head, inside, pager } from './layout.js';
 
 const pair = ([plain, accent]) => html`${plain} <em>${accent}</em>`;
 

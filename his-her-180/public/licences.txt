@@ -7,6 +7,9 @@ FONTS
 DM Sans (fonts/dm-sans.woff2)
 Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)
 
+Anek Latin (fonts/anek-latin.woff2)
+Copyright 2021 The Anek Project Authors (https://github.com/EkType/Anek)
+
 Lora (fonts/lora-italic.woff2)
 Copyright 2011 The Lora Project Authors (https://github.com/cyrealtype/Lora-Cyrillic), with Reserved Font Name "Lora".
 

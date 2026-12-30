@@ -55,8 +55,9 @@ export function assertSound(html, where) {
   assert.deepEqual(open, [], `${where}: tags left open`);
   assert.equal(html.replace(COMMENT, '').split('<').length - 2, count, `${where}: a < that is not a tag`);
   assert.match(html, /^<!doctype html>/);
-  // A screen reader jumps between these. A page of a book has a way past its menu first; the second link closes the menu.
-  assert.match(parts.join(' '), /^(?:header main|a nav a header main footer)$/, `${where}: the parts of the page`);
+  // A screen reader jumps between these. A page of a book has a way past its menu first. In the first look the menu
+  // stands by itself, with a link that closes it; in the second it's in the header.
+  assert.match(parts.join(' '), /^(?:header main|a nav a header main footer|a header main footer)$/, `${where}: the parts of the page`);
 
   const tags = tagsOf(html);
   const named = (name) => tags.filter((t) => t.name === name);
@@ -84,7 +85,7 @@ function assertNamed(html, tags, ids, where) {
   const names = tags.flatMap((t) => [t.attrs['aria-labelledby'], t.attrs['aria-describedby']]).filter((id) => id !== undefined);
   for (const id of [...labels, ...names]) assert.ok(ids.includes(id), `${where}: nothing on the page is called “${id}”`);
 
-  for (const { name, attrs } of tags) if (name === 'nav') assert.ok(attrs['aria-label'], `${where}: a list of links without a name`);
+  for (const { name, attrs } of tags) if (name === 'nav') assert.ok(attrs['aria-label'] ?? attrs['aria-labelledby'], `${where}: a list of links without a name`);
   for (const [, inside] of html.matchAll(/<form\b[^>]*>([^]*?)<\/form>/g)) assert.match(inside, /<p class="status" role="alert"><\/p>/, `${where}: a form that can’t say what is wrong`);
 
   const inLabels = [...html.matchAll(/<label[^>]*>([^]*?)<\/label>/g)].filter(([, inside]) => textIn(inside)).flatMap(([, inside]) => tagsOf(inside));
@@ -143,18 +144,19 @@ function blockTexts(block) {
   }
 }
 
-/** Everything a book says, page by page, in reading order: [path, texts]. */
-export function bookTexts(book) {
+/** Everything a book says, page by page, in reading order: [path, texts]. In the second look every page begins with its title. */
+export function bookTexts(book, { titlesFirst = false } = {}) {
+  const top = (small, title) => (titlesFirst ? [...title, small] : [small, ...title]);
   return [
-    ['/cover', [book.cover.kicker, ...book.cover.title, ...book.cover.lines, book.cover.foot]],
+    ['/cover', [...top(book.cover.kicker, [...book.cover.title, ...book.cover.lines]), book.cover.foot]],
     // The third sentence is about the colour of photo days, which means "done" on the site.
     ['/flower', book.flower.slice(0, 2)],
-    ['/book', [book.contents.kicker, ...book.contents.title, ...book.contents.items.map(([label]) => label),
-      book.weekList.kicker, ...book.weekList.title,
+    ['/book', [...top(book.contents.kicker, book.contents.title), ...book.contents.items.map(([label]) => label),
+      ...top(book.weekList.kicker, book.weekList.title),
       ...book.weeks.flatMap((week, i) => [`Week ${i + 1} ${week.title.join(" ")}`, `Day ${i * 7 + 1}, ${week.dates}`])]],
-    ...book.order.map((id) => [`/book/${id}`, [book.pages[id].kicker, ...book.pages[id].title, ...book.pages[id].blocks.flatMap(blockTexts)]]),
+    ...book.order.map((id) => [`/book/${id}`, [...top(book.pages[id].kicker, book.pages[id].title), ...book.pages[id].blocks.flatMap(blockTexts)]]),
     ...book.weeks.map((week, i) => [`/week/${i + 1}`, [`Week ${i + 1}`, week.dates, ...week.title, ...inline(week.intro), ...week.rows.flat(), ...week.ask]]),
-    ...book.days.map((day, i) => [`/day/${i + 1}`, [day.date, `Day ${i + 1}`, day.title, ...inline(day.body),
+    ...book.days.map((day, i) => [`/day/${i + 1}`, [...top(day.date, [`Day ${i + 1}`]), day.title, ...inline(day.body),
       day.tonight.head, ...day.tonight.chips.map(([text]) => text), day.move.head, ...inline(day.move.text), day.mind.head, ...inline(day.mind.text)]]),
     ['/closing', [book.closing.text]],
   ];

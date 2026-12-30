@@ -32,7 +32,8 @@ const figure = ({ svg, head, x, half }) => html`<figure class="${half ? 'half' :
 ${drawing(svg)}${(head || x) && html`<figcaption>${head && html`<b>${head}</b> `}${x && inline(x)}</figcaption>`}
 </figure>`;
 
-const swatch = ([name, colour, struck]) => html`<li><svg viewBox="0 0 64 20" preserveAspectRatio="none" aria-hidden="true"><rect width="64" height="20" fill="${colour}"/>${
+/** The colour is drawn a little beyond its picture, so that no gap is left at the edge where a width gets rounded. */
+const swatch = ([name, colour, struck]) => html`<li><svg viewBox="0 0 64 20" preserveAspectRatio="none" aria-hidden="true"><rect x="-2" y="-2" width="68" height="24" fill="${colour}"/>${
   struck && html`<path d="M4 16 60 4" stroke="#11302a" vector-effect="non-scaling-stroke"/>`}</svg>${name}</li>`;
 
 /** The skin nights of all 180 days on one page. */

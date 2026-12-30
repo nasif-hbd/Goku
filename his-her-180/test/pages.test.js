@@ -115,7 +115,7 @@ test('the open page says which day it is, or when Day 1 is', async () => {
   ]) {
     await api.setNow(at(moment));
     const { html } = await open('/');
-    assert.equal(textOf(html.slice(0, html.indexOf('<div class="flowers">'))), `his & her 180 ${says} Log in`, moment);
+    assert.equal(textOf(html.slice(0, html.indexOf('<div class="flowers">'))), `his & her 180 Dahlia look ${says} Log in`, moment);
   }
 });
 
@@ -363,7 +363,7 @@ test('drawings, swatches and the skin nights come out as the book has them', asy
   });
 
   const colours = having(html, 'fill').filter((t) => t.name === 'rect').map((t) => t.attrs.fill);
-  assert.deepEqual(colours, blocks.find((b) => b.t === 'swatches').items.map(([, colour]) => colour));
+  assert.deepEqual(colours, blocks.filter((b) => b.t === 'swatches').flatMap((b) => b.items.map(([, colour]) => colour)));
 
   const { legend } = blocks.find((b) => b.t === 'nights');
   const names = { full: legend[0], ring: legend[1], small: legend[2] };
@@ -784,7 +784,7 @@ test('settings have a button for each thing the script can do, and the page of a
   const { html } = await open('/settings', her);
   const buttons = [...mainOf(html).matchAll(/<button\b[^>]*>([^]*?)<\/button>/g)].map(([tag, inside]) => [tagsOf(tag)[0].attrs, textOf(`<body>${inside}`)]);
   assert.deepEqual(buttons.map(([attrs, says]) => [attrs['data-act'], attrs.type, says]), [
-    ['flower', 'button', ''], [undefined, 'button', ''], ['copy', 'button', 'Save a copy'],
+    ['flower', 'button', ''], [undefined, 'button', ''], [undefined, 'button', 'Dahlia look'], ['copy', 'button', 'Save a copy'],
     ['logout', 'button', 'Log out'], ['logout-others', 'button', 'Log out everywhere else'], [undefined, undefined, 'Change password']]);
   for (const [attrs] of buttons.slice(0, 2)) assert.equal(attrs.role, 'switch');
   assert.ok('data-look' in buttons[1][0]);
@@ -924,7 +924,7 @@ test('if the records can’t be reached the page says so', async () => {
     const { status, html, headers } = await open('/day/1', her);
     assert.equal(status, 500);
     assertSound(html, '500');
-    assert.match(textOf(html), /^his & her 180 This page can’t be opened right now .* Try again in a few minutes\./);
+    assert.match(textOf(html), /^his & her 180 Dahlia look This page can’t be opened right now .* Try again in a few minutes\./);
     assert.match(html, /<title>Try again, his &amp; her 180<\/title>[^]*<body class="outside message">/);
     assert.equal(headers.get('Cache-Control'), 'no-store');
     const mark = await api.post('/api/mark', { day: 1, what: 'done', on: true }, { cookie: her });

@@ -15,6 +15,11 @@ export async function marks(env, who) {
   return new Map(results.map((row) => [row.day, asMarks(row)]));
 }
 
+/** What a day has where nothing is recorded. */
+export const UNMARKED = asMarks({});
+/** The coloured ones of a person's recorded days. */
+export const doneDays = (all) => new Set([...all].filter(([, mine]) => mine.done).map(([day]) => day));
+
 /** A person's coloured days, where nothing else about them matters. */
 export async function coloured(env, who) {
   return new Set(JSON.parse(await env.DB.prepare('SELECT coloured FROM accounts WHERE who = ?').bind(who).first('coloured')));

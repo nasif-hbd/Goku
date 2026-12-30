@@ -23,15 +23,22 @@ export function guarded(response) {
   return response;
 }
 
-const DARK = 'hh180-look=dark'; // public/frame.js keeps this cookie on a device that shows dark pages
+/** What a device can choose for itself: dark pages, and the second look. public/frame.js keeps these cookies there. */
+const CHOICES = { dark: 'hh180-look=dark', dahlia: 'hh180-style=dahlia' };
+
+/** The names of what this device has chosen. */
+export function chosen(request) {
+  const cookies = (request.headers.get('Cookie') ?? '').split(/; */);
+  return Object.keys(CHOICES).filter((name) => cookies.includes(CHOICES[name]));
+}
 
 /** A page, as light or dark as this device wants it. The browser keeps none, so the back button shows nothing after logging out. */
 export function show(request, env, page, status = 200) {
-  const dark = (request.headers.get('Cookie') ?? '').split(/; */).includes(DARK);
-  const headers = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' };
+  const names = chosen(request);
+  const headers = new Headers({ 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
   // Safari forgets what a script has kept after a week. What the site itself sends stays.
-  if (dark) headers['Set-Cookie'] = `${DARK}; Max-Age=31536000; Path=/; Secure; SameSite=Lax`;
-  return new Response(String(page(folderOf(env), dark)), { status, headers });
+  for (const name of names) headers.append('Set-Cookie', `${CHOICES[name]}; Max-Age=31536000; Path=/; Secure; SameSite=Lax`);
+  return new Response(String(page(folderOf(env), names.includes('dark'))), { status, headers });
 }
 
 export const goTo = (address, status = 303) =>

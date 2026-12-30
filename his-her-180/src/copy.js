@@ -2,15 +2,14 @@
 // connection. All of it at once would take more processing than Cloudflare's free plan allows for
 // one request, so it is made in parts, and public/record.js puts them together.
 
-import { DAYS, dateOf, days, isoDate, today } from '../calendar.js';
-import { flower } from '../flower.js';
-import { html, raw } from '../html.js';
-import { reply } from '../http.js';
-import { labelOf } from '../parts.js';
-import { marks, notes, written } from '../records.js';
-import { doneDays } from './day.js';
-import { wordmark } from './layout.js';
-import { dayOf, inBookOrder, noteText, partOf } from './notes.js';
+import { DAYS, dateOf, days, isoDate, today } from './calendar.js';
+import { wordmark } from './document.js';
+import { flower } from './flower.js';
+import { html, raw } from './html.js';
+import { reply } from './http.js';
+import { dayOf, inBookOrder, noteText, partOf } from './notebook.js';
+import { labelOf } from './parts.js';
+import { doneDays, marks, notes, written } from './records.js';
 
 // Part 0 is the top with the flower, part 1 the filled-in pages, then ten days each.
 export const COPY_PARTS = 2 + DAYS / 10;

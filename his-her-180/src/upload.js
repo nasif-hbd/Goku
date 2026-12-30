@@ -11,8 +11,8 @@ import { createAssets } from './assets.js';
 import { ownDatabase } from './database.js';
 import { fileAt } from './files.js';
 import { guarded, reply, show } from './http.js';
-import { brokenPage } from './pages/open.js';
-import { databasePage, elsewherePage } from './pages/setup.js';
+import { pagesFor } from './looks.js';
+import { broken, elsewhere, noDatabase } from './messages.js';
 import { unseal } from './seal.js';
 
 const LINK_LASTS = 14 * 86_400_000;
@@ -93,19 +93,20 @@ export function createUpload({ site, zip, print, files, books, links, migrations
       const styled = await fileAt(mine, url);
       if (styled) return guarded(styled);
 
-      const say = (page, status) => guarded(url.pathname.startsWith('/api/') ? reply(status) : show(request, mine, page, status));
+      const say = (message, status) => guarded(url.pathname.startsWith('/api/') ? reply(status)
+        : show(request, mine, pagesFor(request).message(message), status));
       if (url.host !== new URL(site).host && !['localhost', '127.0.0.1'].includes(url.hostname)) {
-        return say(elsewherePage(site), url.pathname === '/' ? 200 : 404);
+        return say(elsewhere(site), url.pathname === '/' ? 200 : 404);
       }
       try {
         const { others, ...found } = await records(env);
-        if (!found.DB) return say(databasePage(others), 503);
+        if (!found.DB) return say(noDatabase(others), 503);
         const response = await app.fetch(request, { ...mine, ...found });
         if (response.status === 500) own = null; // The database may have been changed from outside.
         return response;
       } catch (error) {
         console.error(error);
-        return say(brokenPage(), 500);
+        return say(broken, 500);
       }
     },
   };

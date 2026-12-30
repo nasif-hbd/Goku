@@ -1,8 +1,8 @@
-// The flower both books are built around. Its dots are the 180 days: the stem is
+// The flower both books are built around, as the first look has it. Its dots are the 180 days: the stem is
 // Days 1 to 30, the leaves 31 to 60, and each petal thirty more.
 // tools/flower.py reads these positions from a book.
 
-import { DAYS, PHOTO_DAYS } from './calendar.js';
+import { DAYS, PHOTO_DAYS, saysOf } from './calendar.js';
 import { html, raw } from './html.js';
 
 const VIEW = '0 0 287 522';
@@ -47,12 +47,6 @@ export const DOTS = [
   [183.8, 259.7], [168.7, 244.6], [160.6, 225.1], [160.6, 203.8], [168.7, 184.2],
 ];
 
-/** What a link to a day says to someone who can't see it. The part about the colour comes last: public/record.js changes it. */
-export const saysOf = (day, now) => `Day ${day}${moreOf(day, now)}`;
-/** Only what is special about it: ", today, photo day, coloured in". */
-export const moreOf = (day, { today, done }) =>
-  [day === today && ', today', PHOTO_DAYS.includes(day) && ', photo day', done.has(day) && ', coloured in'].filter(Boolean).join('');
-
 const HEART = [143.5, 143.9];
 
 /** Colour runs from the heart outwards, and from the top of the stem down. public/app.css says which colours. */
@@ -71,7 +65,7 @@ const outline = (stem, petals = '', leaves = '') => `<g class="petals"${petals}>
 const planted = (who, again) => raw((again ? '' : shades(who)) + outline(260, ` fill="url(#petals-${who})"`, ` fill="url(#leaves-${who})"`));
 const PLANTED = { his: planted('his'), her: planted('her') };
 
-/** In the saved file it ends where the books' does, in colours that src/pages/copy.js chose for paper. */
+/** In the saved file it ends where the books' does, in colours that src/copy.js chose for paper. */
 const ON_PAPER = raw(outline(212.6));
 
 /** What a flower has in place of its days, where they are kept private or don't matter. */

@@ -1,10 +1,11 @@
-// What stands around every page, in a real browser: the menu of small screens, light and dark, and whether everything is saved.
+// What stands around every page of the first look, in a real browser: the menu of small screens, light and dark, and
+// whether everything is saved.
 
 import assert from 'node:assert/strict';
-import { becomes, box, colour, expect, isOn, marksOf, NOT_SAVED, NOT_SAVED_YET, open, phone, press, saved, says, site, test, tick,
-  turn, write } from './browser.js';
+import { answer, becomes, box, colour, expect, isOn, LAPTOP, marksOf, NOT_SAVED, NOT_SAVED_YET, open, phone as anyPhone, press, saved,
+  says, site, test, tick, turn, write } from './browser.js';
 
-const LAPTOP = { viewport: { width: 1366, height: 599 }, isMobile: false, hasTouch: false };
+const phone = (who, options) => anyPhone(who, { look: 'garden', ...options });
 const menuOf = (page) => page.getByRole('navigation', { name: 'Menu' });
 const opener = (page) => page.locator('.to-menu');
 
@@ -207,7 +208,7 @@ test('one tap colours the day in everywhere on its page, and a failed one takes 
     // The second tap doesn't get through.
     await context.setOffline(true);
     await colour(page).click();
-    await expect(page.locator('.record > .status')).toHaveText(NOT_SAVED);
+    await expect(answer(page)).toHaveText(NOT_SAVED);
     await becomes(look, 'true,true true,true true,true');
     await expect(count).toHaveText('2 days');
     await context.setOffline(false);

@@ -146,8 +146,8 @@ h1:has(em), .title:has(em) { text-wrap-style: pretty; }
 .crumbs .icon { width: .875rem; height: .875rem; color: var(--soft); }
 .saved { display: flex; align-items: center; gap: .45rem; margin-right: .4rem; color: var(--soft); font-size: .8125rem; white-space: nowrap; }
 .saved::before { content: ''; width: .4rem; height: .4rem; border-radius: 50%; background: #8f9f80; }
-.saved.not { color: var(--link); }
-.saved.not::before { background: var(--accent); }
+.saved[data-is=not] { color: var(--link); }
+.saved[data-is=not]::before { background: var(--accent); }
 .me {
   flex: none; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border: 3px solid var(--card); border-radius: 50%;
   background: var(--own); color: var(--on-own); box-shadow: 0 0 0 1px var(--line); font-size: .75rem; font-weight: 700; line-height: 1; text-decoration: none;
@@ -546,6 +546,9 @@ article h2 a:hover { color: var(--link); }
 .dark .outside { background: radial-gradient(60rem 40rem at 12% 16%, #3d342d, #3d342d00 75%), radial-gradient(56rem 42rem at 92% 88%, #2c3a2e, #2c3a2e00 75%) var(--ground); }
 .outside .bar { position: relative; z-index: 1; justify-content: space-between; padding-left: calc(var(--edge) + env(safe-area-inset-left)); }
 .outside .brand { font-size: 1.5rem; }
+.to-look { flex: none; min-height: 2.5rem; margin-left: auto; padding: .3rem 1rem; border: 1px solid var(--tap); border-radius: 1.25rem; background: var(--card); font-size: .875rem; font-weight: 600; line-height: 1.2; }
+.to-look:hover { border-color: var(--accent); background: var(--rose); }
+.to-look:focus-visible { border-radius: 1.25rem; }
 .outside main { display: flex; flex-direction: column; }
 .outside .words { width: 100%; margin-inline: auto; padding: 1.5rem calc(var(--edge) + env(safe-area-inset-right)) 0 calc(var(--edge) + env(safe-area-inset-left)); text-align: center; }
 .outside h1 { font-size: 3.4rem; line-height: 1.12; letter-spacing: -.045em; }
@@ -733,8 +736,8 @@ form .reveal { display: flex; align-items: center; gap: .6rem; min-height: 2.75r
   .bar { min-height: calc(3.9rem + env(safe-area-inset-top)); gap: .25rem; padding-left: calc(var(--edge) + env(safe-area-inset-left)); }
   .inside .bar { position: sticky; top: 0; z-index: 5; background: var(--ground); }
   .bar .me { margin-left: .5rem; }
-  .saved:not(.not) { display: none; } /* there is only room for what isn't saved, and then not for the name of the page */
-  .crumbs:has(~ .not) :is(.icon, b:last-child) { display: none; }
+  .saved:not([data-is=not]) { display: none; } /* there is only room for what isn't saved, and then not for the name of the page */
+  .crumbs:has(~ [data-is=not]) :is(.icon, b:last-child) { display: none; }
   .bar .me::before { content: none; }
   .round { width: 2.75rem; height: 2.75rem; }
   .crumbs { margin-left: .2rem; font-size: .875rem; }
@@ -799,6 +802,9 @@ form .reveal { display: flex; align-items: center; gap: .6rem; min-height: 2.75r
 @media (max-width: 23.5rem) {
   :root { --edge: 1rem; }
   .bar { gap: 0; }
+  .outside .brand { font-size: 1.3rem; }
+  .outside .bar .round { width: 2.25rem; }
+  .to-look { padding-inline: .7rem; }
   .chapter .days, .days { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .crumbs a { font-size: .875rem; }
   .stat { column-gap: .4rem; padding-inline: .9rem; }
@@ -810,6 +816,10 @@ form .reveal { display: flex; align-items: center; gap: .6rem; min-height: 2.75r
 }
 /* Narrower than any phone, so someone has made everything larger: columns make room for the words. */
 @media (max-width: 19.95rem) {
+  .outside .bar { flex-wrap: wrap; padding-block: calc(.5rem + env(safe-area-inset-top)) .5rem; }
+  .outside .brand { flex: 1 0 100%; }
+  .to-look { margin-left: 0; }
+  .story { padding-top: calc(5.7rem + env(safe-area-inset-top)); } /* the bar has two rows now */
   .where, .a-week .panel .mini, .part, .crumbs .icon, .crumbs b:last-child { display: none; }
   .story .title { max-width: none; }
   .story .garden { visibility: hidden; } /* still there: the flowers to choose from have their colours from it */

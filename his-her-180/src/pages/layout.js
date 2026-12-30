@@ -1,52 +1,14 @@
-// What every page has: the document around it and, once someone is logged in, the menu, the bar at the top
-// and the foot. And the parts that several pages share.
+// What every page of the first look has: the bar at the top and, once someone is logged in, the menu and the foot.
+// And the parts that several pages share.
 
 import { DAYS, today, weekOf } from '../calendar.js';
-import { html, raw, together } from '../html.js';
+import { documentOf, nameOf, wordmark } from '../document.js';
+import { html, together } from '../html.js';
 import { icon } from '../icons.js';
 import { groupOf, sectionsOf } from '../parts.js';
 
-/** What the browser's tab says. Titles from the books are sentences: "One a day." becomes "One a day, her180". */
-const tab = (title, site) => (title ? title.replace(/\.$/, '') + (title.endsWith('?') ? ' ' : ', ') + site : site);
-
-/** The colour of the ground, for the phone's own bar at the top. The same as in public/app.css. */
-const GROUND = { light: '#f7f7f3', dark: '#1e2421' };
-
-/**
- * `look` is a class for the whole page; `passwords` is true if there is one to type; `body` is what is on it,
- * or makes that if it has to know whether this device shows dark pages. What comes back still needs to know
- * that too, and where the files are: see src/http.js.
- */
-export const page = ({ title, who, look, passwords = false, body }) => (files, dark = false) => html`<!doctype html>
-<html lang="en"${dark && raw(' class="dark"')}>
-<head>
-<meta charset="utf-8">
-<title>${tab(title, who ? `${who}180` : 'his & her 180')}</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex">
-<meta name="theme-color" content="${dark ? GROUND.dark : GROUND.light}">
-<link rel="manifest" href="/manifest.json">
-<link rel="icon" href="/icons/his-her.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/icons/his-her-180.png">
-<link rel="stylesheet" href="${files}/app.css">
-<script type="module" src="${files}/frame.js"></script>
-<script type="module" src="${files}/record.js"></script>
-${passwords && html`<script type="module" src="${files}/account.js"></script>
-`}<link rel="preload" href="/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
-</head>
-<body class="${[who, look].filter(Boolean).join(' ')}"${who && html` data-who="${who}"`}>
-${typeof body === 'function' ? body(dark) : body}
-</body>
-</html>
-`;
-
-/** What a book is called. No browser may translate it: Bangla, for one, has the same word for "his" and "her". */
-export const nameOf = (who) => html`<bdi translate="no">${who}180</bdi>`;
-/** The same with "180" small and in the accent colour. */
-export const wordmark = (who) => html`<bdi translate="no">${who}<b>180</b></bdi>`;
-
-/** A title in which a word with a hyphen, or a few words in quotes, go to the next line in one piece. */
-export const whole = (title) => title.split(/(“[^”]{1,16}”|\S+-\S+)/).map((part, i) => (i % 2 ? html`<span class="word">${part}</span>` : part));
+/** The colours of the ground are the same as in public/app.css. */
+export const page = documentOf({ css: 'app.css', font: 'dm-sans', ground: { light: '#f7f7f3', dark: '#1e2421' } });
 
 /** Turns the pages of this device dark or light again. public/frame.js does it. */
 const darkButton = (dark) => html`<button type="button" class="round" data-look aria-pressed="${String(dark)}" aria-label="Dark colours">${icon('moon')}${icon('sun')}</button>`;
@@ -57,6 +19,7 @@ export const outside = ({ title, look, passwords, body }) => page({
   look: ['outside', look].filter(Boolean).join(' '),
   passwords,
   body: (dark) => html`<header class="bar"><p class="brand" translate="no"><a href="/">${icon('flower', 1.8)}<bdi>his &amp; her <b>180</b></bdi></a></p>
+<button type="button" class="to-look" data-style="dahlia">Dahlia look</button>
 ${darkButton(dark)}</header>
 <main>
 ${body}
@@ -121,11 +84,3 @@ ${title}${under && html`
 export const pager = (before, after) => html`<nav class="pager" aria-label="Before and after">${
   before && html`<a class="button quiet" rel="prev" href="${before[0]}">${icon('left')}<span>${together(before[1])}</span></a>`}${
   after && html`<a class="button quiet" rel="next" href="${after[0]}"><span>${together(after[1])}</span>${icon('right')}</a>`}</nav>`;
-
-/** A person's switch for showing their flower to everyone. */
-export const flowerSwitch = (on) => html`<div class="switch">
-<div><b id="show">Show your flower on the open page</b>
-<p id="shows">Anyone who opens the site can then see which days you’ve coloured in, and nothing else.</p></div>
-<button type="button" role="switch" data-act="flower" aria-checked="${String(on)}" aria-labelledby="show" aria-describedby="shows"></button>
-<p class="status" role="status"></p>
-</div>`;

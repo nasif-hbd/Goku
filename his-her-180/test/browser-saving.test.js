@@ -1,8 +1,9 @@
-// Colouring in days and writing notes in a real browser, on good and bad connections.
+// Colouring in days and writing notes in a real browser, on good and bad connections. With LOOK=dahlia all of it is done
+// in the second look.
 
 import assert from 'node:assert/strict';
-import { becomes, box, colour, DAY_TEN, ENGINE, expect, inSight, isOn, kept, logIn, marksOf, noteOf, NOT_SAVED, NOT_SAVED_YET,
-  open, PASSWORD, phone, press, saved, says, site, test, tick, turn, TWO_COPIES, write } from './browser.js';
+import { answer, becomes, box, colour, DAY_TEN, ENGINE, expect, inSight, isOn, kept, logIn, marksOf, noteOf, NOT_SAVED,
+  NOT_SAVED_YET, open, PASSWORD, phone, press, saved, says, site, test, tick, turn, TWO_COPIES, write } from './browser.js';
 import { at } from './helpers.js';
 
 // Colouring in
@@ -68,21 +69,21 @@ test('the last tap goes out at once when the phone turns to something else', asy
 test('a failed save says so next to what was tapped, and puts it back', async () => {
   const context = await phone('his', { viewport: { width: 390, height: 480 } });
   const page = await open(context, '/today');
-  const step = page.locator('.step', { has: tick(page, 'move') });
+  const step = page.locator('.step, .thing', { has: tick(page, 'move') });
   await context.setOffline(true);
   await tick(page, 'move').click();
   await expect(step.getByRole('status')).toHaveText(NOT_SAVED);
   await inSight(step.getByRole('status'));
   // The button is just above the window's lower edge, so there is no room for the message yet.
   await page.evaluate(() => {
-    scrollBy({ top: document.querySelector('.colour').getBoundingClientRect().bottom - innerHeight + 4, behavior: 'instant' });
+    scrollBy({ top: document.querySelector('[data-mark=done]').getBoundingClientRect().bottom - innerHeight + 4, behavior: 'instant' });
   });
   await colour(page).click();
-  await expect(page.locator('.record > .status')).toHaveText(NOT_SAVED);
-  await inSight(page.locator('.record > .status'));
+  await expect(answer(page)).toHaveText(NOT_SAVED);
+  await inSight(answer(page));
   await isOn(colour(page), false);
   await isOn(tick(page, 'move'), false);
-  await expect(page.locator('.mini .here')).not.toHaveClass(/\bon\b/);
+  await expect(page.locator('.here').first()).not.toHaveClass(/\bon\b/);
 
   await context.setOffline(false);
   await page.route('**/api/mark', (route) => route.fulfill({ status: 500, json: {} }));
@@ -94,7 +95,7 @@ test('a failed save says so next to what was tapped, and puts it back', async ()
   await colour(page).click();
   await tick(page, 'move').click();
   await becomes(async () => JSON.stringify(await marksOf('his')), '{"done":true,"skin":false,"move":true,"mind":false}');
-  await expect(page.locator('.record > .status')).toHaveText('');
+  await expect(answer(page)).toHaveText('');
   await expect(step.getByRole('status')).toHaveText('');
 });
 
@@ -118,7 +119,9 @@ test('the switch puts a flower on the open page and takes it off again', async (
   await show.click();
   await expect(show).toBeChecked();
   await becomes(async () => JSON.stringify((await site.read('her')).open), '{"his":null,"her":[3]}');
-  await expect((await open(context, '/')).getByRole('img', { name: 'her180, 1 day coloured in' })).toBeVisible();
+  // The name of the drawing, or a line beside it that is only to be heard.
+  const front = await open(context, '/');
+  await expect(front.getByRole('img', { name: 'her180, 1 day coloured in' }).or(front.locator('.whose .her', { hasText: '1 day coloured in' }))).toBeVisible();
 
   await context.setOffline(true);
   await show.click();
@@ -136,7 +139,7 @@ test('after the first page, the next one needs nothing but itself', async () => 
   // Firefox gets the two icons a moment after the page.
   if (ENGINE === 'firefox') await becomes(async () => (await loaded()).filter((name) => name.includes('/icons/')).length, 2);
   await page.goto('/flower');
-  await expect(page.locator('.flower').getByRole('link', { name: 'Day 10, today' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Day 10, today' }).first()).toBeVisible();
   await page.waitForTimeout(500);
   // Safari always asks for the manifest again, once the page is there.
   assert.deepEqual((await loaded()).filter((name) => !name.endsWith('/manifest.json')), []);
@@ -189,7 +192,11 @@ test('a note that can’t be opened says so where it would be', async () => {
   await site.sql("INSERT INTO notes (who, page, rev, sealed) VALUES ('her', 'day-10', 1, 'something else')");
   const page = await open(await phone('her'), '/today');
   await says(page, 'Something is written here, but it can’t be opened');
-  const edge = (what) => page.locator(what).evaluate((e) => e.getBoundingClientRect().left);
+  const edge = (what) => page.locator(what).evaluate((e) => {
+    const words = document.createRange();
+    words.selectNodeContents(e);
+    return words.getBoundingClientRect().left;
+  });
   assert.equal(await edge('.note p:not(.pill, #hint)'), await edge('.note label'));
 });
 
@@ -656,7 +663,7 @@ test('boxes grow with what is written in them, so nothing is cut off', async () 
     await site.sql('DELETE FROM notes');
     const context = await phone('her');
     // Browsers from before 2026 don't do this by themselves.
-    if (old) await context.route('**/app.css', async (route) => {
+    if (old) await context.route(/\/(app|dahlia)\.css$/, async (route) => {
       const response = await route.fetch();
       await route.fulfill({ response, body: (await response.text()).replaceAll('field-sizing: content;', '') });
     });
@@ -682,7 +689,7 @@ test('a login that has ended keeps the draft and asks to log in', async () => {
   const page = await open(await phone('her'), '/today');
   await site.sql('DELETE FROM sessions');
   await colour(page).click();
-  await expect(page.locator('.record > .status')).toHaveText('You’re logged out. Log in to save this.');
+  await expect(answer(page)).toHaveText('You’re logged out. Log in to save this.');
   await isOn(colour(page), false);
   await write(page, 'typed after the login ended');
   await says(page, 'It’s kept on this device.');
@@ -700,7 +707,7 @@ test('a login that has ended keeps the draft and asks to log in', async () => {
 test('going back to the flower shows the day that was just coloured in', async () => {
   // Playwright scrolls to the dot and taps at once, so the page mustn't glide there.
   const page = await open(await phone('her', { keepsPages: true, reducedMotion: 'reduce' }), '/flower');
-  const [dot, cell] = ['.flower', '.chapter'].map((part) => page.locator(part));
+  const [dot, cell] = ['.flower, .half', '.chapters, .months'].map((part) => page.locator(part));
   await dot.getByRole('link', { name: 'Day 9', exact: true }).click();
   await page.waitForURL('/day/9');
   await colour(page).click();

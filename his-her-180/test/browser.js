@@ -27,6 +27,12 @@ export const PASSWORD = 'three plain words';
 /** chromium, webkit (Safari's) or firefox. */
 export const ENGINE = process.env.TEST_BROWSER || 'chromium';
 
+/**
+ * The look in which the tests log in and save: with LOOK=dahlia it's the second one. What only one of the two has, is
+ * tested in browser-garden.test.js and browser-frame.test.js, or in browser-dahlia.test.js.
+ */
+const LOOK = process.env.LOOK === 'dahlia' ? 'dahlia' : 'garden';
+
 /** The site's certificate is signed by nobody, and in Chromium a service worker needs the whole browser to accept that. */
 const CHROMIUM = { args: ['--ignore-certificate-errors'] };
 
@@ -63,8 +69,16 @@ after(async () => {
   await Promise.all([browser?.close(), keeping?.close(), site?.stop()]);
 });
 
+/** Every kind of page: for everyone, and in a book. */
+export const SCREENS = [
+  [null, ['/', '/login', '/start', '/nothing-here']],
+  ['her', ['/today', '/day/9', '/day/30', '/day/180', '/week/2', '/flower', '/book', '/book/how', '/book/opening', '/cover',
+    '/closing', '/notes', '/settings']],
+];
+export const LAPTOP = { viewport: { width: 1366, height: 599 }, isMobile: false, hasTouch: false };
+
 /** A phone with nothing on it, or logged in as someone. It is set to another time zone on purpose. */
-export async function phone(who, { keepsPages = false, ...options } = {}) {
+export async function phone(who, { keepsPages = false, look = LOOK, ...options } = {}) {
   if (keepsPages) keeping ??= await launch(KEEPING);
   const context = await (keepsPages ? keeping : browser).newContext({
     baseURL: site.url, ignoreHTTPSErrors: true, viewport: { width: 390, height: 844 }, hasTouch: true,
@@ -82,10 +96,14 @@ export async function phone(who, { keepsPages = false, ...options } = {}) {
     // reports a font that was still on its way when a page was left (2152398850 stands for "aborted").
     if (message.type() === 'error' && !/^Failed to load resource|font: download failed .* status=2152398850 /.test(message.text())) errors.push(message.text());
   });
+  if (look === 'dahlia') await context.addCookies([chosen('hh180-style', 'dahlia')]);
   if (who) await context.addCookies([await site.login(who)]);
   phones.push(context);
   return context;
 }
+
+/** What a device has chosen, as the cookie that says so. */
+export const chosen = (name, value) => ({ name, value, url: site.url, secure: true, sameSite: 'Lax' });
 
 export async function open(context, path) {
   const page = await context.newPage();
@@ -94,6 +112,8 @@ export async function open(context, path) {
 }
 
 export const colour = (page) => page.locator('[data-mark=done]');
+/** The line that says why a day couldn't be coloured in. */
+export const answer = (page) => page.locator('[data-mark=done] ~ .status');
 export const tick = (page, what) => page.locator(`[data-mark=${what}]`);
 export const box = (page) => page.getByLabel('Your note');
 /** Types a note and leaves the box, which saves it at once. */

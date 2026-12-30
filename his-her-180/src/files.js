@@ -1,7 +1,7 @@
-// public/app.css and the scripts, at an address that changes when they do. A browser can keep
+// The styles and scripts of public/, at an address that changes when they do. A browser can keep
 // what it gets from there, instead of asking on every page whether it is still the same.
 
-export const FILES = ['app.css', 'frame.js', 'record.js', 'account.js'];
+export const FILES = ['app.css', 'dahlia.css', 'frame.js', 'record.js', 'account.js'];
 
 /** What comes before their names on a page. scripts/cloudflare.mjs works out env.FILES when the site goes online. */
 export const folderOf = (env) => (env.FILES ? `/files/${env.FILES}` : '');

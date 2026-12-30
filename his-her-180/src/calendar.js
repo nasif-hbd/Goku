@@ -35,6 +35,12 @@ export const isoDate = (ms) => new Date(ms + BANGLADESH_MS).toISOString().slice(
 /** The word that goes with a number of days. */
 export const days = (n) => (n === 1 ? 'day' : 'days');
 
+/** What a link to a day says to someone who can't see it. The part about the colour comes last: public/record.js changes it. */
+export const saysOf = (day, now) => `Day ${day}${moreOf(day, now)}`;
+/** Only what is special about it: ", today, photo day, coloured in". */
+export const moreOf = (day, { today: current, done }) =>
+  [day === current && ', today', PHOTO_DAYS.includes(day) && ', photo day', done.has(day) && ', coloured in'].filter(Boolean).join('');
+
 export function weekOf(day) {
   return Math.ceil(day / 7);
 }

@@ -230,6 +230,32 @@ it is, so that way needs a file of its own.
 - **Every other address of the project only says where the site is.** Logins and unsaved
   notes belong to one address. Cost: none.
 
+## A second look (30 December)
+
+The owner asked for a second, completely new look and left all of it to the builder.
+
+- **It stands beside the first look and doesn't replace it**, because the owner had asked to
+  keep that one the day before. The site begins in the first. Cost: every page exists twice,
+  and a change to one of them has to be made in both looks.
+- **The looks share everything that isn't drawing**: what is read, what is saved, what the
+  pages say about passwords, errors and notes, and the scripts. Cost: some of the first
+  look's files had to be split for it.
+- **The choice is a cookie on the device**, not a setting of the account. It also holds
+  before anyone has logged in, and one book can look different on two devices. Cost: a new
+  phone starts in the first look again.
+- **One flower for both of them**, with his half on the left and hers on the right. His grows
+  out of the right edge of his screen and hers out of the left edge of hers, so the two meet
+  when the phones lie side by side. Cost: his pages are hers in a mirror, so both have to be
+  looked at.
+- **Every day has about the same room in the flower**, so its nine rows have 6 to 34 petals.
+  Cost: none.
+- **No count beside the two halves on the open page.** Two numbers next to each other would
+  be a score. A screen reader is told them, because it can't see the petals. Cost: none.
+- **The menu's six entries are always in view**, at the foot of a phone and at the top of a
+  larger screen. Cost: their letters are small on the narrowest phones, though never under
+  12 pixels.
+- **One more font**, which only devices with the second look load. Cost: about 110 KB there.
+
 ## Code and tests
 
 - **The books' files hold more than planned**: contents, cover, closing page, week rows,
@@ -240,8 +266,9 @@ it is, so that way needs a file of its own.
   Cost: none.
 - **Two checks moved to where they fit**: that private pages are never kept by the browser
   is tested with the pages, and the test site shows which flowers are on. Cost: none.
-- **The browser tests are two files that run side by side**, in Chromium, Safari's engine
-  or Firefox. Cost: three runs to see all three.
+- **The browser tests are several files that run side by side**, in Chromium, Safari's
+  engine or Firefox, and the two about logging in and saving in either look. Cost: six runs
+  to see everything.
 - **Playwright isn't installed with the rest**, because putting the site online would then
   download browsers too. Without it those tests are skipped, and say so. Cost: someone
   could change the browser code without having run them.

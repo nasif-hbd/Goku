@@ -1,6 +1,6 @@
-import { dateOf, today, WEEKS, weekDays } from '../calendar.js';
+import { dateOf, moreOf, today, WEEKS, weekDays } from '../calendar.js';
 import { inline } from '../blocks.js';
-import { miniFlower, moreOf } from '../flower.js';
+import { miniFlower } from '../flower.js';
 import { html } from '../html.js';
 import { icon } from '../icons.js';
 import { coloured } from '../records.js';

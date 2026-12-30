@@ -12,9 +12,7 @@ import { books } from './fixture.js';
 process.env.EDITION = 'upload'; // for what is loaded next
 const { KEYS } = await import('./helpers.js');
 const shared = await import('./browser.js');
-const { expect, open, PASSWORD, phone, press, says, test } = shared;
-
-const LAPTOP = { viewport: { width: 1366, height: 599 }, isMobile: false, hasTouch: false };
+const { expect, LAPTOP, open, PASSWORD, phone, press, says, test } = shared;
 
 const folder = mkdtempSync(join(tmpdir(), 'hh180-'));
 after(() => rmSync(folder, { recursive: true, force: true }));

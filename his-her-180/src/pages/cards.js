@@ -1,7 +1,6 @@
 // The cards that several pages have.
 
-import { CHAPTERS, dateOf, DAYS, days, PHOTO_DAYS, today } from '../calendar.js';
-import { saysOf } from '../flower.js';
+import { CHAPTERS, dateOf, DAYS, days, PHOTO_DAYS, saysOf, today } from '../calendar.js';
 import { html, together } from '../html.js';
 import { icon } from '../icons.js';
 import { entryOf, sectionsOf } from '../parts.js';
