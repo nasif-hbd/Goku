@@ -222,6 +222,18 @@ test('the page about it says where somebody is in every state', async () => {
   await says(['The 180 days are over.'], 'over');
 });
 
+test('the length offered for a pause is three days at first, and then what is left of the one that is set', async () => {
+  const offered = async () => /<option value="(\d+)" selected>([^<]+)</.exec((await open(her, '/plan')).html).slice(1);
+  await course(her, { start: '2027-01-08' });
+  assert.deepEqual(await offered(), ['3', '3 days']);
+  await course(her, { pause: 10 });
+  assert.deepEqual(await offered(), ['10', '10 days']);
+  await api.setNow(noon('2027-01-12'));
+  assert.deepEqual(await offered(), ['8', '8 days'], 'counted from today, two days later');
+  await course(her, { pause: 0 });
+  assert.deepEqual(await offered(), ['0', 'Until I go on']);
+});
+
 test('the page before Day 1 has the date in the book’s heading only for whoever starts on that date', async () => {
   for (const [look, chosen] of Object.entries(LOOKS)) {
     await api.setNow(noon('2027-01-10'));

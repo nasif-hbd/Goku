@@ -33,8 +33,9 @@ ${dayForm(course, 'Which day is your Day 1?')}
 <p class="small">It can be a day that has been. The book’s weeks begin on a Friday, so with a Friday the weekdays it names are yours too.</p></details>`;
 
 const LENGTHS = [1, 2, 3, 4, 5, 6, 7, 10, 14, 21, 30];
-const pauseForm = (label) => html`<form data-daily="pause"><label for="pause">For how long?</label>
-<select id="pause" name="days">${LENGTHS.map((n) => html`<option value="${n}"${n === 3 && html` selected`}>${n} ${days(n)}</option>`)}<option value="0">Until I go on</option></select>
+/** Offers `length` first, also where that isn't one of the usual lengths, and 0 stands for a pause without an end. */
+const pauseForm = (label, length) => html`<form data-daily="pause"><label for="pause">For how long?</label>
+<select id="pause" name="days">${[...new Set([...LENGTHS, length || 1])].sort((a, b) => a - b).map((n) => html`<option value="${n}"${n === length && html` selected`}>${n} ${days(n)}</option>`)}<option value="0"${length === 0 && html` selected`}>Until I go on</option></select>
 <p class="status" role="alert"></p>
 <button class="button">${label}</button></form>`;
 
@@ -119,6 +120,8 @@ export async function planPage(look, context) {
   const { env, me: { who }, course } = context;
   const { start, reached, current, paused, coming, pauses } = course;
   const isUsed = current !== null && (await lastUsed(env, who)) >= current;
+  const now = paused ?? coming;
+  const left = now?.to ? now.to - Math.max(now.from, course.real) : 0;
   return look.roomPage(context, {
     title: 'Start and pause',
     line: course.dateOf(current ?? 1) && dateOf(course.real).long,
@@ -127,9 +130,9 @@ export async function planPage(look, context) {
     sections: [
       { kicker: 'Your 180 days', title: 'Where you are', body: where(course) },
       ...(paused || coming ? [{ kicker: 'As it suits you', title: 'Change the pause', body: html`<p>${paused ? 'Counted from today.' : 'Counted from the day it begins.'}</p>
-${pauseForm('Change it')}` }]
+${pauseForm('Change it', left)}` }]
         : current !== null ? [{ kicker: 'Whenever you need to', title: 'Pause', body: html`${about(course, isUsed)}${!(isUsed && current === DAYS) && html`
-${pauseForm('Pause')}`}` }] : []),
+${pauseForm('Pause', 3)}`}` }] : []),
       ...(reached <= DAYS ? [{ kicker: 'Day 1', title: start === null ? 'Another day' : 'Move Day 1', side: true, body: html`${dayForm(course, 'Which day is your Day 1?')}
 <p class="small">${start === null ? 'It can be a day that has been, or one that is to come.' : `What you’ve recorded stays with its day, and all dates move along.${pauses.length > 0 ? ' The pauses you’ve had are forgotten then.' : ''}`}</p>
 <p class="small">The book’s weeks begin on a Friday, so with a Friday the weekdays it names are yours too.</p>` }] : []),
