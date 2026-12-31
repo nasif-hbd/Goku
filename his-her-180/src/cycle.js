@@ -1,9 +1,11 @@
 // The period tracker of a book that has one: its page, its part on the page of every day, and what is changed there. What
 // it keeps is in the drawer `cycle`, sealed like everything else, and nobody else hears of it. Only a switch of its own,
 // `cycle` in the plan, lets the other person see on which day of the cycle she is, and when the next period is expected.
+// A day here is always one of the calendar, whichever day of the book it is: a cycle has no pause.
 
 import { lockedNote } from './blocks.js';
-import { DAYS, dateOf, dayOf, days, isoDate, today } from './calendar.js';
+import { dateOf, dayOf, days, isoDate, today } from './calendar.js';
+import { dateLine } from './course.js';
 import { ABOUT, add, begin, EMPTY, FIRST, finish, fromBefore, history, LONGEST, note, stateOf, USUAL } from './cycle-days.js';
 import { part } from './daily-parts.js';
 import { nameOf } from './document.js';
@@ -126,10 +128,10 @@ ${large && html`<h3>Today</h3>
 }
 
 /** Her cycle on the page of a day, folded away. Nothing in a book without a tracker. */
-export async function cycleSection({ env, now, me, book }, day, names) {
+export async function cycleSection({ env, now, me, course, book }, day, names) {
   if (!book.cycle) return null;
   return html`<section class="${names}"><details><summary><h2>Your cycle</h2></summary>
-${cyclePart({ day, now, ...await cycleOf(env, me.who) })}
+${cyclePart({ day: course.realDay(day), now, ...await cycleOf(env, me.who) })}
 <p><a class="onward" href="/cycle">Calendar and earlier ones</a></p></details></section>
 `;
 }
@@ -198,7 +200,7 @@ export async function cyclePage(look, context) {
   const { page } = book.cycle;
   return look.roomPage(context, {
     title: 'Your cycle',
-    line: day >= 1 && day <= DAYS ? html`Day ${day}, ${dateOf(day).long}` : dateOf(day).long,
+    line: dateLine(context.course, dateOf(day).long),
     at: '/cycle',
     look: 'cycle',
     sections: [

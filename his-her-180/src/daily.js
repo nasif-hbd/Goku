@@ -1,7 +1,7 @@
 // A person's own things about a day: water, how they feel, their rituals, and the private questions that a book can have.
 // Every request that changes one of them gets that part of the page back, and public/daily.js puts it in its place.
 
-import { DAYS, today } from './calendar.js';
+import { DAYS } from './calendar.js';
 import { answersPart, moodPart, ritualsPart, waterPart } from './daily-parts.js';
 import { change, drawers } from './drawers.js';
 import { lookName, reply } from './http.js';
@@ -23,11 +23,12 @@ const NOTHING = { water: [], mood: null, done: [], answers: {} };
 /** The rituals that a person has on this day. */
 const ritualsOn = (all, day) => all.filter(({ from, to }) => from <= day && (to === undefined || day < to));
 
-/** Everything about one day: { day, plan, water, mood, rituals, done, answers, since, locked }. */
-export async function dailyOf({ env, me: { who }, book }, day) {
+/** Everything about one day: { day, real, plan, water, mood, rituals, done, answers, since, locked }. */
+export async function dailyOf({ env, me: { who }, course, book }, day) {
   const [mine, plan, rituals, since] = await drawers(env, who, [`day-${day}`, 'plan', 'rituals', 'since']);
   return {
     day,
+    real: course.realDay(day),
     ...NOTHING, ...mine.value,
     plan: { ...PLAN, ...plan.value },
     rituals: ritualsOn(rituals.value ?? [], day),
@@ -50,13 +51,13 @@ export async function dailyParts(context, day, look) {
  * something and returns the status of that, and the answer is the part of the page that shows it.
  */
 const about = (part, act) => async (context) => {
-  const { request, env, now, body, me, bookOf } = context;
-  const day = body?.day === undefined ? today(now) : body.day;
+  const { request, env, now, body, me, bookOf, course } = context;
+  const day = body?.day === undefined ? course.current ?? 0 : body.day;
   if (body?.day !== undefined && !isWhole(day, 1, DAYS)) return reply(400);
   const all = { ...context, day, book: await bookOf(env, me.who) };
   const run = act(all);
   if (typeof run === 'number') return reply(run);
-  if (day < 1 || day > Math.min(today(now), DAYS)) return reply(403);
+  if (day < 1 || day > course.reached) return reply(403);
   const { status } = await run();
   if (status !== 200) return reply(status);
   const mine = await dailyOf(all, day);

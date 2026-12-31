@@ -92,7 +92,7 @@ async function start({ databases = ['DATABASE'], script = file, now = at('2027-0
     async logIn(who, password = keys[who]) {
       const response = await site.tryPassword(who, password);
       assert.equal(response.status, 200, 'the password is right');
-      return cookieOf(response);
+      return site.begin(cookieOf(response));
     },
     /** Changes a password as the settings do. */
     async changePassword(cookie, from, to) {
@@ -105,7 +105,12 @@ async function start({ databases = ['DATABASE'], script = file, now = at('2027-0
     async setUp(token, key = secret()) {
       const response = await site.post('/api/start', { token, salt: secret(16), key });
       assert.equal(response.status, 200, 'the link works');
-      return cookieOf(response);
+      return site.begin(cookieOf(response));
+    },
+    /** Starts somebody's days on 1 January 2027, like most of these tests need it. Returns their cookie again. */
+    async begin(cookie) {
+      await site.post('/api/course', { start: '2027-01-01' }, { cookie });
+      return cookie;
     },
     stop: () => mf.dispose(),
   };
@@ -147,7 +152,7 @@ test('the first visit makes an empty database ready, with the same tables that W
   assert.equal(response.status, 200);
   const html = await response.text();
   assertSound(html, '/');
-  assert.match(textOf(html), /Day 10/);
+  assert.match(textOf(html), /180 days/);
 
   const db = await site.db();
   assert.deepEqual((await all(db, 'SELECT name FROM d1_migrations ORDER BY id')).map(({ name }) => name), MIGRATIONS);
@@ -634,7 +639,7 @@ test('at any other address it only says where the site is', async () => {
   }
   const own = await start();
   assert.equal((await own.get('/', { site: 'http://180.ylarena.online' })).status, 308);
-  for (const local of ['https://localhost:8788', 'https://127.0.0.1:8788']) assert.match(await own.text('/', { site: local }), /Day 10/, 'for trying it out');
+  for (const local of ['https://localhost:8788', 'https://127.0.0.1:8788']) assert.match(await own.text('/', { site: local }), /180 days/, 'for trying it out');
 });
 
 test('it never hands out a file of an upload, not even one that Cloudflare still has from before', async () => {
@@ -663,13 +668,15 @@ test('it answers the same as the site that a command puts online', async () => {
       for (const who of ['her', 'his']) {
         const response = await site.post('/api/start', { token: await site.link(who), salt: 'A'.repeat(22), key: 'B'.repeat(43) }, site === other ? { site: SITE, origin: SITE } : {});
         assert.equal(response.status, 200);
-        if (who === 'his') cookies.push(cookieOf(response));
+        if (who !== 'his') continue;
+        cookies.push(cookieOf(response));
+        assert.equal((await site.post('/api/course', { start: '2027-01-01' }, { cookie: cookies.at(-1), site: SITE, origin: SITE })).status, 200);
       }
     }
     const FILES = ['app.css', 'dahlia.css', 'coffee.css', 'frame.js', 'record.js', 'account.js', 'sw.js', 'manifest.json', 'robots.txt', 'licences.txt', 'fonts/dm-sans.woff2', 'fonts/lora-italic.woff2', 'fonts/anek-latin.woff2', 'fonts/albert-sans.woff2',
       'icons/his-her.svg', 'icons/his-her-180.png', 'icons/his-her-512.png'];
     const print = (path, name) => path.replace('PRINT', name);
-    for (const path of ['/', '/login', '/start', '/today', '/day/5', '/day/181', '/week/2', '/flower', '/book', '/book/second', '/cover', '/closing', '/notes', '/settings', '/nope',
+    for (const path of ['/', '/login', '/start', '/today', '/day/5', '/day/181', '/week/2', '/flower', '/book', '/book/second', '/cover', '/closing', '/notes', '/settings', '/plan', '/nope',
       ...FILES.map((name) => `/${name}`), '/files/PRINT/app.css', '/files/PRINT/dahlia.css', '/files/PRINT/coffee.css', '/files/PRINT/record.js', '/files/old/app.css', '/_headers', '/fonts', '/icons/']) {
       for (const [signedIn, chosen, methods] of [[false, undefined, ['GET', 'HEAD', 'POST']], [true, undefined, ['GET', 'HEAD', 'POST']], [true, 'hh180-style=dahlia', ['GET']], [true, 'hh180-style=coffee', ['GET']]]) {
         for (const method of methods) {
@@ -709,7 +716,7 @@ test('a browser that has a file already isn’t sent it again', async () => {
 test('it runs in a project of any age', async () => {
   for (const date of ['2021-11-02', '2023-03-01', '2024-09-23', '2025-12-01']) {
     const site = await start({ date });
-    assert.match(await site.text('/'), /Day 10/, date);
+    assert.match(await site.text('/'), /180 days/, date);
     const cookie = await site.logIn('her');
     assert.match(await site.text('/today', { cookie }), /her title 10/, date);
     assert.equal((await site.post('/api/note', { page: 'day-3', text: 'ধন্যবাদ', rev: 0 }, { cookie })).status, 200);
@@ -731,7 +738,7 @@ test('when the database can’t be reached it says so, and comes back by itself'
   assert.equal((await site.get('/')).status, 200);
 
   // Somebody empties the database to begin anew.
-  await db.batch(['drawers', 'pushes', 'notes', 'days', 'sessions', 'links', 'attempts', 'devices', 'keys', 'accounts', 'd1_migrations'].map((table) => db.prepare(`DROP TABLE ${table}`)));
+  await db.batch(['courses', 'drawers', 'pushes', 'notes', 'days', 'sessions', 'links', 'attempts', 'devices', 'keys', 'accounts', 'd1_migrations'].map((table) => db.prepare(`DROP TABLE ${table}`)));
   assert.equal((await site.get('/')).status, 500);
   assert.equal((await site.get('/')).status, 200);
   await site.logIn('his');

@@ -1,7 +1,7 @@
 // What every page of the first look has: the bar at the top and, once someone is logged in, the menu and the foot.
 // And the parts that several pages share.
 
-import { DAYS, today, weekOf } from '../calendar.js';
+import { DAYS, weekOf } from '../calendar.js';
 import { documentOf, nameOf, wordmark } from '../document.js';
 import { html, together } from '../html.js';
 import { icon } from '../icons.js';
@@ -24,9 +24,8 @@ ${body}
 });
 
 /** The ways to all the rest. `at` is the page that is open now. */
-function menu({ now, me, book }, at) {
-  const day = today(now);
-  const week = weekOf(Math.min(Math.max(day, 1), DAYS));
+function menu({ course: { reached, current }, me, book }, at) {
+  const week = weekOf(Math.min(Math.max(reached, 1), DAYS));
   const section = at.startsWith('/book/') && `/book/${groupOf(book, at.slice('/book/'.length))[0]}`;
   const way = (to, art, label) => {
     const current = to === at ? 'page' : to === section && 'true';
@@ -39,7 +38,7 @@ function menu({ now, me, book }, at) {
 <p class="tag">${tag}</p>
 <a class="round shut" href="#main" aria-label="Close the menu">${icon('close')}</a>
 <ul>
-${way('/today', 'today', 'My day')}${way(`/week/${week}`, 'week', day < 1 || day > DAYS ? `Week ${week}` : 'This week')}${
+${way('/today', 'today', 'My day')}${way(`/week/${week}`, 'week', current === null ? `Week ${week}` : 'This week')}${
   way('/flower', 'days', 'My 180 days')}${way('/together', 'heart', 'Together')}${book.cycle && way('/cycle', 'moon', 'Your cycle')}${
   way('/water', 'water', 'Water')}${way('/notes', 'notes', 'My notes')}${
   way('/notebook', 'notebook', 'Notebook')}${way('/companion', 'companion', 'Companion')}</ul>

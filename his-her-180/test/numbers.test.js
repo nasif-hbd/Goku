@@ -39,6 +39,9 @@ function drawn(digit, who) {
 
 // The number 180, with a tile for every day
 
+/** What a drawing needs to know in the middle of the 180 days. */
+const on = (day) => ({ reached: day, current: day });
+
 test('180 tiles write the number 180', () => {
   const rows = Array.from({ length: 16 }, () => Array(16).fill('.'));
   for (const day of all) {
@@ -60,7 +63,7 @@ test('the days fill the number from the bottom, like a cup', () => {
 
 test('his tiles are square and hers are round', () => {
   for (const [who, shape] of [['his', 'rect'], ['her', 'circle']]) {
-    const found = tilesOf(tiles(who, { today: 0, done: new Set() }));
+    const found = tilesOf(tiles(who, { reached: 0, current: null, done: new Set() }));
     assert.equal(found.length, DAYS);
     assert.deepEqual([...new Set(found.map((t) => t.name))], [shape]);
   }
@@ -71,7 +74,7 @@ test('his tiles are square and hers are round', () => {
 });
 
 test('every day is a link that says which day it is and what is special about it, in the order of the days', () => {
-  const svg = String(tiles('her', { today: 40, done: new Set([1, 2, 40]), links: true }));
+  const svg = String(tiles('her', { ...on(40), done: new Set([1, 2, 40]), links: true }));
   assert.deepEqual(linksOf(svg), all.map((day) => `/day/${day}`));
   const says = tagsOf(svg).filter((t) => t.name === 'a').map((t) => t.attrs['aria-label']);
   assert.deepEqual([says[0], says[1], says[2], says[29], says[39], says[179]],
@@ -82,7 +85,7 @@ test('every day is a link that says which day it is and what is special about it
 test('a tile shows if its day is coloured in, over, today, still to come or a photo day', () => {
   for (const who of ['his', 'her']) {
     for (const links of [false, true]) {
-      const svg = String(tiles(who, { today: 40, done: new Set([1, 2, 40]), links }));
+      const svg = String(tiles(who, { ...on(40), done: new Set([1, 2, 40]), links }));
       assert.deepEqual(['on', 'off', 'later', 'now', 'here', 'photo'].map((name) => count(svg, name)), [3, 40, 140, 1, 0, PHOTO_DAYS.length]);
       assert.equal(tagsOf(svg).filter((t) => has(t, 'ring')).length, 1, 'only today has a ring');
       assert.equal(tagsOf(svg).filter((t) => has(t, 'lens')).length, PHOTO_DAYS.length);
@@ -95,15 +98,15 @@ test('a tile shows if its day is coloured in, over, today, still to come or a ph
 });
 
 test('on the page of a day only that day stands out', () => {
-  const small = tiles('her', { today: 40, done: new Set([7]), here: 7 });
+  const small = tiles('her', { ...on(40), done: new Set([7]), here: 7 });
   assert.deepEqual(tilesOf(small).filter((t) => has(t, 'here')).map((t) => t.attrs.class), ['tile off here on']);
   assert.deepEqual([count(small, 'now'), tagsOf(small).filter((t) => has(t, 'ring')).length], [0, 1]);
   const ring = (svg) => /<\w+ class="ring"[^>]*>/.exec(svg)[0];
-  assert.notEqual(ring(small), ring(tiles('her', { today: 40, done: new Set([7]), here: 40 })), 'the ring is around that day');
+  assert.notEqual(ring(small), ring(tiles('her', { ...on(40), done: new Set([7]), here: 40 })), 'the ring is around that day');
 });
 
 test('a private number shows no days at all, and one without a record is full', () => {
-  const quiet = tiles('his', { today: 40, done: null });
+  const quiet = tiles('his', { ...on(40), done: null });
   assert.equal(tilesOf(quiet).length, DAYS);
   assert.deepEqual(['on', 'off', 'later', 'now', 'photo'].map((name) => count(quiet, name)), [0, 0, 0, 0, 0]);
   assert.doesNotMatch(String(quiet), /ring|lens/);
@@ -142,7 +145,7 @@ test('the number of a day is as strong as its own tile: the coffee gets stronger
     const { y1, y2 } = tagsOf(svg).find((t) => t.attrs.id === id).attrs;
     return (Number(y1) - y) / (Number(y1) - Number(y2));
   };
-  const picture = tiles('his', { today: 180, done: new Set(all) });
+  const picture = tiles('his', { ...on(180), done: new Set(all) });
   let before = 0;
   for (const day of [1, 15, 71, 100, 180]) {
     const own = strength(cup(day, 'his'), 'pour', 8);
@@ -162,7 +165,7 @@ test('a day’s number has its level of coffee inside, in its own shape', () => 
 });
 
 test('every shape and colour that a drawing uses is there, once', () => {
-  const now = { today: 100, done: new Set([5]) };
+  const now = { ...on(100), done: new Set([5]) };
   const days = [71, 72, 73].map((day) => number(day, 'his', { day }));
   for (const drawing of [
     [cup(71, 'his'), tiles('his', { ...now, here: 71 })],

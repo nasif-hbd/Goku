@@ -41,7 +41,7 @@ const style = readFileSync(new URL('../public/dahlia.css', import.meta.url), 'ut
 
 // The open page
 
-test('the open page says which day it is, or when Day 1 is', async () => {
+test('the open page says for whoever is logged in which day it is, or when Day 1 is', async () => {
   for (const [moment, first, then] of [
     ['2026-12-25 12:00', '7 days to go', 'Day 1 is Friday 1 January.'],
     ['2026-12-31 23:59', '1 day to go', 'Day 1 is Friday 1 January.'],
@@ -51,7 +51,8 @@ test('the open page says which day it is, or when Day 1 is', async () => {
     ['2027-06-30 00:00', 'Day 180', 'The last day was Tuesday 29 June.'],
   ]) {
     await api.setNow(at(moment));
-    assert.equal(textOf(await open('/')), `his & her 180 ${SWITCH} ${first} his180 Kept private her180 Kept private ${then} Log in`, moment);
+    assert.equal(textOf(await open('/', her)), `his & her 180 ${SWITCH} ${first} his180 Kept private her180 Kept private ${then} Open today’s page`, moment);
+    assert.equal(textOf(await open('/')), `his & her 180 ${SWITCH} 180 days his180 Kept private her180 Kept private Side by side, each at their own pace. Log in`, moment);
   }
 });
 

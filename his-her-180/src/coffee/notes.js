@@ -1,4 +1,3 @@
-import { dateOf } from '../calendar.js';
 import { html, raw, together } from '../html.js';
 import { addressOf, dayOf, notebook, noteText } from '../notebook.js';
 import { labelOf } from '../parts.js';
@@ -7,7 +6,7 @@ import { number } from './numbers.js';
 
 /** What a person wrote, a part at a time. */
 export async function notesPage(context, asked) {
-  const { me: { who }, book } = context;
+  const { me: { who }, course, book } = context;
   const found = await notebook(context, asked);
   if (!found) return null;
   const { names, part, done, entries } = found;
@@ -17,7 +16,7 @@ export async function notesPage(context, asked) {
     const day = dayOf(name);
     return html`<article${done.has(day) && raw(' class="on"')}>${day > 0 && number(day, who, { day })}
 <h2><a href="${day ? `/day/${day}` : `/book/${name}`}">${day ? together(`Day ${day}`) : labelOf(book, name)}</a></h2>
-${day > 0 && html`<p class="quiet">${together(dateOf(day).long)}${done.has(day) && html`<span class="hide">, coloured in</span>`}</p>`}
+${day > 0 && html`<p class="quiet">${together(course.dateOf(day).long)}${done.has(day) && html`<span class="hide">, coloured in</span>`}</p>`}
 <!--email_off-->${noteText(name, saved)}<!--/email_off--></article>
 `;
   };

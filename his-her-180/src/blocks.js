@@ -1,6 +1,6 @@
 // Turns the blocks of a book's page (tools/README.md) into HTML.
 
-import { dateOf, weekDays, WEEKS } from './calendar.js';
+import { weekDays, WEEKS } from './calendar.js';
 import { html, together } from './html.js';
 import { LONGEST_NOTE } from './records.js';
 
@@ -36,12 +36,14 @@ ${drawing(svg)}${(head || x) && html`<figcaption>${head && html`<b>${head}</b> `
 const swatch = ([name, colour, struck]) => html`<li><svg viewBox="0 0 64 20" preserveAspectRatio="none" aria-hidden="true"><rect x="-2" y="-2" width="68" height="24" fill="${colour}"/>${
   struck && html`<path d="M4 16 60 4" stroke="#11302a" vector-effect="non-scaling-stroke"/>`}</svg>${name}</li>`;
 
-/** The skin nights of all 180 days on one page. */
-function nights([full, ring, small], days) {
+/** The skin nights of all 180 days on one page. A column has its weekday, unless a pause has moved the weeks along. */
+function nights([full, ring, small], { days, course }) {
   const names = { full, ring, small };
+  const weekday = (day) => course.dateOf(day).short;
+  const isOne = days.every((_, i) => weekday(i + 1) === weekday(i % 7 + 1));
   return html`<ul class="key">${Object.entries(names).map(([kind, name]) => html`<li class="night ${kind}">${name}</li>`)}</ul>
 <table class="nights">
-<thead><tr><td></td>${weekDays(1).map((day) => html`<th scope="col">${dateOf(day).short}</th>`)}</tr></thead>
+<thead><tr><td></td>${weekDays(1).map((day) => html`<th scope="col">${isOne ? weekday(day) : html`<span class="hide">Day </span>${day}`}</th>`)}</tr></thead>
 <tbody>${Array.from({ length: WEEKS }, (_, i) => html`<tr><th scope="row"><a href="/week/${i + 1}">Week ${i + 1}</a></th>${
   weekDays(i + 1).map((day) => days[day - 1].night).map((kind) => html`<td class="night ${kind}"><span class="hide">${names[kind]}</span></td>`)}${
   weekDays(i + 1).length < 7 && html`<td colspan="${7 - weekDays(i + 1).length}"></td>`}</tr>
@@ -78,7 +80,7 @@ const BLOCKS = {
   prices: ({ items }) => html`<dl class="prices">${items.map(([name, price]) => html`<div><dt>${together(name)}</dt><dd>${price}</dd></div>`)}</dl>`,
   swatches: ({ items, cols }) => html`<ul class="swatches in-${cols}">${items.map(swatch)}</ul>`,
   fig: figure,
-  nights: ({ legend }, { days }) => nights(legend, days),
+  nights: ({ legend }, more) => nights(legend, more),
   fill: (block, { page, saved }) => fillIn(block, page, saved),
 };
 

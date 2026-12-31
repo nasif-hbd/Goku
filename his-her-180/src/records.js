@@ -1,6 +1,7 @@
 // What each person records: coloured days, ticks and private notes.
 
-import { DAYS, today } from './calendar.js';
+import { DAYS } from './calendar.js';
+import { courseOf, startOf } from './course.js';
 import { reply } from './http.js';
 import { seal, unseal } from './seal.js';
 
@@ -25,12 +26,20 @@ export async function coloured(env, who) {
   return new Set(JSON.parse(await env.DB.prepare('SELECT coloured FROM accounts WHERE who = ?').bind(who).first('coloured')));
 }
 
-/** The coloured days of each flower that its owner has switched on, or null. */
-export async function openFlowers(env) {
-  const { results } = await env.DB.prepare('SELECT who, coloured FROM accounts WHERE flower_open = 1').all();
+/** Each flower that its owner has switched on, as { done, course }: its coloured days, and where they are. Or null. */
+export async function openFlowers(env, now) {
+  const { results } = await env.DB.prepare('SELECT who, coloured, start, pauses FROM accounts LEFT JOIN courses USING (who) WHERE flower_open = 1').all();
   const open = { his: null, her: null };
-  for (const { who, coloured } of results) open[who] = new Set(JSON.parse(coloured));
+  for (const { who, coloured, ...row } of results) open[who] = { done: new Set(JSON.parse(coloured)), course: courseOf(startOf(row), now) };
   return open;
+}
+
+/** How far both are, whoever shows it: { his, her }, each as { done, course }. For the page that only the two of them can open. */
+export async function bothOf(env, now) {
+  const { results } = await env.DB.prepare('SELECT who, coloured, start, pauses FROM accounts LEFT JOIN courses USING (who)').all();
+  const none = { done: new Set(), course: courseOf(null, now) };
+  return { his: none, her: none, ...Object.fromEntries(results.map(({ who, coloured, ...row }) =>
+    [who, { done: new Set(JSON.parse(coloured)), course: courseOf(startOf(row), now) }])) };
 }
 
 /** True if this person shows their flower on the open page. */
@@ -38,10 +47,10 @@ export async function flowerIsOn(env, who) {
   return await env.DB.prepare('SELECT flower_open FROM accounts WHERE who = ?').bind(who).first('flower_open') === 1;
 }
 
-async function mark({ env, now, body, me }) {
+async function mark({ env, course, body, me }) {
   const { day, what, on } = body ?? {};
   if (!Number.isInteger(day) || day < 1 || day > DAYS || !MARKS.includes(what) || typeof on !== 'boolean') return reply(400);
-  if (day > today(now)) return reply(403);
+  if (day > course.reached) return reply(403);
   const [{ results: [row] }] = await env.DB.batch([
     env.DB.prepare(
       `INSERT INTO days (who, day, ${what}) VALUES (?, ?, ?)
@@ -105,14 +114,14 @@ function takesNote(book, page) {
   return Object.hasOwn(book.pages, page) && book.pages[page].blocks.some((block) => block.t === 'fill');
 }
 
-async function saveNote({ env, now, body, me, bookOf }) {
+async function saveNote({ env, course, body, me, bookOf }) {
   const { page, text, rev } = body ?? {};
   if (typeof page !== 'string' || typeof text !== 'string' || !Number.isSafeInteger(rev) || rev < 0) return reply(400);
   if (text.length > LONGEST_NOTE) return reply(413);
   const book = await bookOf(env, me.who);
   if (!env.NOTE_KEY) return reply(503);
   if (!takesNote(book, page)) return reply(404);
-  if (page.startsWith('day-') && Number(page.slice(4)) > today(now)) return reply(403);
+  if (page.startsWith('day-') && Number(page.slice(4)) > course.reached) return reply(403);
 
   const old = await note(env, me.who, page);
   if (old.locked) return reply(409, old);

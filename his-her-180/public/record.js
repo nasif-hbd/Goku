@@ -46,7 +46,8 @@ export async function post(path, body = {}, seconds = 15) {
       keepalive: true, // arrives even if the page is closed now
       signal: stop.signal,
     });
-    return { ...await response.json(), status: response.status };
+    const answer = await response.json().catch(() => null); // a page instead: from Cloudflare, or from the network somebody is in
+    return answer || !response.ok ? { ...answer, status: response.status } : { status: 0 };
   } catch {
     return { status: 0 };
   } finally {

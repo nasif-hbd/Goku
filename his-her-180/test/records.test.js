@@ -226,7 +226,8 @@ test('flowers from before the open page had its own list keep their days', async
     "INSERT INTO days (who, day, done) VALUES ('his', 12, 1), ('his', 3, 1), ('his', 4, 0)",
   ]);
   await run(migrations(later));
-  assert.deepEqual(await openFlowers({ DB: db }), { his: new Set([3, 12]), her: new Set() });
+  const { his, her } = await openFlowers({ DB: db }, at('2027-01-20 12:00'));
+  assert.deepEqual({ his: [...his.done], her: [...her.done] }, { his: [3, 12], her: [] });
 });
 
 test('resetting a password keeps the records', async () => {

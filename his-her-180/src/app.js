@@ -1,9 +1,10 @@
 // Decides what answers a request.
 
 import * as accounts from './accounts.js';
-import { DAYS, today } from './calendar.js';
+import { DAYS } from './calendar.js';
 import * as companion from './companion.js';
 import * as copies from './copy.js';
+import { courseOf } from './course.js';
 import * as cycle from './cycle.js';
 import * as daily from './daily.js';
 import * as entries from './entries.js';
@@ -11,6 +12,7 @@ import { fileAt } from './files.js';
 import { goTo, guarded, reply, show } from './http.js';
 import { pagesFor } from './looks.js';
 import { broken, lost } from './messages.js';
+import * as pace from './pace.js';
 import * as records from './records.js';
 import * as reminders from './reminders.js';
 import { togetherPage } from './together.js';
@@ -18,14 +20,15 @@ import * as water from './water.js';
 
 const OPEN = new Map(Object.entries(accounts.open));
 const MEMBERS = new Map(Object.entries({
-  ...accounts.members, ...records.members, ...copies.members, ...daily.members, ...cycle.members, ...reminders.members, ...water.members, ...entries.members, ...companion.members,
+  ...accounts.members, ...records.members, ...pace.members, ...copies.members, ...daily.members, ...cycle.members, ...reminders.members, ...water.members, ...entries.members, ...companion.members,
 }));
 const LONGEST_REQUEST = 50_000; // bytes; the longest this site makes is a note of 4,000 letters
 
-/** Today's page: the book's opening pages until Day 1, then each day's page, then the last page. */
+/** Today's page: the one of its day, or the last page after Day 180. Before Day 1 and in a pause it says what comes next. */
 function todayPage(look, context) {
-  const day = today(context.now);
-  return day < 1 ? look.beforePage(context) : day > DAYS ? look.closingPage(context) : look.dayPage(context, day);
+  const { current, reached, paused } = context.course;
+  if (current !== null) return look.dayPage(context, current);
+  return reached > DAYS && !paused ? look.closingPage(context) : look.beforePage(context);
 }
 
 /** Pages that need a login, as the look has them that was chosen. It returns nothing if this person's book doesn't have a page. */
@@ -39,6 +42,7 @@ const PAGES = [
   [/^\/cover$/, (look, context) => look.coverPage(context)],
   [/^\/closing$/, (look, context) => look.closingPage(context)],
   [/^\/notes(?:\/([a-z-]+))?$/, (look, context, part) => look.notesPage(context, part)],
+  [/^\/plan$/, pace.planPage],
   [/^\/together$/, togetherPage],
   [/^\/cycle$/, cycle.cyclePage],
   [/^\/water$/, water.waterPage],
@@ -97,7 +101,7 @@ export function createApp({ bookOf, now = Date.now, onLink = async () => true, o
     const me = await accounts.session(request, env, time);
     // A page says whose it is. One left open by her can't save into his book once he has logged in.
     if (MEMBERS.has(url.pathname) && (!me || (body?.who ?? me.who) !== me.who)) return reply(401);
-    return handler({ request, env, now: time, body, me, bookOf, onLink, onLogin, given, origin: url.origin });
+    return handler({ request, env, now: time, body, me, course: me && courseOf(me.course, time), bookOf, onLink, onLogin, given, origin: url.origin });
   }
 
   async function pages(request, env, url) {
@@ -107,7 +111,7 @@ export function createApp({ bookOf, now = Date.now, onLink = async () => true, o
     if (!make && !['/', '/login', '/signup', '/start', '/password'].includes(path)) return show(request, env, look.message(lost), 404);
     const time = now();
     const me = await accounts.session(request, env, time);
-    const context = { env, now: time, me, given, origin: url.origin, query: url.searchParams };
+    const context = { env, now: time, me, course: me && courseOf(me.course, time), given, origin: url.origin, query: url.searchParams };
     const wanted = url.searchParams.get('to') ?? '';
     const to = memberPage(wanted) ? wanted : '/today';
 

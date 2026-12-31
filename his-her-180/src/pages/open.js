@@ -1,40 +1,40 @@
 // The pages anyone can open. They must never show names, book text, ticks or notes.
 
-import { DAYS, dateOf, days, today } from '../calendar.js';
+import { days } from '../calendar.js';
 import { wordmark } from '../document.js';
 import { flower, garden } from '../flower.js';
 import { html, together } from '../html.js';
 import { icon } from '../icons.js';
+import { standing } from '../pace.js';
 import { openFlowers } from '../records.js';
 import { outside } from './layout.js';
 
-function headline(day) {
-  if (day < 1) return html`<h1>${1 - day} ${days(1 - day)} <em>to go</em></h1>
-<p class="lead">Day 1 is ${together(dateOf(1).long)}.</p>`;
-  if (day > DAYS) return html`<h1>Day ${DAYS} <em>was ${together(dateOf(DAYS).long)}</em></h1>`;
-  return html`<h1>Day ${day} <em>${together(dateOf(day).long)}</em></h1>`;
+function headline(course) {
+  const [large, small, line] = standing(course);
+  return html`<h1>${large} <em>${small}</em></h1>
+<p class="lead">${together(line)}</p>`;
 }
 
-function shown(who, done, day) {
+function shown(who, open) {
+  const { done = null, course } = open ?? {};
   const label = done ? `${who}180, ${done.size} ${days(done.size)} coloured in` : `${who}180, kept private`;
   return html`<figure class="card ${who}">
-${flower({ who, done, today: day, label })}
+${flower({ who, done, current: course?.current, label })}
 <figcaption>${wordmark(who)}${!done && html` <span>${icon('lock')}Kept private</span>`}</figcaption>
 </figure>`;
 }
 
-export async function openPage({ env, now, me }) {
-  const day = today(now);
-  const open = await openFlowers(env);
+export async function openPage({ env, now, me, course }) {
+  const open = await openFlowers(env, now);
   return outside({
     look: 'both',
     body: html`<div class="words">
-${headline(day)}
+${headline(course)}
 <a class="button" href="${me ? '/today' : '/login'}">${me ? 'Open today’s page' : 'Log in'}${icon('forward')}</a>
 </div>
 <div class="flowers">
-${shown('his', open.his, day)}
-${shown('her', open.her, day)}
+${shown('his', open.his)}
+${shown('her', open.her)}
 </div>`,
   });
 }

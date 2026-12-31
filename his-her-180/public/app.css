@@ -693,6 +693,7 @@ form .reveal { display: flex; align-items: center; gap: .6rem; min-height: 2.75r
 .take { flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; margin-right: -.8rem; border-radius: .6rem; color: var(--soft); }
 .take:hover { background: var(--line); color: var(--text); }
 .take .icon { width: 1rem; height: 1rem; }
+.adding form + p { margin-top: .9rem; }
 .adding { margin-top: .8rem; }
 .adding summary, .how summary, .day-answers summary { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; color: var(--link); font-weight: 700; list-style: none; cursor: pointer; }
 .adding summary, .how summary { width: fit-content; font-size: .875rem; }

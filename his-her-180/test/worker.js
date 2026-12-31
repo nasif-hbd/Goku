@@ -52,13 +52,13 @@ export function withBackDoors(make) {
     }
     if (url.pathname === '/__read') {
       const { who, page } = Object.fromEntries(url.searchParams);
-      const open = await openFlowers(env);
+      const open = await openFlowers(env, Date.now());
       const keyed = { ...env, NOTE_KEY: env.NOTE_KEY ?? await env.DB.prepare("SELECT value FROM keys WHERE name = 'notes'").first('value') };
       return Response.json({
         marks: Object.fromEntries(await marks(env, who)),
         notes: await notes(keyed, who, await written(env, who)),
         note: page && await note(keyed, who, page),
-        open: { his: open.his && [...open.his], her: open.her && [...open.her] },
+        open: { his: open.his && [...open.his.done], her: open.her && [...open.her.done] },
       });
     }
     // The rest is for test/site.js.
@@ -68,7 +68,7 @@ export function withBackDoors(make) {
     }
     if (url.pathname === '/__clear') {
       // All of it at once, as a save from the test before may still be on its way.
-      const tables = ['drawers', 'pushes', 'notes', 'days', 'sessions', 'links', 'attempts', 'devices', 'accounts'];
+      const tables = ['drawers', 'pushes', 'notes', 'days', 'sessions', 'links', 'attempts', 'devices', 'courses', 'accounts'];
       await env.DB.batch(tables.map((table) => env.DB.prepare(`DELETE FROM ${table}`)));
       return new Response('ok');
     }

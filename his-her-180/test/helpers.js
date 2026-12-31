@@ -15,6 +15,9 @@ export const DAY = 86_400_000;
 /** A moment in Bangladesh, as milliseconds: at('2027-01-01 09:00'). */
 export const at = (text) => Date.parse(`${text.replace(' ', 'T')}:00+06:00`);
 
+/** The cookie of each look, to come after others. */
+export const LOOKS = { garden: '', dahlia: '; hh180-style=dahlia', coffee: '; hh180-style=coffee' };
+
 export const secret = (bytes = 32) => randomBytes(bytes).toString('base64url');
 export const sha256 = (text) => createHash('sha256').update(text).digest('hex');
 /** The key public/account.js should work out from a password. */
@@ -115,10 +118,11 @@ export async function startApi({ now = at('2027-01-10 12:00'), noteKey = secret(
       return token;
     },
 
-    /** Sets a person up and returns their cookie. */
-    async account(who, { salt = secret(16), key = secret() } = {}) {
+    /** Sets a person up and returns their cookie. Their Day 1 is 1 January 2027, unless `start` is another day or null. */
+    async account(who, { salt = secret(16), key = secret(), start = 1 } = {}) {
       const response = await api.post('/api/start', { token: await api.link(who), salt, key });
       if (response.status !== 200) throw new Error(`could not set up ${who}: ${response.status}`);
+      if (start !== null) await db.prepare('INSERT OR IGNORE INTO courses (who, start) VALUES (?, ?)').bind(who, start).run();
       return cookieOf(response);
     },
 
@@ -134,7 +138,7 @@ export async function startApi({ now = at('2027-01-10 12:00'), noteKey = secret(
     read: async (who, page = '') => (await send('GET', `/__read?who=${who}&page=${page}`)).json(),
 
     async clear() {
-      await db.batch(['drawers', 'pushes', 'notes', 'days', 'sessions', 'links', 'attempts', 'devices', 'accounts']
+      await db.batch(['drawers', 'pushes', 'notes', 'days', 'sessions', 'links', 'attempts', 'devices', 'courses', 'accounts']
         .map((table) => db.prepare(`DELETE FROM ${table}`)));
     },
     /** A database without any tables. */

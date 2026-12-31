@@ -121,6 +121,8 @@ const TAPS = {
   },
   timer: (tapped) => (stopTimer ? stopTimer() : startTimer(tapped)),
   remind: (tapped) => remind(tapped),
+  start: (tapped) => course({ start: 'today' }, lineAfter(tapped)),
+  'go-on': (tapped) => course({ on: true }, lineAfter(tapped)),
 };
 
 document.addEventListener('click', ({ target }) => {
@@ -141,6 +143,18 @@ const NO_ANSWER = {
   place: 'Google doesn’t answer in the part of the world where Cloudflare asked it this time. Try again later. Whoever put the site online can also set Placement to Smart, in the settings of its Cloudflare project.',
   later: 'Google’s Gemini didn’t answer. Try again in a few minutes.',
 };
+
+/** Starts somebody's days, pauses them or goes on, and opens today's page. Otherwise it returns what to say, and shows it on `line`. */
+async function course(wanted, line) {
+  line?.replaceChildren();
+  const { status, day } = await record('/api/course', wanted);
+  if (status === 200) return leaveFor('/today');
+  const said = status === 409 ? [`You’ve recorded something for Day ${day} already, so Day 1 has to be early enough for that.`]
+    : status === 400 && 'start' in wanted ? ['Day 1 can be up to 179 days ago, or up to 90 days ahead.']
+      : status === 403 ? ['That has changed meanwhile. Load this page again.'] : notSaved(status);
+  if (line) say(line, said);
+  return said;
+}
 
 /** What each form does. Returns what to say. */
 const FORMS = {
@@ -199,6 +213,8 @@ const FORMS = {
     settle(form);
     return ['Saved'];
   },
+  start: ({ elements }) => course({ start: elements.start.value }),
+  pause: ({ elements }) => course({ pause: Number(elements.days.value) }),
   async page(form) {
     const { title, topic, link: to, text } = form.elements;
     const id = form.dataset.id ?? (form.dataset.name ??= newName());
@@ -224,7 +240,8 @@ const FORMS = {
       return ['No answer came. Check your connection, then ask again.'];
     }
     if (status === 413) return ['There’s no room for more. ', link('/companion', 'See all conversations')];
-    if (status !== 200) return why ? [`${NO_ANSWER[why]}${code > 299 ? ` (Google’s code: ${code})` : ''}`] : notSaved(status);
+    if (why) return [`${NO_ANSWER[why]}${code > 299 ? ` (Google’s code: ${code})` : ''}`];
+    if (status !== 200) return status === 401 ? notSaved(status) : [`Something went wrong on the site, so there’s no answer. Try again in a few minutes. (Code ${status})`];
     if (!form.dataset.chat) return leaveFor(`/companion/${chat}`);
     const part = partOf('chat');
     fill(part, insideOf(html));

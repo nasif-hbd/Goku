@@ -1,6 +1,7 @@
 // The cards that several pages have.
 
-import { CHAPTERS, dateOf, DAYS, days, PHOTO_DAYS, saysOf, today } from '../calendar.js';
+import { CHAPTERS, DAYS, days, PHOTO_DAYS, saysOf } from '../calendar.js';
+import { datesOf } from '../course.js';
 import { html, together } from '../html.js';
 import { icon } from '../icons.js';
 import { entryOf, sectionsOf } from '../parts.js';
@@ -8,8 +9,8 @@ import { entryOf, sectionsOf } from '../parts.js';
 // Days
 
 /** The classes of a day in a calendar. `here` is the day whose page it is. */
-export const lookOf = (day, { today: current, done, here }) =>
-  ['cell', day === here && 'here', day === current && 'now', day > current && 'later', PHOTO_DAYS.includes(day) && 'photo', done.has(day) && 'on']
+export const lookOf = (day, { reached, current, done, here }) =>
+  ['cell', day === here && 'here', day === current && 'now', day > reached && 'later', PHOTO_DAYS.includes(day) && 'photo', done.has(day) && 'on']
     .filter(Boolean).join(' ');
 
 /** A day to tap. `now` says which are coloured in, which is today's and whose page this is. */
@@ -22,19 +23,15 @@ export const dayGrid = ({ first, last }, now) =>
 
 export const chapterOf = (day) => CHAPTERS.find(({ last }) => day <= last);
 
-/** "1 to 30 January", or "31 January to 1 March". */
-export function datesOf({ first, last }) {
-  const [from, to] = [dateOf(first), dateOf(last)];
-  return together(`${from.date}${from.month === to.month ? '' : ` ${from.month}`} to ${to.date} ${to.month}`);
-}
+export const datesOfChapter = (course, { first, last }) => together(datesOf(course, first, last));
 
 export const KEY = html`<p class="key" aria-hidden="true"><span class="on">Coloured in</span> <span class="photo">Photo day</span> <span>Still open</span></p>`;
 
-/** The thirty days around the one whose page it is. */
+/** The thirty days around the one whose page it is. `now` has somebody's `course` beside what a calendar needs. */
 export function monthCard(now) {
   const chapter = chapterOf(now.here ?? 1);
   return html`<section class="card month"><div class="row"><h2>${chapter.name}</h2><a class="round" href="/flower" aria-label="My 180 days">${icon('out')}</a></div>
-<p class="row small"><span class="caps">Days ${chapter.first} to ${chapter.last}</span> <span>${datesOf(chapter)}</span></p>
+<p class="row small"><span class="caps">Days ${chapter.first} to ${chapter.last}</span> <span>${datesOfChapter(now.course, chapter)}</span></p>
 ${dayGrid(chapter, now)}
 ${KEY}</section>`;
 }
@@ -49,10 +46,11 @@ ${icon('flower')}</section>`;
 export const askCard = ([title, question]) => green(title, question);
 
 /** The way back from the book to the day. */
-export function todayCard({ now, book }) {
-  const day = today(now);
-  const [title, line] = day < 1 ? ['Before Day 1', `${1 - day} ${days(1 - day)} to go`]
-    : day > DAYS ? [`After Day ${DAYS}`, 'The last page'] : [`Today, Day ${day}`, book.days[day - 1].title];
+export function todayCard({ course: { start, reached, current, paused }, book }) {
+  const [title, line] = current !== null ? [`Today, Day ${current}`, book.days[current - 1].title]
+    : paused ? ['Paused', `Day ${paused.next} waits for you`]
+      : start === null ? ['Before Day 1', 'Start your 180 days'] : reached < 1 ? ['Before Day 1', `${1 - reached} ${days(1 - reached)} to go`]
+        : [`After Day ${DAYS}`, 'The last page'];
   return green(title, html`<a href="/today">${line}</a>`);
 }
 

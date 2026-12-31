@@ -41,8 +41,8 @@ const FOR_ALL = ['/', ...WAYS_IN, '/start', '/nope'];
 
 // The open page
 
-test('the open page says which day it is, or when Day 1 is', async () => {
-  for (const [moment, says] of [
+test('the open page says for whoever is logged in which day it is, or when Day 1 is', async () => {
+  for (const [moment, own] of [
     ['2026-12-25 12:00', '7 days to go Day 1 is Friday 1 January.'],
     ['2026-12-31 23:59', '1 day to go Day 1 is Friday 1 January.'],
     ['2027-01-01 00:00', 'Day 1 Friday 1 January'],
@@ -51,7 +51,8 @@ test('the open page says which day it is, or when Day 1 is', async () => {
     ['2027-06-30 00:00', 'Day 180 The last day was Tuesday 29 June.'],
   ]) {
     await api.setNow(at(moment));
-    assert.equal(textOf(await open('/')), `his & her 180 ${SWITCH} his180 Kept private her180 Kept private ${says} Log in`, moment);
+    assert.equal(textOf(await open('/', her)), `his & her 180 ${SWITCH} his180 Kept private her180 Kept private ${own} Open today’s page`, moment);
+    assert.equal(textOf(await open('/')), `his & her 180 ${SWITCH} his180 Kept private her180 Kept private 180 days Side by side, each at their own pace. Log in`, moment);
   }
 });
 
@@ -116,8 +117,8 @@ test('a day’s number is the button that colours it in', async () => {
 test('beside it are all days, small, and the one that is open has a ring', async () => {
   for (const day of [3, 9]) await mark(her, day);
   const picture = async (path) => drawings(await open(path, her), 'tiles');
-  assert.deepEqual(await picture('/day/10'), [String(tiles('her', { today: 10, done: new Set([3, 9]), here: 10 }))]);
-  assert.deepEqual(await picture('/day/3'), [String(tiles('her', { today: 10, done: new Set([3, 9]), here: 3 }))]);
+  assert.deepEqual(await picture('/day/10'), [String(tiles('her', { reached: 10, current: 10, done: new Set([3, 9]), here: 10 }))]);
+  assert.deepEqual(await picture('/day/3'), [String(tiles('her', { reached: 10, current: 10, done: new Set([3, 9]), here: 3 }))]);
   // public/record.js colours in the one that is "here".
   assert.equal(tagsOf(await open('/day/10', her)).filter((t) => has(t, 'here')).length, 1);
 });
@@ -158,10 +159,10 @@ test('a week has the numbers of its days, which a screen reader finds only once'
 test('the 180 is there as it is now, full on the cover, and at the end as it has become', async () => {
   for (const day of [1, 9]) await mark(her, day);
   const picture = async (path, cookie) => drawings(await open(path, cookie), 'tiles');
-  const now = { today: 10, done: new Set([1, 9]) };
+  const now = { reached: 10, current: 10, done: new Set([1, 9]) };
   assert.deepEqual(await picture('/flower', her), [String(tiles('her', { ...now, links: true }))]);
   assert.deepEqual(await picture('/closing', her), [String(tiles('her', now))]);
-  assert.deepEqual(await picture('/closing', his), [String(tiles('his', { today: 10, done: new Set() }))]);
+  assert.deepEqual(await picture('/closing', his), [String(tiles('his', { reached: 10, current: 10, done: new Set() }))]);
   assert.deepEqual(await picture('/cover', her), [String(tiles('her'))]);
 });
 

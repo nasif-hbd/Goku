@@ -86,6 +86,7 @@ em { font-style: normal; }
 .button[disabled], .button[aria-busy=true], [aria-busy=true] .button { opacity: .6; cursor: default; }
 .buttons { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 1rem; }
 .apart { display: inline-block; padding-block: .35rem; } /* a link that isn't in the middle of a sentence */
+.apart + .apart { margin-left: 1.4rem; }
 
 /* What stands around a page */
 .skip { position: fixed; z-index: 9; left: 1rem; top: calc(.6rem + env(safe-area-inset-top)); padding: .7rem 1.2rem; background: var(--ink); color: var(--page); font-weight: 600; text-decoration: none; }
@@ -220,7 +221,9 @@ bdi b { font-weight: inherit; }
 .cell.on { background: var(--shade); color: var(--on-done); }
 .cell.now { box-shadow: inset 0 0 0 .17rem var(--ink); font-weight: 700; }
 .cell.now.on { box-shadow: 0 0 0 .12rem var(--page), 0 0 0 .3rem var(--ink); }
-.cell:hover { text-decoration: underline; }
+.cell.paused { background: none; color: var(--soft); }
+.cell.paused::after { content: ''; position: absolute; width: 1.7rem; border-top: .1rem solid; }
+a.cell:hover { text-decoration: underline; }
 .month { --shade: #936748; } .month + .month { --shade: #855d41; } .month + .month + .month { --shade: #76533a; }
 .month + .month + .month + .month { --shade: #634530; } .month + .month + .month + .month + .month { --shade: #4a3322; } .month + .month + .month + .month + .month + .month { --shade: #312014; }
 .dark .month { --shade: #eddfcd; } .dark .month + .month { --shade: #e4d2b9; } .dark .month + .month + .month { --shade: #dbc4a5; }
@@ -398,6 +401,7 @@ form .status:not(:empty) { margin-top: 1rem; padding: .9rem 1.2rem; border-radiu
 .take { flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; color: var(--soft); }
 .take:hover { color: var(--ink); }
 .take .icon { width: 1.1rem; height: 1.1rem; }
+.adding form + p { margin-top: .9rem; }
 .adding, .how { margin-top: .8rem; }
 .adding summary, .how summary, .day-answers summary { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; list-style: none; cursor: pointer; }
 .adding summary, .how summary { width: fit-content; font-weight: 600; }
@@ -493,7 +497,7 @@ pre { margin-top: .6rem; padding: 1rem 1.1rem; overflow-wrap: anywhere; white-sp
 .cover .tiles { margin-top: 1.6rem; }
 .promise { font-size: 1.6rem; font-weight: 600; line-height: 1.2; letter-spacing: -.015em; text-wrap-style: balance; }
 .closing h1 + p { margin-top: 1.4rem; }
-.closing .apart { margin-right: 1.4rem; font-weight: 600; }
+.closing .apart { font-weight: 600; }
 
 /* The first page: his number on beige and hers on coffee, as large as they can both be. */
 .both main { flex: none; display: grid; grid-template: calc(var(--head) + env(safe-area-inset-top)) minmax(7.5rem, 1fr) minmax(7.5rem, 1fr) auto / minmax(0, 1fr) auto; height: 100vh; min-height: 28.3rem; background: #3b2a1e; }

@@ -4,6 +4,7 @@
 // that is too slow for the free plan's 10 ms. Here only a hash of the key is
 // kept, so the database holds nothing anyone could log in with.
 
+import { startOf } from './course.js';
 import { fits, reply } from './http.js';
 
 const MINUTE = 60_000;
@@ -43,8 +44,8 @@ export async function session(request, env, now) {
   const token = tokenIn(request, LOGIN);
   if (!token) return null;
   const id = await digest(token);
-  const row = await env.DB.prepare('SELECT who, expires_at FROM sessions WHERE digest = ? AND expires_at > ?').bind(id, now).first();
-  return row && { who: row.who, digest: id, since: row.expires_at - YEAR };
+  const row = await env.DB.prepare('SELECT who, expires_at, start, pauses FROM sessions LEFT JOIN courses USING (who) WHERE digest = ? AND expires_at > ?').bind(id, now).first();
+  return row && { who: row.who, digest: id, since: row.expires_at - YEAR, course: startOf(row) };
 }
 
 /**

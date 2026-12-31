@@ -106,6 +106,7 @@ em { font-style: normal; }
 .button:focus-visible { border-radius: 2.4rem / 50%; }
 .buttons { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 1rem; }
 .apart { display: inline-block; padding-block: .35rem; } /* a link that isn't in the middle of a sentence */
+.apart + .apart { margin-left: 1.4rem; }
 
 /* What stands around a page */
 .skip { position: fixed; z-index: 9; left: 1rem; top: calc(1rem + env(safe-area-inset-top)); padding: .7rem 1.2rem; border-radius: 2rem / 50%; background: var(--blank); color: var(--on-blank); font-weight: 700; }
@@ -232,7 +233,7 @@ use.on, .dot.on { fill: var(--petal); color: var(--fold); }
 .count span { white-space: nowrap; }
 .stage > .status { grid-row: 2; padding: 0 var(--right) 0 var(--left); }
 .stage > .status:not(:empty) { padding-top: 1rem; }
-.stage > .words { grid-row: 3; padding: 1.5rem var(--right) 2.6rem var(--left); }
+.stage > .words { --ink: var(--light); --soft: var(--mint); --tick: var(--off); --tap: var(--blank); --field: var(--blank); --in-field: var(--on-blank); color-scheme: only light; grid-row: 3; padding: 1.5rem var(--right) 2.6rem var(--left); }
 .words h2 { font-size: 2.15rem; }
 .words h2 + p { margin-top: .7rem; }
 
@@ -312,7 +313,9 @@ use.on, .dot.on { fill: var(--petal); color: var(--fold); }
 .cell.on { background: var(--on); color: var(--ink-on); }
 .cell.now { background: var(--blank); color: var(--on-blank); box-shadow: inset 0 0 0 .2rem var(--ink); }
 .cell.now.on { background: var(--on); color: var(--ink-on); }
-.cell:hover { text-decoration: underline; }
+.cell.paused { background: none; color: var(--soft); font-weight: 500; }
+.cell.paused::before { content: ''; grid-area: 1 / 1; width: 1.7rem; border-top: .1rem solid; }
+a.cell:hover { text-decoration: underline; }
 .cell:focus-visible { border-radius: 50%; }
 .from-2 { grid-column: 2; } .from-3 { grid-column: 3; } .from-4 { grid-column: 4; } .from-5 { grid-column: 5; } .from-6 { grid-column: 6; } .from-7 { grid-column: 7; }
 
@@ -511,6 +514,7 @@ form .status:not(:empty) { margin-top: 1rem; padding: .9rem 1.4rem; border-radiu
 .take:hover { background: var(--tick); color: var(--ink); }
 .take:focus-visible { border-radius: 50%; }
 .take .icon { width: 1.1rem; height: 1.1rem; }
+.adding form + p { margin-top: .9rem; }
 .adding { margin-top: .8rem; }
 .adding summary, .how summary, .day-answers summary { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; list-style: none; cursor: pointer; }
 .adding summary, .how summary { width: fit-content; font-weight: 700; }
@@ -780,7 +784,9 @@ form:has(#his:checked) .button { background: #ffb31f; } form:has(#her:checked) .
   .a-page main, .all-notes main, .settings main, .room main { display: grid; grid-template-columns: var(--reading); align-content: start; }
   .a-page .low, .all-notes .low, .settings .low, .room .low, .a-page .ways, .all-notes .ways { grid-column: 1 / -1; }
   .read, .written-down, .rows { grid-area: 2 / var(--at-words); min-width: 0; padding-top: 3.2rem; }
+  .before .read { grid-area: 1 / var(--at-flower) / span 2; padding-top: 0; }
   .his .read, .his .rows { padding-right: 0; } .her .read, .her .rows { padding-left: 0; }
+  .his.before .read { padding-right: var(--right); } .her.before .read { padding-left: var(--left); }
   .written-down { grid-column: 1 / -1; }
   .her .written-down { padding-left: 0; }
   .her .written-down > * { margin-left: max(17rem, 100% - 46rem); } /* below its title */

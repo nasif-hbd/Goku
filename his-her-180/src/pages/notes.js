@@ -1,4 +1,3 @@
-import { dateOf } from '../calendar.js';
 import { html, raw } from '../html.js';
 import { icon } from '../icons.js';
 import { addressOf, dayOf, notebook, noteText } from '../notebook.js';
@@ -7,7 +6,7 @@ import { head, inside, pager } from './layout.js';
 
 /** What a person wrote, a part at a time. */
 export async function notesPage(context, asked) {
-  const { book } = context;
+  const { course, book } = context;
   const found = await notebook(context, asked);
   if (!found) return null;
   const { names, part, done, entries } = found;
@@ -15,7 +14,7 @@ export async function notesPage(context, asked) {
   // The comments keep Cloudflare from rewriting e-mail addresses in what was written, which it does unless it's told not to.
   const entry = ({ page: name, ...saved }) => {
     const day = dayOf(name);
-    const { date, month, long } = dateOf(day);
+    const { date, month, long } = course.dateOf(day);
     return html`<article${done.has(day) && raw(' class="on"')}><p class="date" aria-hidden="true">${day ? html`<b>${date}</b> <small>${month.slice(0, 3)}</small>` : icon('notes')}</p>
 <h2><a href="${day ? `/day/${day}` : `/book/${name}`}">${day ? `Day ${day}` : labelOf(book, name)}</a></h2>
 ${day > 0 && html`<p class="hint">${long}${done.has(day) && html`<span class="hide">, coloured in</span>`}</p>`}

@@ -63,9 +63,8 @@ test('the open page shows both flowers and nothing private', async () => {
     assertSound(html, path);
     assert.doesNotMatch(html, /private thought/);
     const text = textOf(html);
-    const dates = books.her.days.map((day) => day.date);
     for (const said of textsIn(books)) {
-      if (said.trim().length < 8 || dates.includes(said)) continue;
+      if (said.trim().length < 8) continue;
       assert.ok(!text.includes(said), `${path} says ${said}`);
     }
     for (const to of linksOf(html)) assert.ok(['/', ...WAYS_IN].includes(plain(to)), `${path} links to ${to}`);
@@ -86,7 +85,7 @@ test('the open page costs the same after 180 days as after one', async () => {
   await api.rows();
   const { html } = await open('/');
   assert.equal(coloured(html), 360);
-  assert.deepEqual(await api.rows(), { read: 2, written: 0 });
+  assert.deepEqual(await api.rows(), { read: 4, written: 0 });
 });
 
 test('a flower that is off says so and shows no days', async () => {
@@ -104,18 +103,22 @@ test('a flower that is off says so and shows no days', async () => {
   assert.equal(coloured((await open('/')).html), 0);
 });
 
-test('the open page says which day it is, or when Day 1 is', async () => {
-  for (const [moment, says] of [
+test('the open page says for whoever is logged in which day it is, or when Day 1 is', async () => {
+  const says = async (cookie) => {
+    const { html } = await open('/', cookie);
+    return textOf(html.slice(0, html.indexOf('<div class="flowers">'))).replace(`his & her 180 ${SWITCH} `, '');
+  };
+  for (const [moment, own] of [
     ['2026-12-25 12:00', '7 days to go Day 1 is Friday 1 January.'],
     ['2026-12-31 23:59', '1 day to go Day 1 is Friday 1 January.'],
     ['2027-01-01 00:00', 'Day 1 Friday 1 January'],
     ['2027-02-11 09:00', 'Day 42 Thursday 11 February'],
     ['2027-06-29 23:59', 'Day 180 Tuesday 29 June'],
-    ['2027-06-30 00:00', 'Day 180 was Tuesday 29 June'],
+    ['2027-06-30 00:00', 'Day 180 The last day was Tuesday 29 June.'],
   ]) {
     await api.setNow(at(moment));
-    const { html } = await open('/');
-    assert.equal(textOf(html.slice(0, html.indexOf('<div class="flowers">'))), `his & her 180 ${SWITCH} ${says} Log in`, moment);
+    assert.equal(await says(her), `${own} Open today’s page`, moment);
+    assert.equal(await says(), '180 days Side by side, each at their own pace. Log in', moment);
   }
 });
 
@@ -231,16 +234,16 @@ test('each kind of page has its title, its look, its name in the bar and its hea
   };
   const last = 'her closing words, after a half-year. Take a break.';
   for (const [now, path, cookie, ...expected] of [
-    ['2027-01-10', '/', null, 'his & her 180', 'outside both', undefined, '', '', 'Day 10 Sunday 10 January', 'Sunday 10 January'],
+    ['2027-01-10', '/', null, 'his & her 180', 'outside both', undefined, '', '', '180 days', 'days'],
     ['2027-01-10', '/login', null, 'Log in, his & her 180', 'outside door log-in', undefined, '', '', 'Log in', ''],
     ['2027-01-10', '/start', null, 'Choose a password, his & her 180', 'outside door', undefined, '', '', 'Choose a password', ''],
     ['2027-01-10', '/nope', his, 'Not found, his & her 180', 'outside message', undefined, '', '', 'There’s no page here', ''],
     ['2027-01-10', '/cover', his, 'his180', 'his inside cover', 'his', 'his180 The cover', '', 'his cover accent.', 'accent.'],
     ['2026-12-31', '/today', her, 'her few jobs, her180', 'her inside a-day', 'her', 'her180 Before Day 1', 'Before Day 1', '1 day to go', 'to go'],
-    ['2027-01-10', '/today', her, 'Day 10, her180', 'her inside a-day', 'her', 'her180 Day 10', 'Week 2, her dates 2', 'Day 10 her title 10', 'her title 10'],
+    ['2027-01-10', '/today', her, 'Day 10, her180', 'her inside a-day', 'her', 'her180 Day 10', 'Week 2, 8 to 14 January', 'Day 10 her title 10', 'her title 10'],
     ['2027-06-30', '/today', her, 'The last page, her180', 'her inside closing', 'her', 'her180 The last page', '', last, last],
-    ['2027-01-10', '/day/30', his, 'Day 30, his180', 'his inside a-day', 'his', 'his180 Day 30', 'Week 5, his dates 5', 'Day 30 his consideration', 'his consideration'],
-    ['2027-01-10', '/week/3', her, 'Week 3, her180', 'her inside a-week', 'her', 'her180 Week 3', 'Week 3, her dates 3', `<script>alert("week 3")</script> & 'more' week.`, 'week.'],
+    ['2027-01-10', '/day/30', his, 'Day 30, his180', 'his inside a-day', 'his', 'his180 Day 30', 'Week 5, 29 January to 4 February', 'Day 30 his consideration', 'his consideration'],
+    ['2027-01-10', '/week/3', her, 'Week 3, her180', 'her inside a-week', 'her', 'her180 Week 3', 'Week 3, 15 to 21 January', `<script>alert("week 3")</script> & 'more' week.`, 'week.'],
     ['2027-01-10', '/flower', her, 'My 180 days, her180', 'her inside all-days', 'her', 'her180 My 180 days', 'Friday 1 January to Tuesday 29 June', 'One day at a time.', ''],
     ['2027-01-10', '/book', his, 'All pages, his180', 'his inside contents', 'his', 'his180 All pages', 'his contents', 'Find something.', 'something.'],
     ['2027-01-10', '/book/how', her, 'One a day, her180', 'her inside a-page', 'her', 'her180 One a day.', 'her start', 'One a day.', 'a day.'],
@@ -332,13 +335,13 @@ test('no line ends between a number and its unit, or inside a date or the name o
   assert.match(String(blocksOf([{ t: 'prices', items: [['Blue paint, 50 ml', '৳1,200']] }])), /50\u00a0ml/);
   assert.match((await open('/day/11', her)).html, /write a note from Monday 11\u00a0January\./);
   await api.setNow(at('2026-12-20 12:00'));
-  assert.match((await open('/')).html, /Day 1 is Friday 1\u00a0January\./);
-  assert.match((await open('/today', her)).html, /Day 1 opens here on Friday 1\u00a0January\./);
+  assert.match((await open('/', her)).html, /Day\u00a01 is Friday 1\u00a0January\./);
+  assert.match((await open('/today', her)).html, /Day\u00a01 opens here on Friday 1\u00a0January\./);
   // Titles are large, so they break most often: from before Day 1 until after Day 180.
-  for (const [time, onOpen, onToday] of [['2026-12-30 12:00', 'days <em>to go', '>Wednesday 30\u00a0December<'],
-    ['2027-01-20 12:00', '<em>Wednesday 20\u00a0January<', '>Wednesday 20\u00a0January<'], ['2027-07-01 12:00', '<em>was Tuesday 29\u00a0June<', '']]) {
+  for (const [time, onOpen, onToday] of [['2026-12-30 12:00', '2 days <em>to go', '>Wednesday 30\u00a0December<'],
+    ['2027-01-20 12:00', '>Wednesday 20\u00a0January<', '>Wednesday 20\u00a0January<'], ['2027-07-01 12:00', 'was Tuesday 29\u00a0June.<', '']]) {
     await api.setNow(at(time));
-    assert.ok((await open('/')).html.includes(onOpen), `/ on ${time}`);
+    assert.ok((await open('/', her)).html.includes(onOpen), `/ on ${time}`);
     assert.ok((await open('/today', her)).html.includes(onToday), `/today on ${time}`);
   }
 });

@@ -1,4 +1,5 @@
-import { DAYS, dateOf, days, PHOTO_DAYS, today, weekDays, weekOf } from '../calendar.js';
+import { DAYS, dateOf, days, PHOTO_DAYS, weekDays, weekOf } from '../calendar.js';
+import { asPrinted, weekDates } from '../course.js';
 import { blocksOf, inline, lockedNote } from '../blocks.js';
 import { whole } from '../document.js';
 import { miniFlower } from '../flower.js';
@@ -6,6 +7,7 @@ import { html, together } from '../html.js';
 import { icon } from '../icons.js';
 import { runLine } from '../daily-parts.js';
 import { daySections } from '../day-sections.js';
+import { opens, waiting } from '../pace.js';
 import { labelOf } from '../parts.js';
 import { coloured, doneDays, LONGEST_NOTE, marks, note, UNMARKED } from '../records.js';
 import { askCard, cell, chapterOf, monthCard, sectionCards } from './cards.js';
@@ -27,8 +29,7 @@ ${open && html`<button type="button" class="tick" data-mark="${what}" data-day="
 ${says}</div>
 ${icon(art)}</div>`;
 
-function noteCard(day, { text, rev, locked }) {
-  const { date, month } = dateOf(day);
+function noteCard(day, { date, month }, { text, rev, locked }) {
   return html`<section class="card note"><h2><label for="note">Your note</label></h2>
 <p class="pill" aria-hidden="true">${date} ${month.slice(0, 3)}</p>
 ${locked ? lockedNote : html`<textarea id="note" aria-describedby="hint" autocomplete="off" maxlength="${LONGEST_NOTE}" data-note="day-${day}" data-rev="${rev}">
@@ -43,17 +44,18 @@ const stat = (title, art, big, small, more) => html`<section class="card stat"><
 
 export async function dayPage(context, day) {
   if (day > DAYS) return null;
-  const { env, now, me: { who }, book } = context;
-  const { date, title, body, tonight, move, mind } = book.days[day - 1];
+  const { env, me: { who }, course, book } = context;
+  const { title, body, tonight, move, mind } = book.days[day - 1];
+  const date = course.dateOf(day);
   const week = weekOf(day);
-  const { dates, title: weekTitle, ask } = book.weeks[week - 1];
-  const current = today(now);
-  const open = day <= current;
+  const { title: weekTitle, ask } = book.weeks[week - 1];
+  const { reached, current } = course;
+  const open = day <= reached;
   const photo = PHOTO_DAYS.includes(day);
   const [all, saved, own] = await Promise.all([marks(env, who), note(env, who, `day-${day}`), open ? daySections(context, day, 'garden', 'card') : {}]);
   const mine = all.get(day) ?? UNMARKED;
   const done = doneDays(all);
-  const calendar = { today: current, done, here: day };
+  const calendar = { course, reached, current, done, here: day };
   const nextPhoto = PHOTO_DAYS.find((other) => other >= day);
   const thing = { day, open };
 
@@ -62,9 +64,9 @@ export async function dayPage(context, day) {
     at: day === current ? '/today' : `/day/${day}`,
     look: 'a-day',
     body: html`${head({
-      kicker: html`<a href="/week/${week}">Week ${week}</a>, ${dates}`,
-      title: html`<p class="title">${together(date)}</p>`,
-      under: day === current ? 'Today’s page.' : html`${open ? 'An earlier day. It can still be coloured in.' : 'Still to come.'} <a href="/today">Go to today’s page</a>`,
+      kicker: html`<a href="/week/${week}">Week ${week}</a>, ${weekDates(course, week)}`,
+      title: html`<p class="title">${together(date.long)}</p>`,
+      under: html`${day === current ? 'Today’s page.' : html`${open ? 'An earlier day. It can still be coloured in.' : 'Still to come.'} <a href="/today">Go to today’s page</a>`}${asPrinted(course, day) && html` <span class="printed">${asPrinted(course, day)}</span>`}`,
       beside: pager(day > 1 && [`/day/${day - 1}`, `Day ${day - 1}`], day < DAYS ? [`/day/${day + 1}`, `Day ${day + 1}`] : ['/closing', 'The last page']),
     })}
 <section class="hero${photo && ' photo'}"><div class="words">
@@ -74,16 +76,17 @@ export async function dayPage(context, day) {
 <div class="record">
 ${open ? html`<button type="button" class="button colour" data-mark="done" data-day="${day}" aria-pressed="${String(mine.done)}"><span class="undone">Colour in Day ${day}</span><span class="done">${icon('check', 3)}Coloured in <small>Undo</small></span></button>
 <p class="status" role="status"></p>`
-    : html`<p class="later">${icon('lock')}You can colour this day in and write a note from ${together(date)}.</p>`}
+    : html`<p class="later">${icon('lock')}You can colour this day in and write a note ${together(opens(course, day))}.</p>`}
 </div>
-${along(day)}</div>
+${along(day)}${day === current && html`
+<p class="small"><a class="onward" href="/plan">Pause for some days</a></p>`}</div>
 ${flowerOf(who, done, day)}</section>
 <div class="stats">
 <section class="card stat"><h2>Week ${week}</h2><span class="square">${icon('week')}</span>
 <p class="says"><a href="/week/${week}">${weekTitle.join(' ')}</a></p>
-<ol class="seven">${weekDays(week).map((other) => cell(other, calendar, dateOf(other).short[0]))}</ol></section>
-${stat('Coloured in', 'flower', html`<span data-count="${done.size}">${done.size}</span> <small>${days(done.size)}</small>`, 'Each one is a dot in your flower.', runLine(done, current, day))}
-${stat(nextPhoto === day ? 'Photo day' : 'Next photo day', 'camera', `Day ${nextPhoto}`, together(dateOf(nextPhoto).long))}
+<ol class="seven">${weekDays(week).map((other) => cell(other, calendar, course.dateOf(other).short[0]))}</ol></section>
+${stat('Coloured in', 'flower', html`<span data-count="${done.size}">${done.size}</span> <small>${days(done.size)}</small>`, 'Each one is a dot in your flower.', runLine(done, reached, day))}
+${stat(nextPhoto === day ? 'Photo day' : 'Next photo day', 'camera', `Day ${nextPhoto}`, together(course.dateOf(nextPhoto).long))}
 </div>${open && html`
 <div class="daily">${own.water}
 ${own.mood}</div>`}
@@ -97,7 +100,7 @@ ${step({ ...thing, what: 'move', on: mine.move, name: 'Movement', art: 'footprin
 ${step({ ...thing, what: 'mind', on: mine.mind, name: 'Mind', art: 'brain', title: mind.head, says: html`<p>${inline(mind.text)}</p>` })}
 ${open && html`<p class="footnote">${icon('heart')}Ticks are only for you. Nothing adds them up.</p>`}</section>
 ${own.rituals}
-${open && noteCard(day, saved)}
+${open && noteCard(day, date, saved)}
 ${own.answers}
 </div><div>
 ${monthCard(calendar)}
@@ -107,36 +110,39 @@ ${sectionCards(book)}`,
   });
 }
 
-/** Today's page until Day 1: the days that are left, and the book's own page for them. */
+/** Today's page while no day is open. Until Day 1 it has the book's own page for that time. */
 export async function beforePage(context) {
-  const { env, now, me: { who }, book } = context;
-  const day = today(now);
-  const left = 1 - day;
+  const { env, me: { who }, course, book } = context;
+  const { title: here, big: [large, small], heading, says, act, day, before } = waiting(context);
   const { kicker, title, blocks } = book.pages.before;
+  const { title: next, body } = book.days[day - 1];
   const done = await coloured(env, who);
   return inside(context, {
-    title: title.join(' '),
-    here: 'Before Day 1',
+    title: before ? title.join(' ') : here,
+    here,
     at: '/today',
     look: 'a-day',
     body: html`${head({
-      kicker: 'Before Day 1',
-      title: html`<p class="title">${together(dateOf(day).long)}</p>`,
-      under: 'Nothing can be coloured in yet. Every page can be read already.',
+      kicker: here,
+      title: html`<p class="title">${together(dateOf(course.real).long)}</p>`,
     })}
 <section class="hero"><div class="words">
 <p class="label">Your 180 days</p>
-<h1>${left} ${days(left)} <em>to go</em></h1>
-<p class="lead">Day 1 opens here on ${together(dateOf(1).long)}. Until then you can read any page.</p>
-<div class="record"><a class="button" href="/day/1">Read Day 1${icon('forward')}</a></div></div>
-${flowerOf(who, done, 1)}</section>
+<h1>${large}${small && html` <em>${small}</em>`}</h1>
+<p class="lead"><b>${together(heading)}</b> ${says}</p>
+<div class="record">${act}${before && html`
+<p><a class="onward" href="/day/1">Read Day 1</a></p>`}</div></div>
+${flowerOf(who, done, day)}</section>
 <div class="columns"><div>
-<section class="card"><p class="caps">${kicker}</p>
+${before ? html`<section class="card"><p class="caps">${kicker}</p>
 <h2>${title.join(' ')}</h2>
-${blocksOf(blocks, { days: book.days, page: 'before' })}</section>
+${blocksOf(blocks, { days: book.days, course, page: 'before' })}</section>` : html`<section class="card"><p class="caps">Day ${day}</p>
+<h2>${next}</h2>
+<p>${inline(body)}</p>
+<p><a class="onward" href="/day/${day}">Read Day ${day}</a></p></section>`}
 </div><div>
-${monthCard({ today: day, done })}
-${askCard(book.weeks[0].ask)}
+${monthCard({ course, ...course, done, here: day })}
+${askCard(book.weeks[weekOf(day) - 1].ask)}
 </div></div>
 ${sectionCards(book)}`,
   });

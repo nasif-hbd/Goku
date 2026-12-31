@@ -41,8 +41,8 @@ function vessels(ml, { glass, goal }, look) {
 }
 
 /** The time of a glass, if it was drunk on the day that it counts for. */
-function timeOf(at, day) {
-  if (today(at) !== day) return 'Added later';
+function timeOf(at, real) {
+  if (today(at) !== real) return 'Added later';
   return new Date(at + BANGLADESH_MS).toISOString().slice(11, 16);
 }
 
@@ -54,7 +54,7 @@ function inGlasses(ml, glass) {
 }
 
 /** What somebody drank on a day. The large one has every glass by itself, each with a way to take it back. */
-export function waterPart({ day, water, plan, locked, large = false }, look) {
+export function waterPart({ day, real, water, plan, locked, large = false }, look) {
   if (locked.water) return part('water', lockedNote);
   const ml = water.reduce((sum, glass) => sum + glass.ml, 0);
   const last = water.at(-1);
@@ -66,7 +66,7 @@ ${vessels(ml, plan, look)}
   last && html`
 <button type="button" class="button quiet" data-do="undrink" data-id="${last.id}">Undo</button>`}</div>${
   large && water.length > 0 && html`
-<ol class="log">${water.toReversed().map((glass) => html`<li><span>${timeOf(glass.at, day)}</span> <b>${amount(glass.ml)}</b> <button type="button" class="take" data-do="undrink" data-id="${glass.id}" aria-label="Take back ${amount(glass.ml)}, ${timeOf(glass.at, day)}">${icon('close')}</button></li>
+<ol class="log">${water.toReversed().map((glass) => html`<li><span>${timeOf(glass.at, real)}</span> <b>${amount(glass.ml)}</b> <button type="button" class="take" data-do="undrink" data-id="${glass.id}" aria-label="Take back ${amount(glass.ml)}, ${timeOf(glass.at, real)}">${icon('close')}</button></li>
 `)}</ol>`}`, about);
 }
 

@@ -42,8 +42,8 @@ test('from the start each sees which days the other has coloured in, and what th
   for (const [name, look] of Object.entries(LOOKS)) {
     for (const cookie of [his, her]) {
       const html = await open(cookie + look);
-      assert.match(about(html, 'his'), /his180 .*5 days coloured in .*2 days in a row .*Today is still open .*0 of 3 litres today/, name);
-      assert.match(about(html, 'her'), /her180 .*4 days coloured in .*2 days in a row .*Today is coloured in .*0\.5 of 3 litres today/, name);
+      assert.match(about(html, 'his'), /his180 .*5 days coloured in .*2 days in a row .*Day 10 is still open .*0 of 3 litres today/, name);
+      assert.match(about(html, 'her'), /her180 .*4 days coloured in .*2 days in a row .*Day 10 is coloured in .*0\.5 of 3 litres today/, name);
       assert.match(textOf(html), /You both coloured in 3 of the same days/, name);
       assert.deepEqual(switches(html), ['true'], name);
     }

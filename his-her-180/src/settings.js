@@ -7,17 +7,21 @@ import { cycleSwitch } from './cycle.js';
 import { drawers } from './drawers.js';
 import { flowerSwitch, passwordForm, togetherSwitch } from './forms.js';
 import { html } from './html.js';
+import { placeOf } from './pace.js';
 import { PLAN } from './plan.js';
 import { flowerIsOn } from './records.js';
 import { lookChoices } from './switch.js';
 
 /** `look` is the name of the look that shows it, and `what` is what it draws a person's days as. It still needs to know whether this device shows dark pages. */
-export async function settingsFor({ env, given, me: { who }, book }, look, what) {
+export async function settingsFor({ env, given, me: { who }, course, book }, look, what) {
   const [salts, isOn, [plan]] = await Promise.all([saltsOf(env), flowerIsOn(env, who), drawers(env, who, ['plan'])]);
   const { together: shares, cycle } = { ...PLAN, ...plan.value };
   return (dark) => html`<section><h2>What it looks like</h2>
 <div class="look-open">${lookChoices(look, dark)}</div>
 ${flowerSwitch(isOn, what)}</section>
+<section><h2>Your 180 days</h2>
+<p>${placeOf(course)}</p>
+<div class="buttons"><a class="button quiet" href="/plan">Start and pause</a></div></section>
 <section><h2>Together</h2>
 ${togetherSwitch(who, shares)}
 <div class="buttons"><a class="button quiet" href="/together">See both</a></div></section>

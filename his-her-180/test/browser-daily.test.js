@@ -2,7 +2,7 @@
 // LOOK=dahlia or LOOK=coffee all of it is done in another look.
 
 import assert from 'node:assert/strict';
-import { becomes, box, colour, expect, isOn, NOT_SAVED, open, phone, press, saved, says, site, test, turn } from './browser.js';
+import { becomes, box, colour, expect, isOn, LAPTOP, NOT_SAVED, open, phone, press, saved, says, site, STILL, test, turn } from './browser.js';
 import { at } from './helpers.js';
 
 const part = (page, name) => page.locator(`[data-part=${name}]`);
@@ -10,6 +10,91 @@ const drunk = (page) => part(page, 'water').locator('.drunk');
 /** What the site has, as a second phone of the same person shows it. */
 const elsewhere = async (who, path) => open(await phone(who), path);
 const both = (page, name) => page.getByRole('button', { name }).click();
+
+// The start and the pauses
+
+test('one tap starts somebody’s 180 days, and the day is open', async () => {
+  const context = await phone('her', { start: null });
+  const page = await open(context, '/today');
+  await expect(page.getByText('Day 1 is the day you start.')).toBeVisible();
+  await expect(colour(page)).toHaveCount(0);
+  await press(page, 'Start today');
+  await expect(colour(page)).toHaveText(/^Colour in Day.1\s*Coloured/);
+  await expect(page.getByText('Sunday 10').first()).toBeVisible();
+  await colour(page).click();
+  await isOn(colour(page));
+  await expect(colour(await elsewhere('her', '/day/1'))).toHaveAttribute('aria-pressed', 'true');
+  await expect(colour(await elsewhere('her', '/day/2'))).toHaveCount(0);
+});
+
+test('another day can be Day 1: one that has been, or one that is to come', async () => {
+  const context = await phone('his', { start: null });
+  const page = await open(context, '/today');
+  await page.getByText('Choose another day').click();
+  await page.getByLabel('Which day is your Day 1?').fill('2027-01-04');
+  await press(page, 'Set Day 1');
+  await expect(page.getByText('his title 7', { exact: true })).toBeVisible();
+  await colour(page).click();
+  await isOn(colour(page));
+
+  await page.goto('/plan');
+  await expect(page.getByText('Day 7 of 180')).toBeVisible();
+  await page.getByLabel('Which day is your Day 1?').fill('2027-01-12');
+  await press(page, 'Set Day 1');
+  await says(page, 'You’ve recorded something for Day 7 already, so Day 1 has to be early enough for that.');
+  await colour(await open(context, '/day/7')).click();
+  await becomes(async () => (await open(context, '/day/7')).locator('[data-mark=done]').getAttribute('aria-pressed'), 'false');
+  await press(page, 'Set Day 1');
+  await expect(page.getByText(/^2 days/).first()).toBeVisible();
+  await expect(page.getByText(/Day.1 opens here on Tuesday 12.January\./)).toBeVisible();
+});
+
+test('a pause of several days holds the day that waits, and somebody can go on sooner', async () => {
+  const context = await phone('her');
+  const page = await open(context, '/today');
+  await page.getByRole('link', { name: 'Pause for some days' }).click();
+  await expect(page.getByText('Nothing is recorded for Day 10 yet, so the pause begins today, and Day 10 waits.')).toBeVisible();
+  await page.getByLabel('For how long?').selectOption({ label: '5 days' });
+  await press(page, 'Pause');
+  await expect(page.getByText(/Day.10 waits for you\./).first()).toBeVisible();
+  await expect(page.getByText(/goes on by itself on Friday 15.January/)).toBeVisible();
+  await expect(colour(page)).toHaveCount(0);
+
+  await site.setNow(at('2027-01-13 09:00'));
+  await page.reload();
+  await expect(page.getByText(/Day.10 waits for you\./).first()).toBeVisible();
+  await press(page, 'Go on today');
+  await expect(page.getByText('her title 10', { exact: true })).toBeVisible();
+  await expect(page.getByText('Wednesday 13').first()).toBeVisible();
+  await colour(page).click();
+  await isOn(colour(page));
+  await site.setNow(at('2027-01-14 09:00'));
+  await page.goto('/today');
+  await expect(page.getByText('her title 11', { exact: true })).toBeVisible();
+});
+
+test('before the start and in a pause nothing lies on top of anything else, on a phone and on a laptop', async () => {
+  for (const [who, start, pause] of [['his', null], ['her', 14], ['her', 1, 4]]) for (const size of [{}, LAPTOP]) {
+    await site.clear();
+    const context = await phone(who, { start, ...STILL, ...size });
+    if (pause) await context.request.post('/api/course', { data: { pause }, headers: { Origin: site.url } });
+    const page = await open(context, '/today');
+    const hidden = await page.evaluate(() => {
+      for (const one of document.querySelectorAll('details.adding')) one.open = true;
+      const right = document.documentElement.clientWidth;
+      return [...document.querySelectorAll('main :is(h1, h2, p, button, summary)')].filter((one) => {
+        one.scrollIntoView({ block: 'center' });
+        const range = document.createRange();
+        range.selectNodeContents(one);
+        const [box] = [...range.getClientRects()].filter(({ width, height }) => width > 2 && height > 2);
+        if (!box) return false;
+        const there = document.elementFromPoint(box.left + Math.min(8, box.width / 2), box.top + box.height / 2);
+        return box.left < 4 || box.right > right || !(one.contains(there) || there?.contains(one) || there?.closest('.wheel')); // the empty petals behind the letters
+      }).map((one) => one.textContent.trim().slice(0, 60));
+    });
+    assert.deepEqual(hidden, [], `${who} ${start} ${pause} ${JSON.stringify(size)}`);
+  }
+});
 
 // Water
 

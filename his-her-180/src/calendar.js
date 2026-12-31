@@ -1,4 +1,5 @@
-// Both books start on Friday 1 January 2027 and last 180 days.
+// Both books start on Friday 1 January 2027 and last 180 days. Here a day is one of the calendar, counted from there.
+// Which of the book's days that is for somebody is in src/course.js.
 // "Today" follows Bangladesh, which is always six hours ahead of UTC.
 
 export const DAYS = 180;
@@ -16,7 +17,7 @@ const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frida
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
   'August', 'September', 'October', 'November', 'December'];
 
-/** The book day at this moment: 0 or less before Day 1, above 180 afterwards. */
+/** The day at this moment. 1 is 1 January 2027, and the days before it have 0 and less. */
 export function today(ms) {
   return Math.floor((ms + BANGLADESH_MS - DAY_ONE) / DAY_MS) + 1;
 }
@@ -32,7 +33,7 @@ export function dateOf(day) {
 /** The date in Bangladesh at this moment, as in 2027-01-10. */
 export const isoDate = (ms) => new Date(ms + BANGLADESH_MS).toISOString().slice(0, 10);
 
-/** The book day of a date like 2027-01-10, or null if there is no such date. */
+/** The day of a date like 2027-01-10, or null if there is no such date. */
 export function dayOf(date) {
   const ms = typeof date === 'string' && /^\d{4}-\d\d-\d\d$/.test(date) ? Date.parse(date) : NaN;
   if (Number.isNaN(ms) || new Date(ms).toISOString().slice(0, 10) !== date) return null; // some make 1 March of 29 February
@@ -42,18 +43,20 @@ export function dayOf(date) {
 /** The word that goes with a number of days. */
 export const days = (n) => (n === 1 ? 'day' : 'days');
 
+// How a day looks and is called. `now` says where somebody is, as src/course.js has it, and which days are `done`.
+
 /** What a link to a day says to someone who can't see it. The part about the colour comes last: public/record.js changes it. */
 export const saysOf = (day, now) => `Day ${day}${moreOf(day, now)}`;
 /** Only what is special about it: ", today, photo day, coloured in". */
-export const moreOf = (day, { today: current, done }) =>
+export const moreOf = (day, { current, done }) =>
   [day === current && ', today', PHOTO_DAYS.includes(day) && ', photo day', done.has(day) && ', coloured in'].filter(Boolean).join('');
 
 /**
  * What a day looks like, as names for the style. On a day's own page that day is "here", and public/record.js colours it
  * in or not. Everywhere else today is the one that stands out.
  */
-export const lookOf = (day, { today: current, done, here }) => [
-  day > current ? 'later' : 'off', PHOTO_DAYS.includes(day) && 'photo', day === (here ?? current) && (here ? 'here' : 'now'), done.has(day) && 'on',
+export const lookOf = (day, { reached, current, done, here }) => [
+  day > reached ? 'later' : 'off', PHOTO_DAYS.includes(day) && 'photo', day === (here ?? current) && (here ? 'here' : 'now'), done.has(day) && 'on',
 ].filter(Boolean).join(' ');
 
 export function weekOf(day) {

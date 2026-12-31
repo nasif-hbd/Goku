@@ -2,7 +2,7 @@
 // that a page is made of: a number or a title on beige, and the words on white. A phone has them one below the other,
 // and a window with room has them side by side, like an open book.
 
-import { DAYS, today, weekOf } from '../calendar.js';
+import { DAYS, weekOf } from '../calendar.js';
 import { documentOf, wordmark } from '../document.js';
 import { html, together } from '../html.js';
 import { lookSwitch } from '../switch.js';
@@ -22,7 +22,7 @@ ${body}
 </main>`,
 });
 
-const weekNow = ({ now }) => weekOf(Math.min(Math.max(today(now), 1), DAYS));
+const weekNow = ({ course }) => weekOf(Math.min(Math.max(course.reached, 1), DAYS));
 
 /** A small screen has no room for the ways that are `wide`. They are at the foot of every page too. */
 function menu(at) {

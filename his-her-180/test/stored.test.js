@@ -29,6 +29,7 @@ before(async () => {
   const later = at('2027-12-01 12:00');
   for (const [sql, ...values] of [
     ["INSERT INTO accounts (who, salt, verifier, coloured) VALUES ('her', ?, ?, '[3]')", SALT, VERIFIER],
+    ["INSERT INTO courses (who, start) VALUES ('her', 1)"],
     ["INSERT INTO sessions (digest, who, expires_at) VALUES (?, 'her', ?)", LOGIN[1], later],
     ["INSERT INTO devices (digest, who, expires_at) VALUES (?, 'her', ?)", DEVICE[1], later],
     ["INSERT INTO links (digest, who, expires_at) VALUES (?, 'his', ?)", LINK[1], later],

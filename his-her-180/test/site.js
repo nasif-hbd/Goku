@@ -97,6 +97,8 @@ export async function startSite(request) {
     await ask.get('/'); // It makes both accounts at the first visit. The tests make their own.
   }
   let now = 0;
+  /** Somebody's Day 1, as src/calendar.js counts days: 1 is 1 January 2027. With null they haven't started. */
+  const begin = async (who, start) => { if (start !== null) await sql('INSERT OR IGNORE INTO courses (who, start) VALUES (?, ?)', who, start); };
 
   return {
     url,
@@ -123,15 +125,17 @@ export async function startSite(request) {
       await sql('INSERT INTO links (digest, who, expires_at) VALUES (?, ?, ?)', sha256(token), who, now + days * DAY);
       return `${url}/start#${token}`;
     },
-    async account(who, password) {
+    async account(who, password, start = 1) {
       const salt = secret(16);
       const verifier = sha256(`${salt}.${stretched(password, salt)}`);
       await sql('INSERT OR REPLACE INTO accounts (who, salt, verifier) VALUES (?, ?, ?)', who, salt, verifier);
+      await begin(who, start);
     },
     /** A login that needed no password, as the cookie to give the browser. */
-    async login(who) {
+    async login(who, start = 1) {
       const token = secret();
       await sql("INSERT OR IGNORE INTO accounts (who, salt, verifier) VALUES (?, 'none', 'none')", who);
+      await begin(who, start);
       await sql('INSERT INTO sessions (digest, who, expires_at) VALUES (?, ?, ?)', sha256(token), who, now + 365 * DAY);
       return { name: '__Host-hh180', value: token, domain: 'localhost', path: '/', secure: true, httpOnly: true, sameSite: 'Lax' };
     },

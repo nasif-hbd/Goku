@@ -73,18 +73,18 @@ const scaleOf = (id, day) => {
 };
 
 /** Every day of a person, or of both, who share one number. */
-function picture(who, { today, done, here, links }) {
+function picture(who, { reached, current, done, here, links }) {
   const isRound = who === 'both' ? ([x]) => x > 7 : () => who === 'her';
-  const day = here ?? today;
+  const day = here ?? current;
   const known = Boolean(done);
   const tile = (place, i) => {
-    const look = known ? lookOf(i + 1, { today, done, here }) : done === null ? 'shut' : 'on';
+    const look = known ? lookOf(i + 1, { reached, current, done, here }) : done === null ? 'shut' : 'on';
     const drawn = shape(isRound(place), `tile ${look}`, place, isRound(place) ? 0.93 : 0.9)
       + (known && PHOTO_DAYS.includes(i + 1) ? shape(isRound(place), 'lens', place, 0.28) : '');
-    return links ? `<a class="dot ${look}" href="/day/${i + 1}" aria-label="${saysOf(i + 1, { today, done })}">${drawn}</a>` : drawn;
+    return links ? `<a class="dot ${look}" href="/day/${i + 1}" aria-label="${saysOf(i + 1, { current, done })}">${drawn}</a>` : drawn;
   };
   // The ring lies on top of the tiles around it.
-  const ring = known && day >= 1 && day <= DAYS ? shape(isRound(placeOf(day)), 'ring', placeOf(day), 0.96) : '';
+  const ring = known && day ? shape(isRound(placeOf(day)), 'ring', placeOf(day), 0.96) : '';
   return `<defs>${scale(`roast-${who}`, HIGH, 0)}</defs><g fill="url(#roast-${who})">${PLACES.map(tile).join('')}</g>${ring}`;
 }
 
@@ -94,8 +94,8 @@ const svg = (name, box, inside, label) => html`<svg class="${name}" viewBox="${b
  * A person's 180 days. `done` are the coloured ones: null if they are private, and nothing for a number that is full.
  * `here` is the day whose page it is. With `links` every day opens its page.
  */
-export const tiles = (who, { today, done, here, links = false } = {}) =>
-  svg('tiles', '-.1 -.1 16.2 16.2', picture(who, { today, done, here, links }), links && 'The 180 days');
+export const tiles = (who, { reached, current, done, here, links = false } = {}) =>
+  svg('tiles', '-.1 -.1 16.2 16.2', picture(who, { reached, current, done, here, links }), links && 'The 180 days');
 
 const SIGN = svg('tiles', '-.1 -.1 16.2 16.2', picture('both', {}));
 /** The sign of the site: his tiles on the left, hers on the right. */

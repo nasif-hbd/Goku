@@ -100,12 +100,12 @@ function kept(book, { water, mood, done, answers }, rituals) {
 }
 
 /** What is recorded on one page. `mine` is a day's { done, skin, move, mind }, and `more` what else is kept of it. */
-function entry(book, name, mine, text, more) {
+function entry({ book, course }, name, mine, text, more) {
   const day = dayOf(name);
   const ticks = Object.keys(TICKS).filter((what) => mine?.[what]).map((what) => TICKS[what]).join(', ');
   const marked = [mine?.done && 'Coloured in', ticks && `Ticked: ${ticks}`].filter(Boolean).join('. ');
   return html`<article${day > 0 && raw(` class="day${mine?.done ? ' on' : ''}"`)}><h3>${day ? `Day ${day}` : labelOf(book, name)}</h3>
-${day > 0 && html`<p class="quiet">${dateOf(day).long}</p>`}
+${day > 0 && html`<p class="quiet">${course.dateOf(day).long}</p>`}
 ${marked && html`<p>${marked}.</p>`}
 ${more}${text && noteText(name, text)}</article>
 `;
@@ -136,7 +136,7 @@ ${all[i].locked ? lockedNote : (all[i].value?.turns ?? []).map((turn) => html`<h
 }
 
 async function copy(context) {
-  const { env, now, me, body, bookOf } = context;
+  const { env, now, me, body, course, bookOf } = context;
   const number = body?.part;
   if (!Number.isInteger(number) || number < 0 || number >= COPY_PARTS) return reply(400);
   const book = await bookOf(env, me.who);
@@ -156,10 +156,10 @@ async function copy(context) {
   // A month's heading stands above the first day that is recorded in it, which can be in an earlier part.
   let last = recorded[recorded.indexOf(here[0]) - 1];
   const list = here.map((name) => {
-    const heading = (!last || partOf(last) !== partOf(name)) && html`<h2>${partOf(name)}</h2>
+    const heading = (!last || partOf(course, last) !== partOf(course, name)) && html`<h2>${partOf(course, name)}</h2>
 `;
     last = name;
-    return [heading, entry(book, name, all.get(dayOf(name)), texts.get(name), more.get(name))];
+    return [heading, entry({ book, course }, name, all.get(dayOf(name)), texts.get(name), more.get(name))];
   });
   return answer(list);
 }

@@ -93,17 +93,17 @@ const boxOf = (who, height = 2 * EDGE) => `${who === 'his' ? -EDGE : 0} ${-EDGE}
  * One person's half. `done` are the coloured days, or nothing for a flower in full bloom; `here` is the day whose page
  * it is. With `links` every day has its number and opens its page. `top` is the upper part of it, for a low place.
  */
-export const half = (who, { done, today, here, links = false, top = false } = {}) => html`<svg class="half" viewBox="${boxOf(who, top ? EDGE : undefined)}"${
+export const half = (who, { done, reached, current, here, links = false, top = false } = {}) => html`<svg class="half" viewBox="${boxOf(who, top ? EDGE : undefined)}"${
   raw(links ? ' role="group" aria-label="The 180 days"' : ' aria-hidden="true"')}>${
-  raw(SHAPES + (done ? drawn(who, (day) => lookOf(day, { done, today, here })) : IN_BLOOM[who]) + (links ? numbers(who, { done, today }) : ''))}</svg>`;
+  raw(SHAPES + (done ? drawn(who, (day) => lookOf(day, { done, reached, current, here })) : IN_BLOOM[who]) + (links ? numbers(who, { done, reached, current }) : ''))}</svg>`;
 
 /**
  * Both halves as one picture. `his` and `her` are their coloured days, or null where somebody's flower is private.
  * That half is only an outline then, but if both are private, all of it is in bloom. With `again` it uses the shapes of
  * another flower on the page.
  */
-export function dahlia({ his = null, her = null, today, again = false } = {}) {
-  const part = (who, done) => (done ? drawn(who, (day) => lookOf(day, { done, today }))
+export function dahlia({ his = null, her = null, again = false } = {}) {
+  const part = (who, one) => (one ? drawn(who, (day) => lookOf(day, { ...one.course, done: one.done }))
     : his || her ? drawn(who, () => 'later', ' quiet') : IN_BLOOM[who]);
   return html`<svg class="flower" viewBox="${-EDGE} ${-EDGE} ${2 * EDGE} ${2 * EDGE}" aria-hidden="true">${raw((again ? '' : SHAPES) + part('his', his) + part('her', her))}</svg>`;
 }

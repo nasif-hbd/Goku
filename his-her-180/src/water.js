@@ -1,6 +1,7 @@
 // The page about water: what somebody drank today, when they are reminded to, and how large their glass is.
 
 import { BANGLADESH_MS, DAYS, dateOf, today } from './calendar.js';
+import { dateLine } from './course.js';
 import { waterPart } from './daily-parts.js';
 import { dailyOf } from './daily.js';
 import { change, drawers } from './drawers.js';
@@ -87,20 +88,21 @@ const another = html`<form data-daily="drink"><label for="ml">Another amount, in
 
 /** What somebody drank today, with every glass by itself. */
 function drunk(context, mine, look) {
-  const day = today(context.now);
-  if (day < 1) return html`<p>From Day 1 on, ${dateOf(1).long}, you can write down here what you drink.</p>`;
-  if (day > DAYS) return html`<p>The 180 days are over, so there’s nothing to write down here any more. What you drank is in your copy.</p>`;
+  const { start, reached, paused, dateOf: dated } = context.course;
+  if (paused) return html`<p>Your plan is paused, so there’s nothing to write down. <a href="/plan">Start and pause</a></p>`;
+  if (start === null) return html`<p>Once you’ve started your 180 days, you can write down here what you drink. <a href="/today">Start</a></p>`;
+  if (reached < 1) return html`<p>From Day 1 on, ${dated(1).long}, you can write down here what you drink.</p>`;
+  if (reached > DAYS) return html`<p>The 180 days are over, so there’s nothing to write down here any more. What you drank is in your copy.</p>`;
   return html`${waterPart({ ...mine, large: true }, look)}
 ${!mine.locked.water && another}`;
 }
 
 export async function waterPage(look, context) {
-  const { env, now, me: { who } } = context;
-  const day = today(now);
-  const [mine, key, ticked] = await Promise.all([dailyOf(context, day), knownKey(env), lastTick(env)]);
+  const { env, course } = context;
+  const [mine, key, ticked] = await Promise.all([dailyOf(context, course.current ?? 0), knownKey(env), lastTick(env)]);
   return look.roomPage(context, {
     title: 'Water',
-    line: day >= 1 && day <= DAYS ? html`Day ${day}, ${dateOf(day).long}` : 'A glass at a time',
+    line: dateLine(course, 'A glass at a time'),
     at: '/water',
     look: 'water',
     sections: [
@@ -116,15 +118,14 @@ const isWithin = (value, [from, to]) => Number.isInteger(value) && value >= from
 const GROUPS = [['glass', 'goal'], ['first', 'last', 'times'], ['share'], ['together'], ['cycle']];
 
 async function plan(context) {
-  const { request, env, now, body, me } = context;
+  const { request, env, body, me, course: { current } } = context;
   const names = GROUPS.find(([name]) => body?.[name] !== undefined);
   if (!names?.every((name) => (LIMITS[name] ? isWithin(body[name], LIMITS[name]) : typeof body[name] === 'boolean'))) return reply(400);
   const { status, value } = await change(env, me.who, 'plan', (before) => ({ ...before, ...Object.fromEntries(names.map((name) => [name, body[name]])) }));
   if (status !== 200) return reply(status);
-  const day = today(now);
   if (names[0] === 'first') return reply(200, { html: String(timesPart({ ...PLAN, ...value })) });
-  if (names[0] === 'glass' && day >= 1 && day <= DAYS) {
-    return reply(200, { html: String(waterPart({ ...await dailyOf(context, day), large: true }, lookName(request))) });
+  if (names[0] === 'glass' && current !== null) {
+    return reply(200, { html: String(waterPart({ ...await dailyOf(context, current), large: true }, lookName(request))) });
   }
   return reply(200);
 }

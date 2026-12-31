@@ -5,7 +5,8 @@
 // reminder that has become due since, once.
 
 import { digest } from './accounts.js';
-import { BANGLADESH_MS, DAYS, today } from './calendar.js';
+import { BANGLADESH_MS } from './calendar.js';
+import { courseOf, startOf } from './course.js';
 import { drawers } from './drawers.js';
 import { NO_WAY_ON, reply } from './http.js';
 import { PLAN } from './plan.js';
@@ -73,11 +74,12 @@ const options = async (env, site, now) => ({ sign: signer(await pairOf(env), sit
 
 /** Sends everybody what is due, and returns when that is done. */
 async function remind(env, site, now) {
-  const { results: people } = await env.DB.prepare('SELECT DISTINCT who FROM pushes').all();
+  const { results: people } = await env.DB.prepare('SELECT DISTINCT who, start, pauses FROM pushes LEFT JOIN courses USING (who)').all();
   if (people.length === 0) return;
   const to = await options(env, site, now);
-  const open = today(now) >= 1 && today(now) <= DAYS;
-  await Promise.all(people.map(async ({ who }) => {
+  await Promise.all(people.map(async ({ who, ...row }) => {
+    const { current, paused } = courseOf(startOf(row), now);
+    if (paused) return;
     const plan = await planOf(env, who);
     const due = dueAt(plan, now);
     if (due === null) return;
@@ -88,7 +90,7 @@ async function remind(env, site, now) {
     await Promise.all(results.map(async ({ id, sealed }) => {
       const found = await unseal(env.NOTE_KEY, about(who, id), sealed);
       const status = found ? await push(JSON.parse(new TextDecoder().decode(found)),
-        { title: 'Time for a glass of water', body: nextAfter(plan, due), who, log: open }, to) : 410;
+        { title: 'Time for a glass of water', body: nextAfter(plan, due), who, log: current !== null }, to) : 410;
       if (status === 404 || status === 410) await env.DB.prepare('DELETE FROM pushes WHERE id = ?').bind(id).run(); // switched off in the browser
       else if (status === 0 || status === 429 || status >= 500) await env.DB.prepare('UPDATE pushes SET sent = ?2 - 1 WHERE id = ?1 AND sent = ?2').bind(id, due).run();
     }));

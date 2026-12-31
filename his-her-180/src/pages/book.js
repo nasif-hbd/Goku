@@ -1,6 +1,7 @@
 // The pages of a book that aren't days or weeks.
 
-import { DAYS, today, weekDays, weekOf } from '../calendar.js';
+import { DAYS, weekDays, weekOf } from '../calendar.js';
+import { weekDates } from '../course.js';
 import { blocksOf, cardsOf } from '../blocks.js';
 import { whole, wordmark } from '../document.js';
 import { flower, plant } from '../flower.js';
@@ -15,10 +16,10 @@ import { head, inside, pager } from './layout.js';
 const pair = ([plain, accent]) => html`${plain} <em>${accent}</em>`;
 
 export async function contentsPage(context) {
-  const { now, book: { contents, weekList, weeks } } = context;
-  const current = today(now) <= DAYS && weekOf(today(now));
-  const row = ({ title, dates }, i) => html`<li><a href="/week/${i + 1}"${i + 1 === current && html` class="now"`}><span class="date"><small>Week</small> <b>${i + 1}</b></span>
-<span><b>${title.join(' ')}</b> <small>Day ${weekDays(i + 1)[0]}, ${dates}</small></span>${icon('right')}</a></li>
+  const { course, book: { contents, weekList, weeks } } = context;
+  const current = course.reached <= DAYS && weekOf(course.reached);
+  const row = ({ title }, i) => html`<li><a href="/week/${i + 1}"${i + 1 === current && html` class="now"`}><span class="date"><small>Week</small> <b>${i + 1}</b></span>
+<span><b>${title.join(' ')}</b> <small>Day ${weekDays(i + 1)[0]}, ${weekDates(course, i + 1)}</small></span>${icon('right')}</a></li>
 `;
   return inside(context, {
     title: 'All pages',
@@ -34,11 +35,11 @@ ${allCards(context.book)}
 
 /** One page of the book: its first paragraph on a coloured ground, the rest in cards, and beside them the pages around it. */
 export async function bookPage(context, id) {
-  const { env, me, book } = context;
+  const { env, me, course, book } = context;
   if (!Object.hasOwn(book.pages, id)) return null;
   const { kicker, title, blocks } = book.pages[id];
   const saved = blocks.some((block) => block.t === 'fill') ? await note(env, me.who, id) : null;
-  const more = { days: book.days, page: id, saved };
+  const more = { days: book.days, course, page: id, saved };
   const begins = blocks[0].t === 'p' ? 1 : 0;
 
   const { order } = book;
@@ -91,10 +92,10 @@ ${plant(me.who)}</section>
 
 /** The book's last page, and today's page after Day 180. */
 export async function closingPage(context) {
-  const { env, now, me, book } = context;
+  const { env, me, course, book } = context;
   return inside(context, {
     title: 'The last page',
-    at: today(now) > DAYS ? '/today' : '/closing',
+    at: course.reached > DAYS ? '/today' : '/closing',
     look: 'closing',
     body: html`<section class="hero"><div class="words">
 <p class="label">The last page</p>

@@ -4,6 +4,7 @@
 
 import { lockedNote } from './blocks.js';
 import { DAYS, dateOf, today } from './calendar.js';
+import { dateLine } from './course.js';
 import { addWater, changeRituals, dailyOf, isAmount, isRitual, tickRitual } from './daily.js';
 import { change, drawers } from './drawers.js';
 import { isFull, keepPage, LONGEST } from './entries.js';
@@ -61,13 +62,13 @@ const said = (parts) => parts.map((part) => (typeof part === 'string' ? part : p
 
 /** What a person lets it know about them: today's page and what they did today. Never what they wrote, and not the private questions. */
 async function known(context, mine) {
-  const { env, me: { who }, book } = context;
+  const { env, me: { who }, course, book } = context;
   const { day } = mine;
   const [all, done] = await Promise.all([marks(env, who), coloured(env, who)]);
   const { title, body, tonight, move, mind } = book.days[day - 1];
   const { done: isColoured, ...ticked } = all.get(day) ?? {};
   return {
-    today: `Day ${day} of ${DAYS}, ${dateOf(day).long}`,
+    today: `${dateLine(course)}. There are ${DAYS} days`,
     page: {
       title, text: said(body), skin: [tonight.head, ...tonight.chips.map(([chip]) => chip)].join(', '),
       movement: `${move.head}. ${said(move.text)}`, mind: `${mind.head}. ${said(mind.text)}`,
@@ -80,12 +81,10 @@ async function known(context, mine) {
   };
 }
 
-const isOpen = (day) => day >= 1 && day <= DAYS;
-
 async function instructions(context, mine) {
-  const day = today(context.now);
-  const date = isOpen(day) ? '' : `\n\nThe 180 days ${day < 1 ? 'haven’t begun yet' : 'are over'}, so water and rituals can’t be written down now. Don’t offer that.`;
-  if (!mine.plan.share || !isOpen(day)) return `${ROLE}${date}\n\nDATA: nothing. This person hasn’t allowed the site to tell you about their days. If you need that, ask, or say that there is a switch for it on the Companion page.`;
+  const { current, reached, paused } = context.course;
+  const date = current !== null ? '' : `\n\nThe 180 days ${paused ? 'are paused' : reached < 1 ? 'haven’t begun yet' : 'are over'}, so water and rituals can’t be written down now. Don’t offer that.`;
+  if (!mine.plan.share || current === null) return `${ROLE}${date}\n\nDATA: nothing. This person hasn’t allowed the site to tell you about their days. If you need that, ask, or say that there is a switch for it on the Companion page.`;
   return `${ROLE}\n\nDATA: ${JSON.stringify(await known(context, mine))}`;
 }
 
@@ -93,7 +92,7 @@ async function instructions(context, mine) {
 
 /** What the site can do of what it offers, each with what it needs for that. */
 function offersIn(list, mine) {
-  const open = isOpen(mine.day);
+  const open = mine.day > 0;
   return (Array.isArray(list) ? list : []).map((action) => {
     const { type, title, text, time, ml } = action ?? {};
     if (type === 'add_ritual' && isRitual({ id: 'x', title, time })) return { type, title: title.trim(), time };
@@ -115,10 +114,9 @@ const SAYS = {
 
 /** Does one of them. Each has a name of its own, so doing it twice changes nothing. Returns a status. */
 async function carryOut(context, id, action) {
-  const { env, me, now } = context;
-  const day = today(now);
-  if (action.type === 'add_ritual') return (await changeRituals({ env, me, day: Math.max(day, 1) }, { add: { id, title: action.title, time: action.time } })).status;
-  if (action.type === 'log_water') return isOpen(day) ? (await addWater({ ...context, day }, { id, ml: action.ml })).status : 403;
+  const { env, me, course: { current, reached } } = context;
+  if (action.type === 'add_ritual') return (await changeRituals({ env, me, day: Math.max(current ?? reached + 1, 1) }, { add: { id, title: action.title, time: action.time } })).status;
+  if (action.type === 'log_water') return current !== null ? (await addWater({ ...context, day: current }, { id, ml: action.ml })).status : 403;
   if (action.type === 'tick_ritual') return (await tickRitual({ ...context, day: action.day }, action.ritual, true)).status;
   if (await isFull(env, me.who, id)) return 413;
   return (await keepPage(context, id, 0, { title: action.title, topic: '', link: '', text: action.text })).status;
@@ -205,7 +203,7 @@ async function ask(context) {
   const { chat, id, text } = body ?? {};
   if (!isId(chat) || !isId(id) || typeof text !== 'string' || !text.trim() || text.length > LONGEST_QUESTION) return reply(400);
   if (!env.GEMINI_API_KEY || !env.NOTE_KEY) return reply(503);
-  const day = today(now);
+  const day = context.course.current ?? 0;
   const all = { ...context, day, book: await bookOf(env, who) };
   const [{ value, locked }, list, mine] = await Promise.all([chatOf(env, who, chat), listOf(env, who), dailyOf(all, day)]);
   if (locked || list.locked) return reply(409);

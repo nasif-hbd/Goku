@@ -79,13 +79,13 @@ after(async () => {
 export const SCREENS = [
   [null, ['/', ...WAYS_IN, '/start', '/nothing-here']],
   ['her', ['/today', '/day/9', '/day/30', '/day/180', '/week/2', '/flower', '/book', '/book/how', '/book/opening', '/cover',
-    '/closing', '/notes', '/together', '/cycle', '/water', '/notebook', '/notebook/new', '/companion', '/settings']],
+    '/closing', '/notes', '/together', '/cycle', '/water', '/plan', '/notebook', '/notebook/new', '/companion', '/settings']],
 ];
 export const LAPTOP = { viewport: { width: 1366, height: 599 }, isMobile: false, hasTouch: false };
 export const STILL = { reducedMotion: 'reduce' };
 
-/** A phone with nothing on it, or logged in as someone. It is set to another time zone on purpose. */
-export async function phone(who, { keepsPages = false, look = LOOK, ...options } = {}) {
+/** A phone with nothing on it, or logged in as someone, whose Day 1 is 1 January 2027 or `start`. It is set to another time zone on purpose. */
+export async function phone(who, { keepsPages = false, look = LOOK, start, ...options } = {}) {
   if (keepsPages) keeping ??= await launch(KEEPING);
   const context = await (keepsPages ? keeping : browser).newContext({
     baseURL: site.url, ignoreHTTPSErrors: true, viewport: { width: 390, height: 844 }, hasTouch: true,
@@ -104,7 +104,7 @@ export async function phone(who, { keepsPages = false, look = LOOK, ...options }
     if (message.type() === 'error' && !/^Failed to load resource|font: download failed .* status=2152398850 /.test(message.text())) errors.push(message.text());
   });
   if (look !== 'garden') await context.addCookies([chosen('hh180-style', look)]);
-  if (who) await context.addCookies([await site.login(who)]);
+  if (who) await context.addCookies([await site.login(who, start)]);
   phones.push(context);
   return context;
 }

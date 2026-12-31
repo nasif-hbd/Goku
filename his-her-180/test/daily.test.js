@@ -3,14 +3,13 @@
 
 import { after, before, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { at, startApi } from './helpers.js';
+import { at, LOOKS, startApi } from './helpers.js';
 import { assertSound, tagsOf, textOf } from './html.js';
 
 let api;
 let his;
 let her;
 const DAY_TEN = at('2027-01-10 12:00');
-const LOOKS = { garden: '', dahlia: '; hh180-style=dahlia', coffee: '; hh180-style=coffee' };
 
 before(async () => { api = await startApi({ now: DAY_TEN }); });
 beforeEach(async () => {

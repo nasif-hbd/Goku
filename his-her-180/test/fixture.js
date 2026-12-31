@@ -3,6 +3,12 @@
 
 import { dateOf } from '../src/calendar.js';
 
+/** "29 January to 4 February", as the books have it for a week. */
+const datesOf = (week) => {
+  const [from, to] = [dateOf(week * 7 - 6), dateOf(Math.min(week * 7, 180))];
+  return `${from.date}${from.month === to.month ? '' : ` ${from.month}`} to ${to.date} ${to.month}`;
+};
+
 const range = (n) => Array.from({ length: n }, (_, i) => i + 1);
 
 /** Text that would run as a script if it were ever printed unescaped. */
@@ -73,7 +79,7 @@ function book(who) {
       [own]: { pdf: 9, kicker: `${who} own kicker`, title: ['Only', 'here.'], blocks: [{ t: 'p', x: [`${who} private words`] }] },
     },
     weeks: range(26).map((week) => ({
-      pdf: 9 + week, dates: `${who} dates ${week}`, title: [X(`week ${week}`), 'week.'], intro: [`${who} week intro ${week} `, X('intro')],
+      pdf: 9 + week, dates: datesOf(week), title: [X(`week ${week}`), 'week.'], intro: [`${who} week intro ${week} `, X('intro')],
       rows: [['Skin', X('skin row')], ['Strength', 'Twice'], ['Walks', 'Some'], ['Mind', 'Still']],
       ask: ['Together', `${who} question ${week}?`],
     })),

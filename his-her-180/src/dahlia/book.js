@@ -1,6 +1,7 @@
 // The pages of a book that aren't days or weeks.
 
-import { DAYS, today, weekDays, weekOf } from '../calendar.js';
+import { DAYS, weekDays, weekOf } from '../calendar.js';
+import { weekDates } from '../course.js';
 import { blocksOf } from '../blocks.js';
 import { whole } from '../document.js';
 import { flowerSwitch } from '../forms.js';
@@ -12,11 +13,10 @@ import { half } from './petals.js';
 
 /** The list of everything, in big letters. */
 export async function contentsPage(context) {
-  const { now, me: { who }, book } = context;
+  const { me: { who }, course, book } = context;
   const { contents, weekList, weeks } = book;
-  const day = today(now);
-  const current = day <= DAYS && weekOf(day);
-  const week = ({ title, dates }, i) => html`<li><a href="/week/${i + 1}"${i + 1 === current && html` class="now"`}><span class="hide">Week </span><b>${i + 1}</b> <span>${title.join(' ')}</span> <small>Day ${weekDays(i + 1)[0]}, ${together(dates)}</small></a></li>
+  const current = course.reached <= DAYS && weekOf(course.reached);
+  const week = ({ title }, i) => html`<li><a href="/week/${i + 1}"${i + 1 === current && html` class="now"`}><span class="hide">Week </span><b>${i + 1}</b> <span>${title.join(' ')}</span> <small>Day ${weekDays(i + 1)[0]}, ${together(weekDates(course, i + 1))}</small></a></li>
 `;
   return inside(context, {
     title: 'All pages',
@@ -50,7 +50,7 @@ export async function bookPage(context, id) {
     at: `/book/${id}`,
     look: 'a-page',
     body: html`${low(who, null, title.join(' '), together(kicker))}
-<div class="read">${blocksOf(blocks, { days: book.days, page: id, saved })}</div>
+<div class="read">${blocksOf(blocks, { days: book.days, course: context.course, page: id, saved })}</div>
 <nav class="near" aria-labelledby="near"><h2 id="near">${group.length > 1 ? labelOf(book, group[0]) : 'Around this page'}</h2>
 <ul>${near.map((other) => html`<li><a href="/book/${other}"${other === id && html` aria-current="page"`}>${titleOf(other)}</a></li>
 `)}</ul></nav>
@@ -78,13 +78,13 @@ ${half(who)}
 
 /** The book's last page, and today's page after Day 180. */
 export async function closingPage(context) {
-  const { env, now, me: { who }, book } = context;
+  const { env, me: { who }, course, book } = context;
   return inside(context, {
     title: 'The last page',
-    at: today(now) > DAYS ? '/today' : '/closing',
+    at: course.reached > DAYS ? '/today' : '/closing',
     look: 'closing',
     body: html`<section class="stage">
-${half(who, { today: today(now), done: await coloured(env, who) })}
+${half(who, { ...course, done: await coloured(env, who) })}
 ${when(whole(book.closing.text), html`<a href="/flower">My 180 days</a> <a href="/day/180">${together('Day 180')}</a>`)}</section>`,
   });
 }

@@ -84,14 +84,14 @@ const LAST_DAY = html`<text x="${HEART_X}" y="148.7">${DAYS}</text>`;
  * The full flower. `link` makes every dot open its day; without it the flower
  * is a single picture described by `label`. `done` is null for one that is kept private.
  */
-export function flower({ who, done, today = 0, link = false, numbers = false, label = '' }) {
+export function flower({ who, done, current = null, link = false, numbers = false, label = '' }) {
   const dots = done && DOTS.map(([x, y], i) => {
     const day = i + 1;
-    const classes = ['dot', PHOTO_DAYS.includes(day) && 'photo', day === today && 'now', done.has(day) && 'on'];
+    const classes = ['dot', PHOTO_DAYS.includes(day) && 'photo', day === current && 'now', done.has(day) && 'on'];
     const name = classes.filter(Boolean).join(' ');
     const mark = html`<circle cx="${x}" cy="${y}" r="8.5"/>${numbers && html`<text x="${x}" y="${(y + 2.8).toFixed(1)}">${day}</text>`}`;
     if (!link) return html`<g class="${name}">${mark}</g>`;
-    return html`<a href="/day/${day}" class="${name}" aria-label="${saysOf(day, { today, done })}">${mark}</a>`;
+    return html`<a href="/day/${day}" class="${name}" aria-label="${saysOf(day, { current, done })}">${mark}</a>`;
   });
   const role = link ? raw(' role="group" aria-label="The 180 days"') : html` role="img" aria-label="${label}"`;
   return html`<svg class="flower" viewBox="${VIEW}"${role}>${numbers && !link ? ON_PAPER : PLANTED[who]}${heart(numbers && LAST_DAY)}${dots ?? LINES}</svg>`;

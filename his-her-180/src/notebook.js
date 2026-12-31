@@ -1,15 +1,15 @@
 // What a person has written, for the pages that show it and the file that keeps it.
 
 import { cellsOf, lockedNote } from './blocks.js';
-import { dateOf, DAYS } from './calendar.js';
+import { DAYS } from './calendar.js';
 import { html } from './html.js';
 import { coloured, notes, written } from './records.js';
 
 const FILLED_IN = 'Filled-in pages';
-const PARTS = [FILLED_IN, ...new Set(Array.from({ length: DAYS }, (_, i) => dateOf(i + 1).month))];
 
 export const dayOf = (name) => Number(name.replace('day-', '')) || 0;
-export const partOf = (name) => (dayOf(name) ? dateOf(dayOf(name)).month : FILLED_IN);
+/** The month of a day, as its date is for the person whose `course` it is. */
+export const partOf = (course, name) => (dayOf(name) ? course.dateOf(dayOf(name)).month : FILLED_IN);
 /** Where the notes of a part are shown. */
 export const addressOf = (part) => `/notes/${part.toLowerCase().replaceAll(' ', '-')}`;
 
@@ -36,11 +36,12 @@ export const noteText = (name, { text, locked }) => (locked ? lockedNote
  * `names` of the parts that have something in them, the `part` that is shown with its `entries`, and the days that
  * are `done`. Null for a part that doesn't exist.
  */
-export async function notebook({ env, me: { who }, book }, asked) {
+export async function notebook({ env, me: { who }, course, book }, asked) {
   const [pages, done] = await Promise.all([written(env, who), coloured(env, who)]);
-  const parts = Map.groupBy(inBookOrder(book, pages), partOf);
+  const parts = Map.groupBy(inBookOrder(book, pages), (name) => partOf(course, name));
   const names = [...parts.keys()];
-  const part = asked ? PARTS.find((name) => addressOf(name) === `/notes/${asked}`) : names.at(-1);
+  const all = [FILLED_IN, ...new Set(Array.from({ length: DAYS }, (_, i) => partOf(course, `day-${i + 1}`)))];
+  const part = asked ? all.find((name) => addressOf(name) === `/notes/${asked}`) : names.at(-1);
   if (asked && !part) return null;
   return { names, part, done, entries: parts.has(part) ? await notes(env, who, parts.get(part)) : [] };
 }
