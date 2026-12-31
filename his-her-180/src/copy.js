@@ -96,7 +96,6 @@ async function copy(context) {
   const number = body?.part;
   if (!Number.isInteger(number) || number < 0 || number >= COPY_PARTS) return reply(400);
   const book = await bookOf(env, me.who);
-  if (!book) return reply(503);
   const answer = (...pieces) => reply(200, { name: `${me.who}180-${isoDate(now)}.html`, html: String(html`${pieces}`) });
 
   const [all, withNote] = await Promise.all([marks(env, me.who), written(env, me.who)]);

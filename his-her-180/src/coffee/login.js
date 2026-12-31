@@ -11,13 +11,12 @@ export const startPage = () => door({ title: 'Choose a password', body: saying('
 
 /**
  * A square and a circle are the two books to choose from. The one that is chosen fills with coffee, which
- * public/coffee.css can only do with what comes after the choice. `zip` is the name of the file the site was uploaded
- * as, if the set-up links came in it.
+ * public/coffee.css can only do with what comes after the choice.
  */
-export async function loginPage({ env, zip }, to) {
+export async function loginPage({ env }, to) {
   const salts = await saltsOf(env);
   const missing = ['his', 'her'].filter((who) => !salts[who]);
-  if (missing.length === 2) return door({ title: 'Choose your passwords', body: saying('First, choose your passwords', firstPassword(zip, missing)) });
+  if (missing.length === 2) return door({ title: 'Choose your passwords', body: saying('First, choose your passwords', firstPassword(missing)) });
 
   const choice = html`<div class="stage"><h1 id="whose">Whose book?</h1>
 <fieldset aria-labelledby="whose">${['his', 'her'].map((who) => radioFor(who, salts[who], who))}${['his', 'her'].map((who) => html`
@@ -27,7 +26,7 @@ export async function loginPage({ env, zip }, to) {
     look: 'log-in',
     body: html`${loginForm(to, choice)}
 ${missing.map((who) => html`<section class="other"><h2>${nameOf(who)} has no password yet</h2>
-${firstPassword(zip, [who])}</section>`)}
+${firstPassword([who])}</section>`)}
 ${forgotten}`,
   });
 }

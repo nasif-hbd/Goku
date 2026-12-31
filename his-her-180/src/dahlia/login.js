@@ -15,13 +15,12 @@ export const startPage = () => door({ title: 'Choose a password', body: asked('C
 
 /**
  * Each half of the flower is a book to choose. The other half turns green then, which public/dahlia.css can only do
- * with what comes after the choice. `zip` is the name of the file the site was uploaded as, if the set-up links came
- * in it.
+ * with what comes after the choice.
  */
-export async function loginPage({ env, zip }, to) {
+export async function loginPage({ env }, to) {
   const salts = await saltsOf(env);
   const missing = ['his', 'her'].filter((who) => !salts[who]);
-  if (missing.length === 2) return door({ title: 'Choose your passwords', body: asked('First, choose your passwords', firstPassword(zip, missing)) });
+  if (missing.length === 2) return door({ title: 'Choose your passwords', body: asked('First, choose your passwords', firstPassword(missing)) });
 
   const choice = html`<h1 id="whose">Whose book?</h1>
 <fieldset aria-labelledby="whose">${['his', 'her'].map((who) => radioFor(who, salts[who], who))}
@@ -32,7 +31,7 @@ ${dahlia()}${['his', 'her'].map((who) => html`
     look: 'door log-in',
     body: html`${loginForm(to, choice)}
 ${missing.map((who) => html`<section class="other"><h2>${nameOf(who)} has no password yet</h2>
-${firstPassword(zip, [who])}</section>`)}
+${firstPassword([who])}</section>`)}
 ${forgotten}`,
   });
 }

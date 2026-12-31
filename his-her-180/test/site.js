@@ -2,14 +2,13 @@
 // the test sets, for the tests in a real browser.
 
 import { spawn } from 'node:child_process';
-import { pbkdf2Sync } from 'node:crypto';
 import { once } from 'node:events';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DAY, migrations, secret, sha256, UPLOAD, uploadFor, uploadRows } from './helpers.js';
+import { DAY, migrations, secret, sha256, stretched, UPLOAD, uploadFor, uploadRows } from './helpers.js';
 
 const file = (name) => fileURLToPath(new URL(`../${name}`, import.meta.url));
 
@@ -40,11 +39,10 @@ function writeConfig(folder) {
   return path;
 }
 
-/** What Wrangler has to be told to run the edition that is tested. */
-function options(folder) {
-  if (!UPLOAD) return ['dev', '--local', '--config', writeConfig(folder)];
+/** These files as somebody has uploaded them, into a project with an empty database. Returns what Wrangler has to be told to run it. */
+function uploaded(folder, files) {
   mkdirSync(join(folder, 'upload'));
-  writeFileSync(join(folder, 'upload/_worker.js'), uploadFor({ entry: './entry.js', site: 'https://180.ylarena.online' }));
+  for (const [name, data] of Object.entries(files)) writeFileSync(join(folder, 'upload', name), data);
   return ['pages', 'dev', join(folder, 'upload'), '--d1', 'DB=his-her-180', '--compatibility-date', '2026-12-01'];
 }
 
@@ -57,19 +55,36 @@ async function untilReady(child) {
   }
 }
 
-/** The key public/account.js should work out from a password. */
-const stretched = (password, salt) => pbkdf2Sync(password, salt, 600_000, 32, 'sha256').toString('base64url');
-
-/** `request` is Playwright's, because it can talk to a site whose certificate nobody signed. */
-export async function startSite(request) {
-  const folder = mkdtempSync(join(tmpdir(), 'hh180-'));
+/** Runs Wrangler's copy of Cloudflare, with everything it keeps in `folder`. Returns { url, stop }. */
+async function serve(folder, options) {
   const [port, inspector] = [await freePort(), await freePort()];
-  const child = spawn(process.execPath, [file('node_modules/wrangler/bin/wrangler.js'), ...options(folder),
+  const child = spawn(process.execPath, [file('node_modules/wrangler/bin/wrangler.js'), ...options,
     '--persist-to', join(folder, 'state'), '--local-protocol', 'https',
     '--port', port, '--inspector-port', inspector], { cwd: folder, env: { ...process.env, CI: '1' } });
   await untilReady(child);
+  return {
+    url: `https://localhost:${port}`,
+    async stop() {
+      child.kill();
+      if (child.exitCode === null) await once(child, 'exit');
+      rmSync(folder, { recursive: true, force: true });
+    },
+  };
+}
 
-  const url = `https://localhost:${port}`;
+const newFolder = () => mkdtempSync(join(tmpdir(), 'hh180-'));
+
+/** The files of a zip, { name: bytes }, a moment after somebody has uploaded it for the first time. Returns { url, stop }. */
+export function startUpload(files) {
+  const folder = newFolder();
+  return serve(folder, uploaded(folder, files));
+}
+
+/** The edition that is tested. `request` is Playwright's, because it can talk to a site whose certificate nobody signed. */
+export async function startSite(request) {
+  const folder = newFolder();
+  const { url, stop } = await serve(folder, UPLOAD ? uploaded(folder, { '_worker.js': uploadFor({ entry: './entry.js', site: 'https://180.ylarena.online' }) })
+    : ['dev', '--local', '--config', writeConfig(folder)]);
   const ask = await request.newContext({ baseURL: url, ignoreHTTPSErrors: true });
   const sql = async (text, ...values) => {
     const answer = await ask.post('/__sql', { data: { text, values } });
@@ -77,7 +92,10 @@ export async function startSite(request) {
     return answer.json();
   };
   for (const statement of migrations()) await sql(statement);
-  if (UPLOAD) for (const row of uploadRows(secret())) await sql(...row);
+  if (UPLOAD) {
+    for (const row of uploadRows(secret())) await sql(...row);
+    await ask.get('/'); // It makes both accounts at the first visit. The tests make their own.
+  }
   let now = 0;
 
   return {
@@ -114,9 +132,7 @@ export async function startSite(request) {
     },
     async stop() {
       await ask.dispose();
-      child.kill();
-      if (child.exitCode === null) await once(child, 'exit');
-      rmSync(folder, { recursive: true, force: true });
+      await stop();
     },
   };
 }

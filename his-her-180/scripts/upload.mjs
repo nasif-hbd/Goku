@@ -1,24 +1,23 @@
 // Packs the site for Cloudflare's dashboard: one zip, which can be dropped there as it is.
-// Its files could be read by anyone if they ended up in the wrong place, so the books in them are sealed. What
-// opens them is only in the two set-up links, and those stand in the zip's list of files, as a comment. Whoever
-// unpacks a zip gets its files and nothing of that list, and only files are put online. The login page finds the
-// links in the zip again, see public/account.js. src/upload.js is what runs there.
+// Its files could be read by anyone if they ended up in the wrong place, so the books in them are sealed. Two passwords
+// open them, one for each person, and no file has those. They stand in the zip's list of files, as a comment: whoever
+// unpacks a zip gets its files and nothing of that list, and only files are put online. src/upload.js is what runs there.
 
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHash, createHmac, pbkdf2Sync, randomBytes, randomInt } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { buildSync } from 'esbuild';
 import { fingerprint, PEOPLE, SITE, Stop } from './cloudflare.mjs';
+import { WORDS } from './words.mjs';
 import { unzip, zip } from './zip.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
-/** What the zip is called. The login page asks for it by this name. */
+/** What the zip is called. */
 const ZIP = 'his-her-180-site.zip';
 
-const secret = () => randomBytes(32).toString('base64url');
 const sha256 = (data) => createHash('sha256').update(data).digest('hex');
 
 /** What src/seal.js opens. */
@@ -73,20 +72,38 @@ const migrations = () => readdirSync(join(root, 'migrations')).sort().map((name)
   statements: readFileSync(join(root, 'migrations', name), 'utf8').replace(/--.*$/gm, '').split(';').map((sql) => sql.trim()).filter(Boolean),
 }));
 
-/** One key for the books, and the secret at the end of each set-up link. */
-export const newKeys = () => ({ books: secret(), his: secret(), her: secret() });
+/** Five words, to be typed once on every device. Whoever wants to guess them has 2^50 tries to make. */
+function newPassword() {
+  const words = new Set();
+  while (words.size < 5) words.add(WORDS[randomInt(WORDS.length)]);
+  return [...words].join(' ');
+}
 
-/** What src/upload.js works with. Each link opens a copy of the key for the books. */
+/** One key for the books, and the password that each of the two begins with. */
+export const newKeys = () => ({ books: randomBytes(32).toString('base64url'), his: newPassword(), her: newPassword() });
+
+/**
+ * What the site needs to let somebody in with that password, without having it: what the browser has to stretch it with,
+ * how to tell if it was right, and the key of the books, which only a right one opens.
+ */
+function accountOf(who, keys) {
+  // The same in every version, so that the site can tell who has never chosen another. The login page shows it to
+  // everyone, and it says nothing about the key that it is made from.
+  const salt = createHmac('sha256', Buffer.from(keys.books, 'base64url')).update(`${who} salt`).digest().subarray(0, 16).toString('base64url');
+  const key = pbkdf2Sync(keys[who], salt, 600_000, 32, 'sha256').toString('base64url'); // as in public/account.js
+  return { salt, verifier: sha256(`${salt}.${key}`), sealed: seal(key, `${who} login`, keys.books) };
+}
+
+/** What src/upload.js works with. */
 export const contentsOf = ({ books, keys }) => ({
   site: SITE,
-  zip: ZIP,
   print: fingerprint(),
   files: files(),
   books: {
     id: `books ${sha256(keys.books).slice(0, 16)}`,
     ...Object.fromEntries(PEOPLE.map((who) => [who, seal(keys.books, `${who} book`, gzipSync(JSON.stringify(books[who])))])),
   },
-  links: Object.fromEntries(PEOPLE.map((who) => [sha256(keys[who]), { who, sealed: seal(keys[who], `${who} link`, keys.books) }])),
+  accounts: Object.fromEntries(PEOPLE.map((who) => [who, accountOf(who, keys)])),
   migrations: migrations(),
 });
 
@@ -122,10 +139,14 @@ project that has 180.ylarena.online, choose <b>Create a new deployment</b> and u
 </html>
 `;
 
-const linksText = (keys) => `${PEOPLE.map((who) => `${who}180: ${SITE}/start#${keys[who]}`).join('\n')}
+/** For whoever looks at the zip's list of files, and for unpack(). */
+const keysText = ({ books, his, her }) => `his180: ${his}
+her180: ${her}
 
-Whoever opens one of these links chooses the password for that book. Each works
-until that person has a password. Send nobody the other one's link, or this zip.
+These are the passwords that both people begin with. Whoever has this zip can
+read them here, so keep it to yourselves.
+
+books: ${books}
 `;
 
 /** npm run pack: the books and their keys are in `folder`, and the zip goes in `to`. */
@@ -136,17 +157,18 @@ export function pack({ folder, print, to = root }) {
     if (!existsSync(path)) throw new Stop(`private/${who}.json is missing. It’s never on GitHub. This takes it back out of the last\nzip that was made here:\n  npm run unpack -- ${ZIP}`);
     books[who] = JSON.parse(readFileSync(path, 'utf8'));
   }
-  // The same keys every time, so that a newer version opens the books without new links.
+  // The same keys every time, so that a newer version opens the books without new passwords.
   const kept = join(folder, 'keys.json');
   if (!existsSync(kept)) writeFileSync(kept, `${JSON.stringify(newKeys(), null, 2)}\n`);
   const keys = JSON.parse(readFileSync(kept, 'utf8'));
 
   const files = { '_worker.js': build(contentsOf({ books, keys })), 'index.html': WRONG_PLACE };
-  writeFileSync(join(to, ZIP), zip(files, { 'index.html': linksText(keys) }));
+  writeFileSync(join(to, ZIP), zip(files, { 'index.html': keysText(keys) }));
   print(`${ZIP} is ready for the Cloudflare dashboard. START-HERE.md says how.
 
-The two set-up links are in it as well, so whoever has this zip can open both
-books. Keep it to yourselves, and upload nothing else from here.`);
+Both people log in with the passwords in private/keys.json. They stand in the
+zip as well, where no upload takes them. So keep it to yourselves, and upload
+nothing else from here.`);
 }
 
 /** npm run unpack: makes private/ again out of a zip that pack() has made. */
@@ -154,7 +176,8 @@ export function unpack({ zip: bytes, folder, print }) {
   const made = new Map();
   try {
     const { files, comments } = unzip(bytes);
-    const tokens = Object.values(comments).join().match(/(?<=\/start#)[\w-]{43}/g);
+    const said = Object.fromEntries([...Object.values(comments).join().matchAll(/^(\w+): (.+)$/gm)].map(([, name, value]) => [name, value]));
+    const keys = { books: said.books, his: said.his180, her: said.her180 };
     // Everything that is sealed is one long word in the file, and only what a key was made for lets it in.
     const sealed = files['_worker.js'].toString().match(/(?<=")[\w+/]{60,}=*(?=")/g);
     const find = (key, about) => {
@@ -167,15 +190,10 @@ export function unpack({ zip: bytes, folder, print }) {
       }
       return null;
     };
-    const keys = { books: null };
-    for (const who of PEOPLE) {
-      keys[who] = tokens.find((token) => find(token, `${who} link`));
-      keys.books = find(keys[who], `${who} link`).toString();
-    }
     for (const who of PEOPLE) made.set(`${who}.json`, JSON.parse(gunzipSync(find(keys.books, `${who} book`))));
     made.set('keys.json', keys);
   } catch {
-    throw new Stop('This isn’t a zip that npm run pack has made, or it was unpacked and packed again since.\nThen the set-up links that were in it are gone, and nothing else opens the books.');
+    throw new Stop('This isn’t a zip that npm run pack makes now. Either it’s an older one, or it was unpacked and\npacked again, which loses the keys in its list of files.');
   }
   for (const name of made.keys()) {
     if (existsSync(join(folder, name))) throw new Stop(`private/${name} is there already. Move it somewhere else first.`);

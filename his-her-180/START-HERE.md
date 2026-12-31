@@ -28,22 +28,20 @@ Is the site online already, and is this a newer zip? Then step 3 is all there is
 3. Open https://180.ylarena.online. If something is still missing, the page there
    says what it is.
 
-## 4. Choose your passwords
+## 4. Log in
 
-1. On the site, press **Log in**. It says that neither book has a password yet.
-2. Press **Choose the zip** and choose `his-her-180-site.zip`, the one you've just
-   uploaded. The page finds a link for each book in it. The zip stays on your computer.
-3. Next to the other person's book, press **Copy the link**, and send it to them
-   privately. Whoever opens it chooses the password for that book.
-4. Next to your own, press **Choose a password**.
+Each book has a password from the start, five words in a row. You get both of them with
+the zip. Send the other person theirs privately.
 
-A link works until its person has a password. To copy the other one later, log in and
-open **Settings**. It's the same button with the same zip.
+On the site, press **Log in**, choose your book and type its password. That is all that
+either of you has to do.
 
-After that the phone stays logged in, in the browser where the password was chosen.
+After that the phone stays logged in for a year, in the browser where you logged in.
 Some apps, such as Messenger, open links in a small browser of their own. Its menu
-has a way to open the link in the phone's own browser. Use that before choosing a
-password.
+has a way to open the link in the phone's own browser. Use that before you log in.
+
+Until you change them, whoever has seen both passwords can open both books. To have one
+that nobody else knows, open **Settings** and choose your own.
 
 To open the site like an app, choose **Add to Home Screen** in the phone's browser.
 An iPhone may ask for the password once more there. If the old app is still on the
@@ -81,7 +79,8 @@ SELECT who, 'https://180.ylarena.online/start#' || substr(digest, 5) AS link FRO
 ```
 
 The link works once, for 14 days, and lets that person choose a new password. Days
-and notes stay.
+and notes stay. It only works once one of you has logged in. Until then, the passwords
+that came with the zip are the way in.
 
 **A copy of what you've recorded.** On the site, open **Settings** and press **Save a
 copy**. You get one file with your coloured days, your ticks and everything you've
@@ -111,14 +110,14 @@ old app.
 
 ## Good to know
 
-- **Keep the zip to yourselves, and only the newest one.** The two links in it open the
-  books. Cloudflare doesn't get them, because they aren't in one of its files but in
-  the list of what is in the zip.
+- **Keep the zip to yourselves, and only the newest one.** It has the passwords that both
+  of you began with, and they open the books in it. Cloudflare doesn't get them, because
+  they aren't in one of its files but in the list of what is in the zip.
 - **Upload it as it is.** In its files the books are sealed. Anything else you upload
-  can be read by whoever finds its address. And a zip that was unpacked and packed again
-  has no links in it any more.
-- **A newer version is made from the newest zip**, so don't lose it. The site itself
-  doesn't need it any more once both of you have a password.
+  can be read by whoever finds its address.
+- **A newer version is made from the newest zip**, so don't lose it. One that was unpacked
+  and packed again won't do, because that loses the passwords in it. The site itself
+  doesn't need the zip any more once it is uploaded.
 - **Never delete the database `his-her-180`.** It holds the days, the notes and the
   passwords, and the keys that open the notes and the books.
 - **Who can read the notes.** On the site, only the person who wrote them. But whoever

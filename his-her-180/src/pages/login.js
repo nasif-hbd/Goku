@@ -19,15 +19,14 @@ ${garden}</div>
 export const startPage = () => door({ title: 'Choose a password', body: html`<h1>Choose a password</h1>
 ${startForm}` });
 
-/** `zip` is the name of the file the site was uploaded as, if the set-up links came in it. */
-export async function loginPage({ env, zip }, to) {
+export async function loginPage({ env }, to) {
   const salts = await saltsOf(env);
   const missing = ['his', 'her'].filter((who) => !salts[who]);
   if (missing.length === 2) {
     return door({
       title: 'Choose your passwords',
       body: html`<h1>First, choose your passwords</h1>
-${firstPassword(zip, missing)}`,
+${firstPassword(missing)}`,
     });
   }
 
@@ -37,7 +36,7 @@ ${firstPassword(zip, missing)}`,
     body: html`<h1>Log in</h1>
 ${loginForm(to, html`<fieldset><legend>Whose book?</legend>${choice('his')}${choice('her')}</fieldset>`)}
 ${missing.map((who) => html`<section class="other"><h2>${nameOf(who)} has no password yet</h2>
-${firstPassword(zip, [who])}</section>`)}
+${firstPassword([who])}</section>`)}
 ${forgotten}`,
   });
 }

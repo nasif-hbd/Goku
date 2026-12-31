@@ -6,7 +6,7 @@ import * as copies from './copy.js';
 import { fileAt } from './files.js';
 import { goTo, guarded, reply, show } from './http.js';
 import { pagesFor } from './looks.js';
-import { broken, locked, lost } from './messages.js';
+import { broken, lost } from './messages.js';
 import * as records from './records.js';
 
 const OPEN = new Map(Object.entries(accounts.open));
@@ -62,11 +62,12 @@ function parsed(text) {
 }
 
 /**
- * `bookOf(env, who)` gives a person's book in the format of tools/README.md, or null while it's locked; `now`
- * returns milliseconds. `onLink(env, token)` hears of every set-up link before it's looked up, and says
- * whether it may be used. `zip` is the name of the file this site was uploaded as, if the links came in it.
+ * `bookOf(env, who)` gives a person's book in the format of tools/README.md; `now` returns milliseconds.
+ * `onLink(env, token)` hears of every set-up link before it's looked up, and says whether it may be used.
+ * `onLogin(env, who, key)` hears of every password that is tried. If the site came with passwords, `given` has the salt
+ * of each, { his, her }: an account that still has the same one has never had another password.
  */
-export function createApp({ bookOf, now = Date.now, onLink = async () => true, zip = null }) {
+export function createApp({ bookOf, now = Date.now, onLink = async () => true, onLogin = async () => {}, given = {} }) {
   async function api(request, env, url) {
     const handler = OPEN.get(url.pathname) ?? MEMBERS.get(url.pathname);
     if (!handler || request.method !== 'POST') return reply(404);
@@ -79,7 +80,7 @@ export function createApp({ bookOf, now = Date.now, onLink = async () => true, z
     const me = await accounts.session(request, env, time);
     // A page says whose it is. One left open by her can't save into his book once he has logged in.
     if (MEMBERS.has(url.pathname) && (!me || (body?.who ?? me.who) !== me.who)) return reply(401);
-    return handler({ request, env, now: time, body, me, bookOf, onLink });
+    return handler({ request, env, now: time, body, me, bookOf, onLink, onLogin });
   }
 
   async function pages(request, env, url) {
@@ -89,7 +90,7 @@ export function createApp({ bookOf, now = Date.now, onLink = async () => true, z
     if (!make && !['/', '/login', '/start'].includes(path)) return show(request, env, look.message(lost), 404);
     const time = now();
     const me = await accounts.session(request, env, time);
-    const context = { env, now: time, me, zip };
+    const context = { env, now: time, me, given };
 
     if (path === '/') return show(request, env, await look.openPage(context));
     if (path === '/start') return show(request, env, look.startPage());
@@ -99,9 +100,7 @@ export function createApp({ bookOf, now = Date.now, onLink = async () => true, z
       return me ? goTo(to) : show(request, env, await look.loginPage(context, to));
     }
     if (!me) return goTo(`/login?to=${encodeURIComponent(path)}`);
-    const book = await bookOf(env, me.who);
-    if (!book) return show(request, env, look.message(locked(me.who, zip)), 503);
-    const page = await make(look, { ...context, book });
+    const page = await make(look, { ...context, book: await bookOf(env, me.who) });
     return page ? show(request, env, page) : show(request, env, look.message(lost), 404);
   }
 

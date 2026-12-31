@@ -7,7 +7,7 @@ import { fileAt, folderOf } from '../src/files.js';
 import { DOTS } from '../src/flower.js';
 import { page } from '../src/pages/layout.js';
 import { books } from './fixture.js';
-import { at, SITE, startApi, UPLOAD } from './helpers.js';
+import { at, SITE, startApi } from './helpers.js';
 import { assertSays, assertSound, bookTexts, crawl, linksOf, nameOf, SWITCH, tagsOf, textOf, typedCells, typedNote } from './html.js';
 
 let api;
@@ -216,9 +216,7 @@ test('while nobody has used a set-up link, the login page says how to begin and 
   const { html } = await open('/login');
   assert.match(textOf(html), /First, choose your passwords Neither book has one yet\./);
   assert.deepEqual(tagsOf(html).filter((t) => t.name === 'form' || t.attrs.type === 'password'), []);
-  // Only a site that came as a zip can ask for it. test/upload.test.js looks at what it does then.
-  assert.equal(/\bzip\b/.test(html), UPLOAD);
-  if (!UPLOAD) assert.match(textOf(html), /Each has its own set-up link\. Open yours to choose a password\.$/);
+  assert.match(textOf(html), /Each has its own set-up link\. Open yours to choose a password\.$/);
 });
 
 // Every page
@@ -689,7 +687,7 @@ test('settings are as true on a computer as on a phone, and for both books', asy
 test('the ring around today is no outline: Safari before 16.4 draws those with square corners, also around a round day', () => {
   const style = readFileSync(new URL('../public/app.css', import.meta.url), 'utf8').replace(/^@media \(forced-colors: active\) \{[\s\S]*?^\}$/gm, '');
   const drawn = [...style.matchAll(/([^{}]*)\{([^{}]*)\}/g)].filter(([, , rules]) => /outline: *[1-9]/.test(rules)).map(([, names]) => names.trim().split('\n').at(-1));
-  assert.ok(drawn.length > 3);
+  assert.ok(drawn.length > 2);
   assert.deepEqual(drawn.filter((names) => !names.split(/, */).every((name) => /:focus/.test(name))), [], 'only what has the focus gets an outline');
   assert.match(style, /\.here::before[^{}]*\{[^}]*border: 2px solid var\(--accent\)/);
 });

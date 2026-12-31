@@ -3,19 +3,15 @@
 
 import { saltsOf } from './accounts.js';
 import { COPY_PARTS } from './copy.js';
-import { nameOf } from './document.js';
-import { flowerSwitch, passwordForm, zipFor } from './forms.js';
+import { flowerSwitch, passwordForm } from './forms.js';
 import { html } from './html.js';
 import { flowerIsOn } from './records.js';
 import { lookChoices } from './switch.js';
 
 /** `look` is the name of the look that shows it, and `what` is what it draws a person's days as. It still needs to know whether this device shows dark pages. */
-export async function settingsFor({ env, zip, me: { who } }, look, what) {
+export async function settingsFor({ env, given, me: { who } }, look, what) {
   const [salts, isOn] = await Promise.all([saltsOf(env), flowerIsOn(env, who)]);
-  const other = who === 'his' ? 'her' : 'his';
-  return (dark) => html`${zip && !salts[other] && html`<section><h2>${nameOf(other)} has no password yet</h2>
-${zipFor(zip, [other], html`<p>Its set-up link is in the zip that you put online. Choose the zip, copy the link and send it.</p>`)}</section>
-`}<section><h2>What it looks like</h2>
+  return (dark) => html`<section><h2>What it looks like</h2>
 <div class="look-open">${lookChoices(look, dark)}</div>
 ${flowerSwitch(isOn, what)}</section>
 <section id="copy"><h2>Save a copy</h2>
@@ -28,5 +24,5 @@ ${flowerSwitch(isOn, what)}</section>
 <button type="button" class="button quiet" data-act="logout-others">Log out everywhere else</button></div>
 <p class="status" role="status"></p></section>
 <section><h2>Change your password</h2>
-${passwordForm(who, salts[who])}</section>`;
+${passwordForm(who, salts[who], salts[who] === given[who])}</section>`;
 }

@@ -112,7 +112,7 @@ test('tapping twice saves a password once', async () => {
 
 test('a set-up link that is missing, too old or can’t be checked says so', async () => {
   const context = await phone();
-  await says(await open(context, '/start'), 'Open the set-up link you were sent.');
+  await says(await open(context, '/start'), 'Open the link you were sent.');
   await says(await open(context, `${await site.link('his', -1)}`), GONE);
 
   const page = await context.newPage();
@@ -156,7 +156,7 @@ test('a wrong password says so, and the right one opens the page that was asked 
   await page.keyboard.press('Tab');
   await page.keyboard.type('not my password');
   await page.keyboard.press('Enter');
-  await says(page, 'That password isn’t right.');
+  await says(page, 'That isn’t the password for her180.');
   await expect(page.getByLabel('Password', { exact: true })).toBeFocused();
   await page.keyboard.press('ControlOrMeta+A');
   await page.keyboard.type(PASSWORD);
@@ -237,6 +237,18 @@ test('changing the password works, twice in a row too', async () => {
   await other.waitForURL('/today');
 });
 
+test('a password copied out of a message may have a space at either end', async () => {
+  await site.account('her', PASSWORD);
+  const page = await open(await phone(), '/login?to=/settings');
+  await logIn(page, 'her', ` ${PASSWORD}\u00a0`);
+  await page.waitForURL('/settings');
+  await change(page, `${PASSWORD} `, ' a second password ');
+  await says(page, 'Password changed.');
+  const other = await open(await phone(), '/login');
+  await logIn(other, 'her', 'a second password');
+  await other.waitForURL('/today');
+});
+
 test('when the answer to a new password gets lost, the page says so and trying again ends well', async () => {
   const lost = 'No answer came back, so your password may have changed already. Check your connection, then tap the button again.';
   const changeAndLose = async () => {
@@ -274,7 +286,7 @@ test('logging out clears drafts and the back button shows nothing', async () => 
   await press(page, 'Log out');
   await page.waitForURL('/');
   assert.equal(await noteOf('her'), 'only for me', 'saved on the way out');
-  assert.deepEqual(await kept(page), ['hh180:his:day-9'], 'only hers are gone');
+  assert.deepEqual(await page.evaluate(() => Object.keys(localStorage)), ['hh180:his:day-9'], 'only hers are gone');
 
   await page.goBack();
   await expect(page).toHaveURL('/login?to=%2Ftoday');

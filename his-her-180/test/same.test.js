@@ -170,9 +170,7 @@ inEach('the pages that anyone can open let people in the same way', async (look,
       assert.equal(titleOf(second), titleOf(first), `${when}: ${path}`);
       const fields = (html) => tagsOf(part(html, 'form')).filter((t) => t.name === 'input').map(({ attrs: { id: _, ...attrs } }) => attrs);
       assert.deepEqual(fields(second), fields(first), `${when}: ${path}`);
-      // The one without an address leads to a first password, once a script has found it in the zip.
-      for (const to of linksOf(second)) assert.ok(['/', '/login', undefined].includes(to), `${path} links to ${to}`);
-      assert.deepEqual(linksOf(second).filter((to) => !to), linksOf(first).filter((to) => !to), path);
+      for (const to of linksOf(second)) assert.ok(['/', '/login'].includes(to), `${path} links to ${to}`);
     }
   };
   await compare('both have a password');

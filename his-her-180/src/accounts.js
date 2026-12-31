@@ -141,12 +141,13 @@ export async function saltsOf(env) {
 }
 
 async function login(context) {
-  const { env, now, body, request } = context;
+  const { env, now, body, request, onLogin } = context;
   if (!fits(body, { who: WHO, key: KEY })) return reply(400);
   const [made, device] = await Promise.all([newToken(), deviceOf(context)]);
   const limits = device.knows.includes(body.who) ? [byDevice(device)] : [byAddress(request), byAccount(body.who)];
   const minutes = await countTry(context, limits);
   if (minutes) return reply(429, { minutes });
+  await onLogin(env, body.who, body.key);
 
   // Compared as it is stored, so a password changed at this moment can't leave the old one logged in.
   const salt = await saltOf(env, body.who);

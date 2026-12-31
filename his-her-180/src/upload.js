@@ -1,9 +1,9 @@
 // The site as one file, to upload in Cloudflare's dashboard. scripts/upload.mjs makes it.
 //
-// Nobody types commands there or keeps secrets, and whatever is uploaded could be handed out by mistake. So
-// the file has the books only sealed, and nothing in it opens them. Two set-up links do that: they go to the
-// two people, not into the file. The first one that is opened hands the site the key, which it keeps in its
-// database, together with a key for the notes that it makes by itself.
+// Nobody types commands there or keeps secrets, and whatever is uploaded could be handed out by mistake. So the file has
+// the books only sealed, and nothing in it opens them. The two passwords do that, which don't stand in it either: the
+// first right one that somebody logs in with opens the key of the books. The site keeps that in its database, together
+// with a key for the notes that it makes by itself.
 
 import { digest } from './accounts.js';
 import { createApp } from './app.js';
@@ -14,8 +14,6 @@ import { guarded, reply, show } from './http.js';
 import { pagesFor } from './looks.js';
 import { broken, elsewhere, noDatabase } from './messages.js';
 import { unseal } from './seal.js';
-
-const LINK_LASTS = 14 * 86_400_000;
 
 /** A key in the database, or null. */
 const kept = (db, name) => db.prepare('SELECT value FROM keys WHERE name = ?').bind(name).first('value');
@@ -32,17 +30,34 @@ async function noteKey(db) {
 const unpacked = (bytes) => new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
 
 /** `contents` is what scripts/upload.mjs puts together; `now` returns milliseconds. */
-export function createUpload({ site, zip, print, files, books, links, migrations }, { now = Date.now } = {}) {
+export function createUpload({ site, print, files, books, accounts, migrations }, { now = Date.now } = {}) {
   const assets = createAssets(files);
   // What this copy of the site has found out already. Cloudflare starts new ones whenever it likes.
   let own = null;
   const open = {};
+
+  /**
+   * Both can log in from the first visit on, with the passwords that came with this version. As long as nobody has
+   * opened its books, no other password could do that, so these replace any from before. From then on they only count
+   * for an account that isn't there yet.
+   */
+  async function makeAccounts(db) {
+    const locked = 'NOT EXISTS (SELECT 1 FROM keys WHERE name = ?1)';
+    await db.batch([
+      db.prepare(`DELETE FROM sessions WHERE ${locked}`).bind(books.id),
+      ...Object.entries(accounts).map(([who, { salt, verifier }]) => db.prepare(
+        `INSERT INTO accounts (who, salt, verifier) VALUES (?2, ?3, ?4) ON CONFLICT (who) DO UPDATE
+         SET salt = excluded.salt, verifier = excluded.verifier WHERE ${locked} AND accounts.verifier <> excluded.verifier`)
+        .bind(books.id, who, salt, verifier)),
+    ]);
+  }
 
   /** The site's own database and the key for the notes in it, or { others } if there's none for it. */
   async function records(env) {
     if (!own) {
       const { name, others } = await ownDatabase(env, migrations);
       if (!name) return { others };
+      await makeAccounts(env[name]);
       own = { name, key: await noteKey(env[name]) };
     }
     return { DB: env[own.name], NOTE_KEY: own.key };
@@ -51,38 +66,35 @@ export function createUpload({ site, zip, print, files, books, links, migrations
   async function bookOf(env, who) {
     if (!open[who]) {
       const key = await kept(env.DB, books.id);
-      if (!key) return null;
+      if (!key) throw new Error('The key of the books is gone from the database, so everyone has to log in anew.');
       open[who] = await unpacked(await unseal(key, `${who} book`, books[who]));
     }
     return open[who];
   }
 
+  /** Hears of every try at a password. The first right one brings along what opens the books. */
+  async function onLogin(env, who, key) {
+    if (await kept(env.DB, books.id)) return;
+    const found = await unseal(key, `${who} login`, accounts[who].sealed);
+    if (!found) return;
+    await env.DB.prepare('INSERT INTO keys (name, value) VALUES (?, ?) ON CONFLICT DO NOTHING')
+      .bind(books.id, new TextDecoder().decode(found)).run();
+  }
+
+  /** For set-up links that were made in the database's console, as START-HERE.md says. They have to wait until the books are open. */
   async function onLink(env, token) {
-    const id = await digest(token);
     await env.DB.batch([
-      // Links that were made in the database's console, as START-HERE.md says. The newest ends the ones before it.
+      // The newest ends the ones before it.
       env.DB.prepare(`DELETE FROM links WHERE EXISTS (SELECT 1 FROM links AS newer
                       WHERE newer.who = links.who AND newer.digest LIKE 'new-%' AND newer.expires_at > links.expires_at)`),
       // Only this is kept of one that has been opened.
-      env.DB.prepare("UPDATE links SET digest = ?1 WHERE digest = 'new-' || ?2").bind(id, token),
+      env.DB.prepare("UPDATE links SET digest = ?1 WHERE digest = 'new-' || ?2").bind(await digest(token), token),
     ]);
-    if (Object.hasOwn(links, id)) {
-      const { who, sealed } = links[id];
-      const key = new TextDecoder().decode(await unseal(token, `${who} link`, sealed));
-      await env.DB.batch([
-        // Good until its person has a password. After that it only counts for whoever is first to open the books.
-        env.DB.prepare(`INSERT INTO links (digest, who, expires_at) SELECT ?1, ?2, ?3
-                        WHERE NOT EXISTS (SELECT 1 FROM accounts WHERE who = ?2) OR NOT EXISTS (SELECT 1 FROM keys WHERE name = ?4)
-                        ON CONFLICT (digest) DO UPDATE SET expires_at = excluded.expires_at`)
-          .bind(id, who, now() + LINK_LASTS, books.id),
-        env.DB.prepare('INSERT INTO keys (name, value) VALUES (?, ?) ON CONFLICT DO NOTHING').bind(books.id, key),
-      ]);
-    }
-    // Any other link has to wait until the books are open.
     return await kept(env.DB, books.id) !== null;
   }
 
-  const app = createApp({ bookOf, now, onLink, zip });
+  const given = Object.fromEntries(Object.entries(accounts).map(([who, { salt }]) => [who, salt]));
+  const app = createApp({ bookOf, now, onLink, onLogin, given });
 
   return {
     async fetch(request, env) {

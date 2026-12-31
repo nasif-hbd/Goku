@@ -1,7 +1,7 @@
 import { saltsOf } from '../accounts.js';
 import { COPY_PARTS } from '../copy.js';
 import { nameOf } from '../document.js';
-import { flowerSwitch, passwordForm, zipFor } from '../forms.js';
+import { flowerSwitch, passwordForm } from '../forms.js';
 import { html } from '../html.js';
 import { icon } from '../icons.js';
 import { flowerIsOn } from '../records.js';
@@ -9,9 +9,8 @@ import { lookChoices } from '../switch.js';
 import { head, inside } from './layout.js';
 
 export async function settingsPage(context) {
-  const { env, zip, me: { who } } = context;
+  const { env, given, me: { who } } = context;
   const [salts, isOn] = await Promise.all([saltsOf(env), flowerIsOn(env, who)]);
-  const other = who === 'his' ? 'her' : 'his';
   return inside(context, {
     title: 'Settings',
     at: '/settings',
@@ -23,10 +22,7 @@ export async function settingsPage(context) {
       under: 'What the open page shows, how this device looks, and what you take with you.',
     })}
 <div class="columns even"><div>
-${zip && !salts[other] && html`<section class="card"><p class="caps">The other book</p>
-<h2>${nameOf(other)} has no password yet</h2>
-${zipFor(zip, [other], html`<p>Its set-up link is in the zip that you put online. Choose the zip, copy the link and send it.</p>`)}</section>
-`}<section class="card"><p class="caps">Your site</p>
+<section class="card"><p class="caps">Your site</p>
 <h2>What it looks like</h2>
 <div class="look-open">${lookChoices('garden', dark)}</div>
 ${flowerSwitch(isOn)}</section>
@@ -44,7 +40,7 @@ ${flowerSwitch(isOn)}</section>
 <p class="status" role="status"></p></section>
 <section class="card"><p class="caps">Your password</p>
 <h2>Change your password</h2>
-${passwordForm(who, salts[who])}</section>
+${passwordForm(who, salts[who], salts[who] === given[who])}</section>
 </div></div>`,
   });
 }

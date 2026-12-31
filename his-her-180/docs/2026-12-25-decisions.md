@@ -206,26 +206,18 @@ it is, so that way needs a file of its own.
 - **The site can also be one file that is uploaded in the dashboard.** It makes its own
   database ready and needs no command. Cost: two ways online, and the tests have to run
   for both.
-- **The books in that file are sealed**, and the key isn't in it. The first set-up link
-  that is opened brings the key. Cost: about 2 ms each time Cloudflare starts a copy of
-  the site.
+- **The books in that file are sealed**, and the key isn't in it. Whoever comes in first
+  brings the key. Cost: about 2 ms each time Cloudflare starts a copy of the site.
 - **The keys for the books and the notes are in the database.** There's nowhere else to
   keep them without somebody typing them in. Cost: whoever has the Cloudflare login could
   open the notes. With the other way they would need one more step.
 - **Any name does for the database's connection**, and a database with other tables in it
   is left alone. Cost: the site looks at each one when it starts.
-- **The two links that come with the upload don't run out.** Until one has been opened
-  nobody could make another. Cost: they have to be kept private until both people have a
-  password. After that they do nothing on the site, but they still open the books in the zip
-  they came with.
-- **They are in the zip itself**, and the login page finds them there. Before, they came in a
-  file of their own, and the page only said that such links exist. Cost: some code that reads
-  a zip in the browser, and the zip has to be kept as private as the links were.
-- **They stand in the zip's list of files, not in a file.** Whatever is a file would be
-  uploaded, and could be read by anyone if the worker didn't run. Cost: they are gone from a
-  zip that was unpacked and packed again.
-- **Nobody can choose a password without a link**, also while no password is set. "The first
-  one to come gets the book" would let a stranger have it. Cost: one more step at the start.
+- **What opens the books stands in the zip's list of files, not in a file.** Whatever is a
+  file would be uploaded, and could be read by anyone if the worker didn't run. Cost: it is
+  gone from a zip that was unpacked and packed again.
+- **Nobody gets in without something they were sent**, not even on the very first visit. "The
+  first one to come gets the book" would let a stranger have it. Cost: something to send.
 - **`npm run unpack` makes `private/` again out of the zip**, so that the zip is the only
   thing to keep. Cost: none.
 - **A forgotten password takes one line in the database's console**, which makes a link and
@@ -288,6 +280,34 @@ for one switch that has all three looks and light and dark.
   connection there's a moment in which a note can be typed into already. Until now, those
   words were only saved with the next key. Cost: none.
 - **One more font**, which only devices with the third look load. Cost: about 32 KB there.
+
+## Nothing to do but log in (31 December)
+
+"They must have to just log in. Nothing else." Before, an upload came with two links, and
+the login page found them once somebody had chosen the zip there. With such a link each
+person chose their first password.
+
+- **An uploaded site has both accounts from its first visit**, with passwords that were made
+  together with the zip. Cost: whoever sends them knows both. The settings say so for as long
+  as somebody has the password they were given, because "Only shown to you" stands below
+  every note.
+- **The password brings the key of the books**, as the link did before. The file has that key
+  twice, each time sealed with what the browser makes of one of the passwords. Cost: if the
+  file ever got out, the books would only be as safe as the two passwords.
+- **So each password is five words out of 1,024**, drawn by the computer. That makes 2^50, and
+  a single try is slow work. Cost: about 30 letters to type or paste, once on every device.
+- **A password that somebody has chosen stays**, whatever is uploaded later. Those of the zip
+  count for whoever has none yet, and for both as long as nobody has opened the books of that
+  version. Cost: a version with new keys starts with its own passwords again.
+- **What a password is mixed with doesn't come from the password.** The login page shows it
+  to everyone, so it could be used to guess faster. It comes from the key of the books, is
+  the same in every version, and tells the site who still has the password they were given.
+  Cost: none.
+- **The emailed code of the app before stays away.** With it, too, one would only log in. But
+  it takes settings at Cloudflare that no zip can bring along, with both email addresses, and
+  it can't stay logged in for six months. Cost: two passwords to send, once.
+- **A space at either end of a password doesn't count**, because one often comes along when a
+  password is copied out of a message. Cost: none.
 
 ## Code and tests
 

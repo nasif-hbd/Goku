@@ -110,7 +110,7 @@ async function saveNote({ env, now, body, me, bookOf }) {
   if (typeof page !== 'string' || typeof text !== 'string' || !Number.isSafeInteger(rev) || rev < 0) return reply(400);
   if (text.length > LONGEST_NOTE) return reply(413);
   const book = await bookOf(env, me.who);
-  if (!book || !env.NOTE_KEY) return reply(503);
+  if (!env.NOTE_KEY) return reply(503);
   if (!takesNote(book, page)) return reply(404);
   if (page.startsWith('day-') && Number(page.slice(4)) > today(now)) return reply(403);
 

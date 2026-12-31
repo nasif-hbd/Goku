@@ -1,0 +1,67 @@
+// Once somebody has uploaded the one zip, both people just log in. In a real browser, on a site that was uploaded a
+// moment ago and has an empty database. All that these tests know about it is the zip, as npm run pack makes it.
+
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, before } from 'node:test';
+import { pack } from '../scripts/upload.mjs';
+import { expect, LAPTOP, logIn, open, phone, playwright, press, says, test } from './browser.js';
+import { books } from './fixture.js';
+import { startUpload } from './site.js';
+import { unzip } from './unzip.js';
+
+let upload;
+const passwords = {};
+const folder = mkdtempSync(join(tmpdir(), 'hh180-'));
+
+before(async () => {
+  if (!playwright) return;
+  const [from, to] = ['private', 'made'].map((name) => join(folder, name));
+  for (const path of [from, to]) mkdirSync(path);
+  for (const who of ['his', 'her']) writeFileSync(join(from, `${who}.json`), JSON.stringify(books[who]));
+  pack({ folder: from, to, print() {} });
+  const { files, comments } = unzip(readFileSync(join(to, readdirSync(to)[0])));
+  for (const [, who, password] of comments['index.html'].matchAll(/^(his|her)180: (.+)$/gm)) passwords[who] = password;
+  upload = await startUpload(files);
+});
+after(async () => {
+  await upload?.stop();
+  rmSync(folder, { recursive: true, force: true });
+});
+
+const visit = async (path, options) => open(await phone(null, { baseURL: upload.url, ...options }), path);
+
+test('once the zip is uploaded, both just log in', async () => {
+  for (const [who, kind] of [['his', LAPTOP], ['her', {}]]) {
+    const page = await visit('/', kind);
+    await page.getByRole('link', { name: 'Log in' }).click();
+    await logIn(page, who, passwords[who]);
+    await page.waitForURL('/today');
+    await expect(page.locator('body')).toHaveAttribute('data-who', who);
+    await page.goto('/cover');
+    await says(page, `${who} first line`);
+  }
+});
+
+test('whoever changes the password they were given has one that nobody else knows', async () => {
+  const page = await visit('/login?to=/settings');
+  await logIn(page, 'her', passwords.her);
+  await page.waitForURL('/settings');
+  const given = page.getByText('You still have the password you were given');
+  await expect(given).toBeVisible();
+  await page.getByLabel('Current password').fill(passwords.her);
+  await page.getByLabel('New password').fill('words of her own');
+  await press(page, 'Change password');
+  await says(page, 'Password changed.');
+  await expect(given).toBeHidden();
+  await page.reload();
+  await expect(page.getByLabel('Current password')).toBeVisible();
+  await expect(given).toHaveCount(0);
+
+  const other = await visit('/login');
+  await logIn(other, 'her', passwords.her);
+  await says(other, 'That isn’t the password for her180.');
+  await logIn(other, 'her', 'words of her own');
+  await other.waitForURL('/today');
+});

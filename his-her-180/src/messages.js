@@ -1,6 +1,5 @@
 // What the site says where it has no page to show. Each is { title, says, body } for a look to make a page of.
 
-import { zipFor } from './forms.js';
 import { html } from './html.js';
 
 const toFirst = html`<a class="button" href="/">Go to the first page</a>`;
@@ -19,15 +18,6 @@ export const broken = {
   body: html`<p>The site couldn’t reach its records. What you’ve saved is still there. Try again in a few minutes.</p>
 ${toFirst}`,
 };
-
-/** For somebody whose book needs a new set-up link first. See src/upload.js. */
-export const locked = (who, zip) => ({
-  title: 'Your book is locked',
-  says: 'Your book is still locked',
-  passwords: true,
-  body: html`<p>This version of the site came with new set-up links. The first one that’s opened unlocks both books. Yours is in the zip that was put online. Your days and notes are still there.</p>
-${zipFor(zip, [who])}`,
-});
 
 // What an upload in Cloudflare's dashboard says while something is missing. See START-HERE.md.
 

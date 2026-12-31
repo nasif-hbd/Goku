@@ -2,7 +2,7 @@
 // the test sets and, unless told otherwise, made-up books.
 
 import { readdirSync, readFileSync } from 'node:fs';
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, pbkdf2Sync, randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { buildSync } from 'esbuild';
 import { convertV4MiniflareOptions, Miniflare } from 'miniflare';
@@ -17,6 +17,8 @@ export const at = (text) => Date.parse(`${text.replace(' ', 'T')}:00+06:00`);
 
 export const secret = (bytes = 32) => randomBytes(bytes).toString('base64url');
 export const sha256 = (text) => createHash('sha256').update(text).digest('hex');
+/** The key public/account.js should work out from a password. */
+export const stretched = (password, salt) => pbkdf2Sync(password, salt, 600_000, 32, 'sha256').toString('base64url');
 
 const path = (name) => fileURLToPath(new URL(name, import.meta.url));
 
@@ -31,7 +33,7 @@ export function migrations(files = readdirSync(path('../migrations')).sort()) {
  * dashboard instead, see src/upload.js. It has to do the same.
  */
 export const UPLOAD = process.env.EDITION === 'upload';
-/** What opens that file: the key of the books, and the secret of each set-up link. */
+/** What opens that file: the key of the books, and the password that each of the two begins with. */
 export const KEYS = newKeys();
 
 /** That file, with the tests' back doors unless `entry` is the real one. */
@@ -68,8 +70,8 @@ export async function startApi({ now = at('2027-01-10 12:00'), noteKey = secret(
   await db.batch(migrations().map((sql) => db.prepare(sql)));
   if (UPLOAD) await db.batch(uploadRows(noteKey).map(([sql, ...values]) => db.prepare(sql).bind(...values)));
 
-  const send = (method, to, { site = SITE, body, stream, cookie, origin = SITE, ip = '203.0.113.5', headers = {} } = {}) =>
-    mf.dispatchFetch(site + to, {
+  async function send(method, to, { site = SITE, body, stream, cookie, origin = SITE, ip = '203.0.113.5', headers = {} } = {}) {
+    const response = await mf.dispatchFetch(site + to, {
       method,
       redirect: 'manual',
       headers: {
@@ -82,6 +84,10 @@ export async function startApi({ now = at('2027-01-10 12:00'), noteKey = secret(
       body: stream ? new Blob([JSON.stringify(body)]).stream() : body === undefined ? undefined : JSON.stringify(body),
       ...(stream && { duplex: 'half' }), // sent bit by bit, without saying how long it is
     });
+    // Read at once. What Miniflare hands over loses its body as soon as Node clears away the answer it was made from.
+    const content = await response.arrayBuffer();
+    return new Response(content.byteLength ? content : null, response);
+  }
 
   const api = {
     db,
@@ -127,6 +133,7 @@ export async function startApi({ now = at('2027-01-10 12:00'), noteKey = secret(
     stop: () => mf.dispose(),
   };
   await api.setNow(now);
+  if (UPLOAD) await api.get('/'); // It makes both accounts at the first visit. The tests make their own.
   return api;
 }
 

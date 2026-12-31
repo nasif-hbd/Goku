@@ -442,7 +442,7 @@ h1:has(em), .title:has(em) { text-wrap-style: pretty; }
 .all-days .key { justify-content: flex-start; }
 
 /* The book's own pages */
-.card > h2 + p { margin-top: .35rem; }
+.card > h2 + p, [data-given] { margin-top: .35rem; }
 .points { list-style: none; }
 .points li { position: relative; padding-left: 1.75rem; }
 .points li + li { margin-top: .6rem; }
@@ -600,14 +600,14 @@ article h2 a:hover { color: var(--link); }
 .way-in { display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: calc(6rem + env(safe-area-inset-top)) calc(var(--edge) + env(safe-area-inset-right)) 3rem var(--edge); background: var(--card); }
 .way-in > * { width: 100%; max-width: 25rem; margin-inline: auto; }
 .door h1 { margin-bottom: 1.2rem; font-size: 2.125rem; line-height: 1.2; letter-spacing: -.036em; }
-.way-in > p, .way-in .ask p:not(.hint) { color: var(--muted); }
-.way-in > .small { margin-top: 1.6rem; color: var(--soft); }
+.way-in > p { color: var(--muted); }
+.way-in > .small { margin-top: 1.6rem; color: var(--soft); text-wrap-style: balance; }
 form label { display: block; margin-top: 1.1rem; font-size: .875rem; font-weight: 700; }
-form input:not([type=radio], [type=checkbox], .hide), .found input { display: block; width: 100%; min-height: 3rem; margin-top: .4rem; padding: .5rem .95rem; border: 1px solid var(--tap); border-radius: .55rem; background: var(--ground); font-size: 1rem; }
+form input:not([type=radio], [type=checkbox], .hide) { display: block; width: 100%; min-height: 3rem; margin-top: .4rem; padding: .5rem .95rem; border: 1px solid var(--tap); border-radius: .55rem; background: var(--ground); font-size: 1rem; }
 form input:focus-visible { outline-offset: 1px; border-radius: .55rem; }
 form .button { margin-top: 1.3rem; }
 .door form .button { width: 100%; min-height: 3rem; }
-form .status:not(:empty), [data-zip] .status:not(:empty) { margin-top: 1rem; padding: .75rem .95rem; border-radius: .5rem; background: var(--rose); color: var(--text); }
+form .status:not(:empty) { margin-top: 1rem; padding: .75rem .95rem; border-radius: .5rem; background: var(--rose); color: var(--text); }
 fieldset { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; border: 0; }
 legend { margin-bottom: .5rem; font-size: .875rem; font-weight: 700; white-space: nowrap; }
 form .pick { position: relative; margin: 0; }
@@ -627,22 +627,6 @@ form .reveal { display: flex; align-items: center; gap: .6rem; min-height: 2.75r
 .reveal input { width: 1.5rem; height: 1.5rem; accent-color: var(--accent); }
 .other { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
 .other p { margin-top: .3rem; color: var(--muted); }
-.card [data-zip] { margin-top: .35rem; }
-.ask > * + .button { margin-top: 1.2rem; }
-.file { position: relative; overflow: hidden; }
-.file input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 0; }
-.file:focus-within { outline: 3px solid var(--accent); outline-offset: 3px; }
-[data-zip] .hint { margin-top: .7rem; }
-.found { margin-top: .3rem; }
-.found:focus { outline: none; }
-.found ul { margin-top: 1rem; list-style: none; }
-.found li { padding: 1rem 0 1.15rem; border-top: 1px solid var(--line); }
-.found li:only-child { padding: 0; border: 0; }
-.found li:only-child bdi { display: none; } /* the heading above says whose it is */
-.found bdi { font-size: 1.25rem; font-weight: 700; letter-spacing: -.035em; }
-.found bdi b { margin-left: .1em; color: var(--link); font-size: .72em; font-weight: 600; vertical-align: .3em; }
-.found .buttons { margin-top: .6rem; }
-.found input { margin-top: .8rem; }
 
 /* Large screens */
 @media (min-width: 96.875rem) {

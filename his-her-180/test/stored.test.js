@@ -25,6 +25,7 @@ const SEALED = 'PD0+P0BBQkNERUZHl3i/EFLT9VcKD4+KkKrak0W7EFXCK5KphLhEYL8ZtssDj6al
 let api;
 before(async () => {
   api = await startApi({ now: at('2027-01-10 12:00'), noteKey: NOTE_KEY });
+  await api.clear(); // An upload has made both accounts already.
   const later = at('2027-12-01 12:00');
   for (const [sql, ...values] of [
     ["INSERT INTO accounts (who, salt, verifier, coloured) VALUES ('her', ?, ?, '[3]')", SALT, VERIFIER],

@@ -47,9 +47,11 @@ they are missing. Putting the site online needs them.
   1 January 2027. Days still to come can be read and not recorded.
 - **Passwords** are stretched in the browser, because Cloudflare's free plan allows
   10 ms of processing per request. The server stores a hash of the result.
+- **Two accounts** are all there is. A site that was uploaded has both from its first
+  visit, with passwords that were made together with the zip. Commands make a set-up link
+  for each instead, where that person chooses a password.
 - **Set-up links** work once, for 14 days, and only until a newer one is made. The
-  database has only their hash. The two in the zip for the dashboard work until their
-  person has a password.
+  database has only their hash. They are also the way back in for a forgotten password.
 - **Notes** are encrypted, each one for its person and page (`src/seal.js`). Each save
   carries the version it was typed on, so an older copy never replaces a newer one.
   Until the site has a note, it is kept in the browser.
@@ -68,20 +70,21 @@ they are missing. Putting the site online needs them.
 | The books | sealed in that file | in the Worker, as they are |
 | Tables | made by the site on its first visit | made by Wrangler |
 | Key for the notes | in the database | a secret of the Worker |
-| First set-up links | in the zip that is uploaded | printed at the end |
+| To log in the first time | a password for each, made with the zip | a set-up link for each, printed at the end |
 | New set-up link | a line for the database's console | `npm run link` |
 
 For the dashboard there is one zip. In it, `_worker.js` has everything: the code,
 `public/`, `migrations/` and the two books. A file that is uploaded in the dashboard is
 handed out to whoever asks for it, if it ends up in the wrong place. So the books are
-sealed, and what opens them is in none of the files. It comes with the first set-up link
-that is opened, and stays in the database from then on (`src/upload.js`,
-`scripts/upload.mjs`).
+sealed, and what opens them is in none of the files. The first of the two passwords that
+somebody logs in with opens them, and the database keeps their key from then on
+(`src/upload.js`, `scripts/upload.mjs`).
 
-The two links stand in the zip's own list of files, as a comment about one of them
-(`scripts/zip.mjs`). Cloudflare gets the files without that list. While someone has no
-password yet, the login page and the settings let you choose the zip, and find the links
-in it without sending it anywhere (`findLinks` in `public/account.js`).
+Each password is five words of `scripts/words.mjs`. Both stay the same from one zip to the
+next. They are in `private/keys.json`, and in the zip's own list of files, as a comment
+about one of them (`scripts/zip.mjs`). Cloudflare gets the files without that list. They
+only count for somebody who has never chosen another, and the settings say so for as long
+as that is the case.
 
 The reasons are in [docs/2026-12-25-design.md](docs/2026-12-25-design.md), and what was
 decided while building in [docs/2026-12-25-decisions.md](docs/2026-12-25-decisions.md).
@@ -94,7 +97,7 @@ Node.js 22.12 or newer.
 |---|---|
 | `npm ci` | Installs the tools |
 | `npm test` | Runs all tests |
-| `npm run pack` | Makes `his-her-180-site.zip` for the dashboard. It opens both books, so it stays private |
+| `npm run pack` | Makes `his-her-180-site.zip` for the dashboard. It has both passwords in it, so it stays private |
 | `npm run unpack -- his-her-180-site.zip` | Makes `private/` again out of such a zip |
 | `npm run online` | Puts the site online, or a newer version of it |
 | `npm run link -- his` | Prints a new set-up link, here for `his` |
@@ -112,8 +115,9 @@ npx playwright install chromium webkit firefox
 ```
 
 They run in Chromium. For Safari's engine or Firefox, set `TEST_BROWSER` to `webkit`
-or `firefox`. Logging in and saving are tested in Garden. With `LOOK` set to `dahlia` or
-`coffee` the same tests run in that look. The other files choose their look themselves:
+or `firefox`. Logging in, the first visits after an upload, and saving are tested in
+Garden. With `LOOK` set to `dahlia` or `coffee` the same tests run in that look. The other
+files choose their look themselves:
 
 | File | What it tests |
 |---|---|
