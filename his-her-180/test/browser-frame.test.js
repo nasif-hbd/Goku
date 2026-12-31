@@ -101,6 +101,21 @@ test('on a small laptop the whole menu is in view, and the page beside it scroll
   }
 });
 
+test('the whole menu is in view in windows of any height, also with as many pages as a real book has', async () => {
+  const page = await open(await phone('her', LAPTOP), '/today');
+  const count = await menuOf(page).evaluate((menu) => {
+    const list = menu.querySelectorAll('ul')[1];
+    while (list.children.length < 9) list.prepend(list.firstElementChild.cloneNode(true));
+    return menu.querySelectorAll('li').length;
+  });
+  assert.equal(count, 17);
+  for (let height = 590; height <= 1200; height += 10) {
+    await page.setViewportSize({ width: 1366, height });
+    const over = await menuOf(page).evaluate((menu) => menu.scrollHeight - menu.clientHeight);
+    assert.equal(over, 0, `too long by ${over} px in a window ${height} px high`);
+  }
+});
+
 test('in a very low window the menu shows the entry of this page', async () => {
   const page = await open(await phone('her', { ...LAPTOP, viewport: { width: 1000, height: 320 } }), '/settings');
   await expect(menuOf(page).getByRole('link', { name: 'Settings' })).toBeInViewport({ ratio: 1 });

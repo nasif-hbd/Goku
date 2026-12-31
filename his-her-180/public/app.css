@@ -772,7 +772,7 @@ pre { margin: .6rem 0; padding: .8rem 1rem; overflow-wrap: anywhere; white-space
   .closing .flower { width: 10rem; }
 }
 /* Low windows, such as a browser on a small laptop: the whole menu stays in view. */
-@media (min-width: 43.76rem) and (max-height: 62rem) {
+@media (min-width: 43.76rem) and (max-height: 71rem) {
   .menu { padding-top: calc(1.5rem + env(safe-area-inset-top)); padding-bottom: calc(.8rem + env(safe-area-inset-bottom)); }
   .menu ul { gap: .1rem; }
   .menu li a { min-height: 2.25rem; padding-block: .3rem; }
@@ -781,11 +781,11 @@ pre { margin: .6rem 0; padding: .8rem 1rem; overflow-wrap: anywhere; white-space
   .motto { margin-bottom: .5rem; }
   .menu .promise { padding-top: .6rem; }
 }
-@media (min-width: 43.76rem) and (max-height: 53rem) {
+@media (min-width: 43.76rem) and (max-height: 61rem) {
   .motto { display: none; }
   .menu ul ~ ul ~ ul { margin-top: auto; }
 }
-@media (min-width: 43.76rem) and (max-height: 45rem) {
+@media (min-width: 43.76rem) and (max-height: 54rem) {
   .menu { padding-top: calc(1.1rem + env(safe-area-inset-top)); padding-bottom: calc(.5rem + env(safe-area-inset-bottom)); }
   .menu .brand { font-size: 1.5rem; }
   .menu .tag { margin-bottom: .7rem; }
@@ -794,9 +794,16 @@ pre { margin: .6rem 0; padding: .8rem 1rem; overflow-wrap: anywhere; white-space
   .menu li .icon { width: 1.0625rem; height: 1.0625rem; }
   .menu .caps { margin-block: .5rem .25rem; padding-top: .55rem; }
   .menu .promise { display: none; }
+}
+@media (min-width: 43.76rem) and (max-height: 45rem) {
   .bar { min-height: 3.9rem; }
   .inside main { padding-top: 1.5rem; }
   .outside .bar { min-height: 4.4rem; }
+}
+@media (min-width: 43.76rem) and (max-height: 43rem) {
+  .menu .tag { display: none; }
+  .menu .brand { margin-bottom: .6rem; }
+  .menu li a { min-height: 1.75rem; padding-block: .2rem; }
 }
 @media (min-width: 60.01rem) and (max-height: 45rem) {
   .all-days .whole text { display: none; } /* too small to read in a flower that fits this window */
