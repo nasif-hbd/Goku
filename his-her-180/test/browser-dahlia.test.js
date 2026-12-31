@@ -246,3 +246,21 @@ test('on a laptop the two big words of the first page touch the flower, and the 
   await page.reload();
   assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('main')).color), 'rgb(241, 248, 234)', 'as light on green as by day');
 });
+
+test('in the calendar a paused day stands in line with the others, with a line through its date', async () => {
+  const page = await open(await phone('her', STILL), '/flower');
+  await site.sql("UPDATE courses SET start = 1, pauses = '[[5,7]]' WHERE who = 'her'");
+  await page.reload();
+  const [paused, other] = await page.evaluate(() => {
+    const numberOf = (cell) => {
+      const range = document.createRange();
+      range.selectNodeContents(cell);
+      const { top, bottom } = range.getBoundingClientRect();
+      return (top + bottom) / 2;
+    };
+    const cell = document.querySelector('.cell.paused');
+    const next = [...document.querySelectorAll('.cell:not(.paused)')].find((e) => e.getBoundingClientRect().top === cell.getBoundingClientRect().top);
+    return [numberOf(cell), numberOf(next)];
+  });
+  assert.ok(Math.abs(paused - other) < 1, `the date of a pause is ${paused - other} px lower`);
+});

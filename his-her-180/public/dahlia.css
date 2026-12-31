@@ -313,8 +313,8 @@ use.on, .dot.on { fill: var(--petal); color: var(--fold); }
 .cell.on { background: var(--on); color: var(--ink-on); }
 .cell.now { background: var(--blank); color: var(--on-blank); box-shadow: inset 0 0 0 .2rem var(--ink); }
 .cell.now.on { background: var(--on); color: var(--ink-on); }
-.cell.paused { background: none; color: var(--soft); font-weight: 500; }
-.cell.paused::before { content: ''; grid-area: 1 / 1; width: 1.7rem; border-top: .1rem solid; }
+.cell.paused { position: relative; background: none; color: var(--soft); font-weight: 500; }
+.cell.paused::before { content: ''; position: absolute; top: calc(50% - .05rem); left: calc(50% - .85rem); width: 1.7rem; border-top: .1rem solid; }
 a.cell:hover { text-decoration: underline; }
 .cell:focus-visible { border-radius: 50%; }
 .from-2 { grid-column: 2; } .from-3 { grid-column: 3; } .from-4 { grid-column: 4; } .from-5 { grid-column: 5; } .from-6 { grid-column: 6; } .from-7 { grid-column: 7; }
