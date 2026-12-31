@@ -157,6 +157,9 @@ its style, screen by screen. None of its code is used.
 - **One note open in two tabs is the same text in both.** What is typed in one appears in
   the other, and one choice between two copies counts for both. Before, the tab where
   something was typed last could put aside what was typed in the first. Cost: none.
+- **A page that was on its way while a note was saved is loaded once more.** When the
+  link was tapped right after the last word, or a second tab was just loading, the note
+  could be missing there until the next page. Cost: such a page loads twice.
 - **While something is being pressed, an answer waits.** What is said under a note moves
   everything below it, and a click on a button there missed it. Cost: it can be said a
   second later.

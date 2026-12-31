@@ -637,6 +637,76 @@ test('a tab that has missed what was typed in another one shows it as soon as it
   await expect(box(two)).toHaveValue('a walk');
 });
 
+/**
+ * The page at `path` is made before the site saves a note, and comes after the answer to that: as when a link is tapped
+ * right after the last word, or a second tab is loading. `one` saves the note, and `two` opens the page.
+ */
+async function overtake(one, two, path) {
+  let made;
+  const isMade = new Promise((done) => { made = done; });
+  await one.route('**/api/note', async (route) => {
+    await isMade;
+    await route.continue();
+  });
+  let isFirst = true;
+  await two.route(`**${path}`, async (route) => {
+    if (!isFirst) return route.continue();
+    isFirst = false;
+    const response = await route.fetch();
+    made();
+    await new Promise((next) => setTimeout(next, 400)); // the note is saved now, and the page before this one knows it
+    return route.fulfill({ response });
+  });
+}
+
+test('a page that was on its way while a note was saved has the note as well', async () => {
+  const context = await phone('her');
+  for (const [path, text] of [['/notes', 'a walk'], ['/notes/january', 'a walk and tea'], ['/today', 'a walk, tea and a book']]) {
+    const page = await open(context, '/today');
+    await overtake(page, page, path);
+    await write(page, text);
+    await page.goto(path);
+    if (path === '/today') await expect(box(page)).toHaveValue(text);
+    else await says(page, text);
+    await page.close();
+  }
+
+  const [one, two] = [await open(context, '/today'), await context.newPage()];
+  await overtake(one, two, '/today');
+  await write(one, 'only tea');
+  await two.goto('/today');
+  await expect(box(two)).toHaveValue('only tea');
+});
+
+test('a page is loaded once more only if a note on it was saved meanwhile, and never more than that', async () => {
+  const page = await open(await phone('her'), '/today');
+  const asked = [];
+  page.on('request', (request) => asked.push(new URL(request.url()).pathname));
+  const loads = (path) => asked.splice(0).filter((each) => each === path).length;
+  await write(page, 'a walk');
+  await saved(page);
+  await page.goto('/notes');
+  await page.waitForTimeout(300);
+  assert.equal(loads('/notes'), 1, 'the note was there before');
+
+  await page.goto('/today');
+  await overtake(page, page, '/flower');
+  await write(page, 'a walk and tea');
+  await page.goto('/flower');
+  await page.waitForTimeout(300);
+  assert.equal(loads('/flower'), 1, 'the flower shows no notes');
+
+  // The clock of this device has been put back since, so what was saved before seems to come later.
+  await page.evaluate(() => {
+    const { page, at } = JSON.parse(localStorage.getItem('hh180-saved'));
+    localStorage.setItem('hh180-saved', JSON.stringify({ page, at: at + 3_600_000 }));
+  });
+  await page.goto('/notes');
+  await page.waitForTimeout(600);
+  assert.equal(loads('/notes'), 3, 'loaded, asked for again, and loaded again');
+  await says(page, 'a walk and tea');
+});
+
 test('two copies of a note in two tabs: one choice is enough', async () => {
   for (const [choice, text] of [['Keep what I typed', 'on the bus'], ['Use the other copy', 'at home']]) {
     await site.sql('DELETE FROM notes');

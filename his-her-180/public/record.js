@@ -5,6 +5,7 @@
 
 const { who } = document.body.dataset;
 const READER = 'hh180'; // whose book this browser has open, for its other tabs
+const SAVED = 'hh180-saved'; // which note this browser saved last, and when
 const DRAFTS = `hh180:${who}:`;
 const LONG_AWAY = 10 * 60_000;
 
@@ -217,8 +218,10 @@ async function sendDraft(page) {
 
     const there = mine ? answer.text : text;
     const latest = draftOf(page);
-    if (latest?.text === there) dropDraft(page);
-    else if (latest) keepDraft(page, { ...latest, rev: answer.rev });
+    if (latest?.text === there) {
+      store(SAVED, JSON.stringify({ page, at: Date.now() }));
+      dropDraft(page);
+    } else if (latest) keepDraft(page, { ...latest, rev: answer.rev });
   }
   return { ...answer, status: 200 };
 }
@@ -418,7 +421,7 @@ action('logout', async (button) => {
   const { status } = await post('/api/logout');
   if (status !== 200) return ['You may still be logged in. Check your connection, then try again.'];
   for (const page of draftPages()) dropDraft(page);
-  localStorage.removeItem(READER);
+  for (const key of [READER, SAVED]) localStorage.removeItem(key);
   location.replace('/');
 });
 
@@ -481,8 +484,18 @@ addEventListener('pageshow', (event) => { if (event.persisted && stillMine()) re
 addEventListener('storage', stillMine);
 addEventListener('storage', tellBar);
 
+/** Loads this page again if a note on it was saved while it was on its way: right before its link was tapped, or in another tab. */
+function catchUpWithSaved() {
+  const { page, at } = JSON.parse(localStorage.getItem(SAVED)) ?? {};
+  const isHere = location.pathname.startsWith('/notes') || document.querySelector(`[data-note="${page}"]`);
+  if (!isHere || !(at > performance.timeOrigin)) return;
+  localStorage.removeItem(SAVED); // once is enough, also where the clock has been put back since
+  refresh();
+}
+
 if (who) {
   tellBar();
+  catchUpWithSaved();
   const before = draftPages().length;
   sendOtherDrafts().then((left) => { if (left.length < before && location.pathname.startsWith('/notes')) location.reload(); });
 }
