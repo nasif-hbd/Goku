@@ -79,7 +79,7 @@ after(async () => {
 export const SCREENS = [
   [null, ['/', ...WAYS_IN, '/start', '/nothing-here']],
   ['her', ['/today', '/day/9', '/day/30', '/day/180', '/week/2', '/flower', '/book', '/book/how', '/book/opening', '/cover',
-    '/closing', '/notes', '/water', '/notebook', '/notebook/new', '/companion', '/settings']],
+    '/closing', '/notes', '/together', '/cycle', '/water', '/notebook', '/notebook/new', '/companion', '/settings']],
 ];
 export const LAPTOP = { viewport: { width: 1366, height: 599 }, isMobile: false, hasTouch: false };
 export const STILL = { reducedMotion: 'reduce' };

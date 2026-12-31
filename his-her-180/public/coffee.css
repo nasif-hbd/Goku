@@ -421,6 +421,30 @@ summary::-webkit-details-marker { display: none; }
 .asked .small { margin-top: .5rem; }
 
 /* Water, the notebook and the companion */
+/* The period tracker: how things stand, three months, and what was written down */
+.stands-at { font-size: 1.1rem; } .stands-at b { font-size: 2.4rem; letter-spacing: -.03em; line-height: 1.2; }
+.stands-at + p { margin-top: .5rem; }
+.moons { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 1.4rem 1.8rem; margin-top: 1.6rem; }
+.moon > b { display: block; margin-bottom: .4rem; }
+.moon p { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .2rem 0; margin: 0; max-width: none; text-align: center; font-size: .9375rem; font-variant-numeric: tabular-nums; }
+.nights span { width: 2rem; max-width: 100%; margin-inline: auto; border: .1rem solid transparent; border-radius: 50%; line-height: 1.8rem; }
+.nights .red, .key .red::before { background: var(--done); color: var(--on-done); font-weight: 700; }
+.nights .due, .key .due::before { border: .1rem dashed var(--tap); }
+.nights .now, .key .now::before { box-shadow: 0 0 0 .12rem var(--page), 0 0 0 .25rem var(--ink); font-weight: 700; }
+.moons + .key { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; margin-top: 1.1rem; color: var(--soft); font-size: .9375rem; }
+.moons + .key span::before { content: ''; display: inline-block; width: .8rem; height: .8rem; margin-right: .5rem; border-radius: 50%; vertical-align: -.08em; }
+.spans { display: block; } .spans li { align-items: flex-start; padding-block: .55rem; }
+.spans p { margin: 0; min-width: 0; } .spans p span { display: block; min-width: 0; font-size: .9375rem; }
+[data-part=cycle] h3 { margin-top: 1.9rem; }
+[data-part=cycle] .buttons { margin-top: 1.1rem; }
+/* The two of them side by side */
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4rem; }
+.one { min-width: 0; }
+.one h3 { font-size: 1.35rem; letter-spacing: -.02em; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 13rem)); gap: 1.4rem; margin-top: 1.4rem; }
+.two .tiles { width: 100%; height: auto; }
+.facts { line-height: 1.5; }
+.facts b { font-size: 1.6rem; letter-spacing: -.02em; }
 .log { margin-top: 1.4rem; }
 .log li { display: flex; align-items: center; gap: 1rem; min-height: 2.9rem; border-top: .06rem solid var(--ground); }
 .log span { min-width: 3.4rem; color: var(--soft); font-variant-numeric: tabular-nums; }
@@ -601,6 +625,7 @@ h1 em[translate=no] { display: block; font-size: min(1em, 9.8vw); white-space: n
   .log-in h1 { font-size: 2.6rem; }
   .outside .page h1 { font-size: 2.7rem; }
 
+  .together .stage { display: grid; align-content: center; } .two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.4rem; margin-top: 2.4rem; }
   .contents .stage, .a-page .stage, .all-notes .stage, .settings .stage, .room .stage { padding-top: calc(var(--head) + 1.2rem); }
   .contents h1, .a-page h1, .all-notes h1, .settings h1, .room h1 { font-size: min(3.3rem, 4.4vw); }
   .when h1 + p { margin-top: .8rem; }

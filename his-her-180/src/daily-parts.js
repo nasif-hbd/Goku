@@ -9,13 +9,13 @@ import { icon } from './icons.js';
 import { MOODS, TIMES } from './plan.js';
 
 const line = html`<p class="status" role="status"></p>`;
-const part = (name, inside, more) => html`<div data-part="${name}"${more}>${inside}</div>
+export const part = (name, inside, more) => html`<div data-part="${name}"${more}>${inside}</div>
 ${line}`;
 
 // Water
 
 /** 1.25 for 1,250 ml. */
-const litres = (ml) => String(Math.round(ml / 10) / 100);
+export const litres = (ml) => String(Math.round(ml / 10) / 100);
 /** "1 litre", "0.75 litres" */
 export const inLitres = (ml) => `${litres(ml)} ${litres(ml) === '1' ? 'litre' : 'litres'}`;
 const amount = (ml) => (ml < 1000 ? `${ml} ml` : inLitres(ml));
@@ -127,7 +127,7 @@ export function runOf(done, current) {
   while (done.has(last - count)) count++;
   return count;
 }
-const runText = (count) => (count > 1 ? `${count} days in a row` : '');
+export const runText = (count) => (count > 1 ? `${count} days in a row` : '');
 
 /** On a day's page, where public/record.js changes it when the day is coloured in: with it and without. One day alone isn't a row. */
 export function runLine(done, current, day) {

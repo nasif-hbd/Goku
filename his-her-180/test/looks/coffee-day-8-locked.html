@@ -21,7 +21,7 @@
 <p class="saved" hidden></p>
 <nav aria-label="Menu"><ul>
 <li><a href="/today">Today</a></li>
-<li class="wide"><a href="/week/2">Week</a></li>
+<li class="wide"><a href="/together">Together</a></li>
 <li><a href="/water">Water</a></li>
 <li><a href="/flower">180 days</a></li>
 <li><a href="/notes">Notes</a></li>
@@ -68,7 +68,8 @@
 <p class="small">A glass is 250 ml</p>
 <div class="buttons"><button type="button" class="button" data-do="drink"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Add a glass</button></div></div>
 <p class="status" role="status"></p>
-<p><a class="onward" href="/water">Reminders and other amounts</a></p></section>
+<p><a class="onward" href="/water">Reminders and other amounts</a></p>
+<p class="small"><bdi translate="no">his180</bdi> can see this and your coloured days. <a href="/together">Together</a></p></section>
 <section class="day-mood"><h2>How do you feel?</h2>
 <div data-part="mood" data-day="8"><div class="moods" role="group" aria-label="How you feel">
 <button type="button" data-do="mood" data-mood="low" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8.7 9.7v.6M15.3 9.7v.6M8.3 16.3c1-1.5 2.3-2.2 3.7-2.2s2.7.7 3.7 2.2"/></svg><span>Low</span></button>
@@ -95,6 +96,20 @@
 <section class="note"><h2><label for="note">Your note</label></h2>
 <p class="hint">Something is written here, but it can’t be opened: the key that locks notes has changed. Putting the old key back opens it again.</p>
 <p class="hint" id="hint">Only shown to you</p></section>
+<section class="day-answers"><details><summary><h2>Your cycle</h2></summary>
+<div data-part="cycle" data-day="8"><p class="stands-at"><b>Day 28</b> of your cycle</p>
+
+<div class="buttons"><button type="button" class="button" data-do="cycle-start" aria-pressed="false">It started on this day</button></div>
+
+<div class="asked"><p id="cycle-flow">Flow</p>
+<div class="choices" role="group" aria-labelledby="cycle-flow"><button type="button" data-do="cycle-flow" data-value="spotting" aria-pressed="false">Spotting</button> <button type="button" data-do="cycle-flow" data-value="light" aria-pressed="false">Light</button> <button type="button" data-do="cycle-flow" data-value="medium" aria-pressed="false">Medium</button> <button type="button" data-do="cycle-flow" data-value="heavy" aria-pressed="false">Heavy</button> </div></div>
+<div class="asked"><p id="cycle-pain">Pain</p>
+<div class="choices" role="group" aria-labelledby="cycle-pain"><button type="button" data-do="cycle-pain" data-value="none" aria-pressed="false">None</button> <button type="button" data-do="cycle-pain" data-value="mild" aria-pressed="false">Mild</button> <button type="button" data-do="cycle-pain" data-value="medium" aria-pressed="false">Medium</button> <button type="button" data-do="cycle-pain" data-value="strong" aria-pressed="false">Strong</button> </div></div>
+<div class="asked"><p id="cycle-signs">Also</p>
+<div class="choices" role="group" aria-labelledby="cycle-signs"><button type="button" data-do="cycle-signs" data-value="headache" aria-pressed="false">Headache</button> <button type="button" data-do="cycle-signs" data-value="tired" aria-pressed="false">Tired</button> <button type="button" data-do="cycle-signs" data-value="bloated" aria-pressed="false">Bloated</button> <button type="button" data-do="cycle-signs" data-value="skin" aria-pressed="false">Spots</button> <button type="button" data-do="cycle-signs" data-value="tender" aria-pressed="false">Sore breasts</button> <button type="button" data-do="cycle-signs" data-value="back" aria-pressed="false">Sore back</button> <button type="button" data-do="cycle-signs" data-value="moody" aria-pressed="false">Up and down</button> </div></div>
+</div>
+<p class="status" role="status"></p>
+<p><a class="onward" href="/cycle">Calendar and earlier ones</a></p></details></section>
 <section class="day-answers"><details><summary><h2>Weather notes</h2></summary>
 <p class="small">If you like, for yourself.</p>
 <div data-part="answers" data-day="8"><div class="asked"><p id="ask-rain">Did it start to rain?</p>
@@ -110,7 +125,7 @@
 <nav class="ways" aria-label="Before and after"><a rel="prev" href="/day/7">Day 7</a> <a rel="next" href="/day/9">Day 9</a></nav>
 </div>
 </main>
-<footer class="end"><nav class="more" aria-label="More"><ul><li><a href="/week/2">Week 2</a></li> <li><a href="/notebook">Notebook</a></li> <li><a href="/companion">Companion</a></li></ul></nav>
+<footer class="end"><nav class="more" aria-label="More"><ul><li><a href="/week/2">Week 2</a></li> <li><a href="/together">Together</a></li> <li><a href="/cycle">Your cycle</a></li> <li><a href="/notebook">Notebook</a></li> <li><a href="/companion">Companion</a></li></ul></nav>
 <p>Only your login opens this book.</p>
 <p><a href="/"><bdi translate="no">his &amp; her 180</bdi></a></p></footer>
 </body>

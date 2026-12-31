@@ -33,6 +33,17 @@ list of all pages has them anyway. `pictures` gives a page its icon, by its name
 `src/icons.js`; without one it gets a book. Where the file is missing, the menu has the
 first pages of the book's own contents.
 
+## A period tracker
+
+A book with `cycle` in the same file gets one, at `/cycle` and on the page of every day. `page` is the
+page of the book that belongs to it, and can be left out:
+
+```json
+{ "her": { "cycle": { "page": "page id" } } }
+```
+
+If the book had private questions called `start`, `flow` and `pain` before, their answers are taken over.
+
 ## Private questions
 
 The same file can give a book questions about a day, for its own reader. They are folded
@@ -64,6 +75,7 @@ by eye:
   cover: {brand, tag, kicker, title, lines, foot}, flower: [sentence], closing: {pdf, text},
   contents: {kicker, title, items: [[label, page id]]}, weekList: {kicker, title},
   sections?: [page id], pictures?: {page id: icon},
+  cycle?: {page?: page id},
   questions?: {title, line, page?: page id, list: [{id, ask, answers: [text], since?: words}]},
   weeks: 26 × {pdf, dates, title, intro: Inline, rows: [[label, text]], ask: [label, question]},
   days: 180 × {pdf, date, title, body: Inline, night: "full" | "ring" | "small",

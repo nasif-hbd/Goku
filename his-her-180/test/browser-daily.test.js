@@ -195,6 +195,69 @@ test('a page that is looked at again shows what was written down elsewhere', asy
 
 const field = (page, name) => page.locator('[data-daily=page]').getByLabel(name);
 
+test('either of them can stop sharing, in the settings or where both are shown', async () => {
+  const hers = await open(await phone('her'), '/today');
+  await colour(hers).click();
+  await isOn(colour(hers));
+  await expect((await elsewhere('his', '/together')).locator('.one.her')).toContainText('1 day coloured in');
+  await hers.goto('/settings');
+  const share = (page) => page.getByRole('switch', { name: 'Share your progress with his180' });
+  await expect(share(hers)).toBeChecked();
+  await share(hers).click();
+  await expect(share(hers)).not.toBeChecked();
+  await becomes(async () => (await elsewhere('his', '/together')).locator('.one.her .facts').count(), 0);
+  await expect((await elsewhere('his', '/together')).locator('.one.her')).toHaveText('her180 isn’t sharing at the moment.');
+  await hers.goto('/together');
+  await share(hers).click();
+  await expect(share(hers)).toBeChecked();
+  await becomes(async () => (await elsewhere('his', '/together')).locator('.one.her .facts').count(), 1);
+  await expect((await elsewhere('his', '/together')).locator('.one.her')).toContainText('1 day coloured in');
+});
+
+test('her cycle: a tap says that a period started, and another that it’s over', async () => {
+  const page = await open(await phone('her'), '/today');
+  await page.locator('summary', { hasText: 'Your cycle' }).click();
+  await press(page, 'It started today');
+  await expect(part(page, 'cycle')).toContainText('Day 1 of your period');
+  await press(page, 'It ended today');
+  await part(page, 'cycle').getByRole('button', { name: 'Medium' }).first().click();
+  await expect(part(page, 'cycle').getByRole('button', { name: 'Medium' }).first()).toHaveAttribute('aria-pressed', 'true');
+  const other = await elsewhere('her', '/cycle');
+  await expect(part(other, 'cycle').locator('.spans')).toHaveText(/10 January\s*1 day/);
+  await other.getByRole('button', { name: 'Take away: 10 January' }).click();
+  await expect(part(other, 'cycle')).toContainText('Nothing is written down yet');
+  await other.getByRole('button', { name: 'Undo' }).click();
+  await expect(part(other, 'cycle')).toContainText('Day 1 of your period');
+});
+
+test('her cycle also counts before Day 1', async () => {
+  await site.setNow(at('2026-12-31 20:00'));
+  const page = await open(await phone('her'), '/cycle');
+  await press(page, 'It started today');
+  await expect(part(page, 'cycle')).toContainText('Day 1 of your period');
+  await page.reload();
+  await expect(part(page, 'cycle')).toContainText('Day 1 of your period');
+});
+
+test('an earlier period is written down with its dates, and usual lengths can be set', async () => {
+  const page = await open(await phone('her'), '/cycle');
+  await page.getByLabel('Started').fill('2026-12-14');
+  await page.getByLabel('Ended, if you know it').fill('2026-12-12');
+  await press(page, 'Write it down');
+  await says(page, 'The end comes after the start, and a period is two weeks long at most.');
+  await page.getByLabel('Ended, if you know it').fill('2026-12-18');
+  await press(page, 'Write it down');
+  await says(page, 'Written down');
+  await expect(part(page, 'cycle')).toContainText('14 to 18 December 2026');
+  await expect(page.getByLabel('Started')).toHaveValue('');
+  await page.getByLabel('Started').fill('2026-12-16');
+  await press(page, 'Write it down');
+  await says(page, 'One that you wrote down is on these days already.');
+  await page.getByLabel('From start to start, in days').fill('31');
+  await page.locator('[data-daily=lengths]').getByRole('button', { name: 'Save' }).click();
+  await expect(part(page, 'cycle')).toContainText('Thursday 14 January');
+});
+
 test('a page of the notebook is written, found, changed and thrown away', async () => {
   const page = await open(await phone('her'), '/notebook');
   await says(page, 'Nothing here yet.');
@@ -302,7 +365,7 @@ test('the companion answers, does what it offers after a tap, and forgets a conv
 test('a question that got no answer is still there to be asked again', async () => {
   await site.outside({ reply: 'Here I am.' });
   const page = await open(await phone('her'), '/companion');
-  await page.route('**/api/ask', (route) => route.fulfill({ status: 502, json: { why: 'busy' } }), { times: 1 });
+  await page.route('**/api/ask', (route) => route.fulfill({ status: 424, json: { why: 'busy' } }), { times: 1 });
   await page.getByLabel('What’s on your mind?').fill('Hello?');
   await press(page, 'Ask');
   await says(page, 'It has been asked too often for now. Try again in a while.');

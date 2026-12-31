@@ -177,7 +177,7 @@ test('every look shows the same parts on the days that are open, and none on tho
     for (const day of [10, 3]) {
       const html = await open(her + chosen, `/day/${day}`);
       assertSound(html, `${look}, Day ${day}`);
-      assert.deepEqual(tagsOf(html).filter((t) => 'data-part' in t.attrs).map((t) => t.attrs['data-part']).sort(), ['answers', 'mood', 'rituals', 'water'], look);
+      assert.deepEqual(tagsOf(html).filter((t) => 'data-part' in t.attrs).map((t) => t.attrs['data-part']).sort(), ['answers', 'cycle', 'mood', 'rituals', 'water'], look);
     }
     assert.doesNotMatch(await open(her + chosen, '/day/11'), /data-part/, look);
   }

@@ -129,19 +129,45 @@ test('a ritual can be ticked by it if it knows about them', async () => {
 
 test('where no answer comes, the page can say why, and nothing is kept', async () => {
   const wrong = [{ '@type': 'type.googleapis.com/google.rpc.ErrorInfo', reason: 'API_KEY_INVALID' }];
-  for (const [make, status, why] of [
-    [fails(400, wrong), 502, 'key'], [fails(403), 502, 'key'], [fails(401), 502, 'key'], [fails(404), 502, 'model'], [fails(429), 502, 'busy'],
-    [fails(500), 502, 'later'], [fails(503), 502, 'later'], [() => { throw new Error('no way there'); }, 502, 'later'],
-    [() => Response.json({ promptFeedback: { blockReason: 'SAFETY' } }), 502, 'words'], [() => Response.json({ candidates: [{ finishReason: 'SAFETY' }] }), 502, 'words'],
-    [() => new Response('not json'), 502, 'later'],
+  const far = () => Response.json({ error: { status: 'FAILED_PRECONDITION', message: 'User location is not supported for the API use.' } }, { status: 400 });
+  for (const [make, why, code] of [
+    [fails(400, wrong), 'key', 400], [fails(403), 'key', 403], [fails(401), 'key', 401], [fails(404), 'model', 404], [fails(429), 'busy', 429], [far, 'place', 400],
+    [fails(400), 'later', 400], [fails(500), 'later', 500], [fails(503), 'later', 503], [() => { throw new Error('no way there'); }, 'later', 500],
+    [() => Response.json({ promptFeedback: { blockReason: 'SAFETY' } }), 'words', undefined], [() => Response.json({ candidates: [{ finishReason: 'SAFETY' }] }), 'words', undefined],
+    [() => new Response('not json'), 'later', 200],
   ]) {
     answer = make;
     const response = await ask(her, 'Hello?');
-    assert.deepEqual([response.status, (await response.json()).why], [status, why], String(make));
+    // Not 502 or 504: Cloudflare shows a page of its own in place of those, and nobody would hear why.
+    assert.equal(response.status, 424, String(make));
+    const said = await response.json();
+    assert.deepEqual([said.why, said.code], [why, code], String(make));
   }
   assert.equal((await api.get('/companion/chat-1', { cookie: her })).status, 404, 'nothing was kept');
   answer = () => Response.json({ candidates: [{ content: { parts: [{ text: 'Just words, not what was asked for' }] } }] });
   assertSays(`<body${(await (await ask(her, 'Hello?')).json()).html}`, ['Just words, not what was asked for'], 'an answer all the same');
+});
+
+test('where one model can’t answer, another one is asked', async () => {
+  const model = ({ url }) => /models\/([^:]+):/.exec(url)[1];
+  for (const first of [fails(404), fails(429), fails(503), () => { throw new Error('no way there'); }, () => new Response('not json')]) {
+    asked = [];
+    answer = () => (asked.length === 1 ? first() : says('Hello again.')());
+    assert.equal((await ask(her, 'Hello?')).status, 200, String(first));
+    assert.equal(asked.length, 2);
+    assert.notEqual(model(asked[0]), model(asked[1]));
+  }
+  // One that doesn't understand how it was asked hears the same in a simpler way.
+  asked = [];
+  answer = () => (asked.length === 1 ? fails(400)() : says('Hello again.')());
+  assert.equal((await ask(her, 'Hello?')).status, 200);
+  assert.equal(model(asked[0]), model(asked[1]));
+  assert.deepEqual([asked[0], asked[1]].map(({ body }) => Boolean(body.generationConfig.responseSchema)), [true, false]);
+  // Another model has the same key.
+  asked = [];
+  answer = fails(403);
+  await ask(her, 'Hello?');
+  assert.equal(asked.length, 1);
 });
 
 test('a question whose answer got lost isn’t asked twice', async () => {

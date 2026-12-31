@@ -273,7 +273,7 @@ test('every page of the book renders, says what the book says, and every link on
 
     const other = who === 'his' ? 'her' : 'his';
     const own = new Set(textsIn(books[who]));
-    const others = textsIn(books[other]).filter((text) => text.length > 5 && !own.has(text));
+    const others = textsIn(books[other]).filter((text) => text.length > 5 && !own.has(text) && text !== `${other}180`); // that name is on the page with both
     pages.delete('/'); // everyone can open that one
     const all = [...pages.values()].map(textOf).join('\n');
     for (const text of others) assert.ok(!all.includes(text), `${who} can read, from ${other}: ${text}`);
@@ -768,9 +768,9 @@ test('settings have a button for each thing the script can do, and the page of a
   const { html } = await open('/settings', her);
   const buttons = [...mainOf(html).matchAll(/<button\b[^>]*>([^]*?)<\/button>/g)].map(([tag, inside]) => [tagsOf(tag)[0].attrs, textOf(`<body>${inside}`)]);
   assert.deepEqual(buttons.map(([attrs, says]) => [attrs['data-act'], attrs.type, says]), [
-    ...['Garden', 'Dahlia', 'Coffee', 'Light', 'Dark'].map((name) => [undefined, 'button', name]), ['flower', 'button', ''], ['copy', 'button', 'Save a copy'],
+    ...['Garden', 'Dahlia', 'Coffee', 'Light', 'Dark'].map((name) => [undefined, 'button', name]), ['flower', 'button', ''], ['together', 'button', ''], ['cycle', 'button', ''], ['copy', 'button', 'Save a copy'],
     [undefined, undefined, 'Change password'], ['logout', 'button', 'Log out'], ['logout-others', 'button', 'Log out everywhere else']]);
-  assert.equal(buttons[5][0].role, 'switch');
+  for (const [{ role }] of buttons.slice(5, 8)) assert.equal(role, 'switch');
   assert.deepEqual(having((await open('/start')).html, 'data-when').map(({ attrs }) => [attrs['data-when'], 'hidden' in attrs]),
     [['checking', false], ['none', true], ['gone', true], ['failed', true], ['ready', true]]);
 });

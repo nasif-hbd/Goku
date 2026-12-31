@@ -4,6 +4,7 @@ import * as accounts from './accounts.js';
 import { DAYS, today } from './calendar.js';
 import * as companion from './companion.js';
 import * as copies from './copy.js';
+import * as cycle from './cycle.js';
 import * as daily from './daily.js';
 import * as entries from './entries.js';
 import { fileAt } from './files.js';
@@ -12,11 +13,12 @@ import { pagesFor } from './looks.js';
 import { broken, lost } from './messages.js';
 import * as records from './records.js';
 import * as reminders from './reminders.js';
+import { togetherPage } from './together.js';
 import * as water from './water.js';
 
 const OPEN = new Map(Object.entries(accounts.open));
 const MEMBERS = new Map(Object.entries({
-  ...accounts.members, ...records.members, ...copies.members, ...daily.members, ...reminders.members, ...water.members, ...entries.members, ...companion.members,
+  ...accounts.members, ...records.members, ...copies.members, ...daily.members, ...cycle.members, ...reminders.members, ...water.members, ...entries.members, ...companion.members,
 }));
 const LONGEST_REQUEST = 50_000; // bytes; the longest this site makes is a note of 4,000 letters
 
@@ -37,6 +39,8 @@ const PAGES = [
   [/^\/cover$/, (look, context) => look.coverPage(context)],
   [/^\/closing$/, (look, context) => look.closingPage(context)],
   [/^\/notes(?:\/([a-z-]+))?$/, (look, context, part) => look.notesPage(context, part)],
+  [/^\/together$/, togetherPage],
+  [/^\/cycle$/, cycle.cyclePage],
   [/^\/water$/, water.waterPage],
   [/^\/notebook$/, entries.notebookPage],
   [/^\/notebook\/([\w-]{1,24})$/, entries.entryPage],

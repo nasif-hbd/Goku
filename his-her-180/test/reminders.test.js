@@ -228,7 +228,7 @@ test('a phone that is gone is forgotten, and one that can’t be reached is trie
 test('where the first one can’t be sent, it says so and nothing is switched on', async () => {
   const phone = newPhone();
   answers.set(phone.endpoint, 403);
-  assert.equal((await post(her, 'reminders', phone.body)).status, 502);
+  assert.equal((await post(her, 'reminders', phone.body)).status, 424);
   answers.clear();
   assert.deepEqual(await tick('2027-01-10 14:00'), []);
 });

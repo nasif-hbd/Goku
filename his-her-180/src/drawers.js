@@ -4,7 +4,8 @@
 //   day-10      what they drank, how they felt, which rituals they ticked and what they answered on Day 10
 //   rituals     their own list of them
 //   since       the days on which a question was answered that counts from one time to the next
-//   plan        glass, goal and reminders, and whether the companion may know about their days
+//   cycle       when periods began and ended, and what was written down about them, see src/cycle-days.js
+//   plan        glass, goal and reminders, and whether the companion and the other person may know about their days
 //   pages-0…7   their notebook, see src/entries.js
 //   chats       a list of their conversations with the companion, and chat-… is each of them
 

@@ -37,6 +37,8 @@ function insideOf(html) {
   return made.content.querySelector('[data-part]').innerHTML;
 }
 
+const TAKEN = 'One that you wrote down is on these days already.';
+
 /** Sends one tap after the ones before it, and shows what came of all of them. Returns the status. */
 async function send(part, path, body) {
   const line = lineAfter(part);
@@ -44,7 +46,7 @@ async function send(part, path, body) {
   waiting.set(part, (waiting.get(part) ?? 0) + 1);
   part.setAttribute('aria-busy', 'true');
   line.replaceChildren();
-  const run = (queues.get(part) ?? Promise.resolve()).then(() => record(path, { day: Number(part.dataset.day) || undefined, large: 'large' in part.dataset, ...body }));
+  const run = (queues.get(part) ?? Promise.resolve()).then(() => record(path, { day: 'day' in part.dataset ? Number(part.dataset.day) : undefined, large: 'large' in part.dataset, ...body }));
   queues.set(part, run);
   const { status, html } = await run;
   const left = waiting.get(part) - 1;
@@ -58,6 +60,7 @@ async function send(part, path, body) {
   else {
     failed.add(part);
     say(line, status === 409 && path === '/api/water' ? ['That’s as many as one day has room for.']
+      : status === 409 && path === '/api/cycle' ? [TAKEN]
       : status === 404 ? ['That isn’t there any more. Load this page again.'] : notSaved(status));
   }
   tellBar();
@@ -66,7 +69,7 @@ async function send(part, path, body) {
 
 /** Turns a button on or off at once. What the site answers comes on top of that. */
 const press = (button, on) => {
-  for (const other of button.parentElement.querySelectorAll(':scope > [aria-pressed]')) if (other !== button && button.dataset.do !== 'ritual') other.setAttribute('aria-pressed', 'false');
+  for (const other of button.parentElement.querySelectorAll(':scope > [aria-pressed]')) if (other !== button && !['ritual', 'cycle-signs', 'cycle-start', 'cycle-end'].includes(button.dataset.do)) other.setAttribute('aria-pressed', 'false');
   button.setAttribute('aria-pressed', String(on));
   return on;
 };
@@ -90,6 +93,15 @@ const TAPS = {
   ritual: (tapped, part) => send(part, '/api/ritual', { id: tapped.dataset.id, on: press(tapped, !isOn(tapped)) }),
   answer: (tapped, part) => send(part, '/api/answer',
     { question: tapped.dataset.question, answer: press(tapped, !isOn(tapped)) ? Number(tapped.dataset.answer) : null }),
+  'cycle-start': (tapped, part) => send(part, '/api/cycle', { start: press(tapped, !isOn(tapped)) }),
+  'cycle-end': (tapped, part) => send(part, '/api/cycle', { end: press(tapped, !isOn(tapped)) }),
+  'cycle-flow': (tapped, part) => send(part, '/api/cycle', { flow: press(tapped, !isOn(tapped)) ? tapped.dataset.value : null }),
+  'cycle-pain': (tapped, part) => send(part, '/api/cycle', { pain: press(tapped, !isOn(tapped)) ? tapped.dataset.value : null }),
+  'cycle-signs': (tapped, part) => send(part, '/api/cycle', { sign: tapped.dataset.value, on: press(tapped, !isOn(tapped)) }),
+  async 'cycle-away'({ dataset: { start, from, to, said } }, part) {
+    if (await send(part, '/api/cycle', { remove: Number(start) }) !== 200) return;
+    say(lineAfter(part), [`“${said}” is gone. `, button('Undo', () => send(part, '/api/cycle', { from, to }))]);
+  },
   async forget({ dataset: { id, title } }, part) {
     if (await send(part, '/api/rituals', { remove: id }) !== 200) return;
     say(lineAfter(part), [`“${title}” is gone from this day on. `, button('Undo', () => send(part, '/api/rituals', { back: id }))]);
@@ -126,7 +138,8 @@ const NO_ANSWER = {
   model: 'Google doesn’t have the companion’s model any more. Whoever put the site online can look at it.',
   busy: 'It has been asked too often for now. Try again in a while.',
   words: 'It has no answer to that. Try other words.',
-  later: 'No answer came. Try again in a few minutes.',
+  place: 'Google doesn’t answer in the part of the world where Cloudflare asked it this time. Try again later. Whoever put the site online can also set Placement to Smart, in the settings of its Cloudflare project.',
+  later: 'Google’s Gemini didn’t answer. Try again in a few minutes.',
 };
 
 /** What each form does. Returns what to say. */
@@ -168,6 +181,24 @@ const FORMS = {
     settle(form);
     return ['Saved'];
   },
+  async cycle(form) {
+    const { from, to } = form.elements;
+    const { status, html } = await record('/api/cycle', { from: from.value, to: to.value || undefined, large: true });
+    if (status === 409) return [TAKEN];
+    if (status === 400) return ['The end comes after the start, and a period is two weeks long at most.'];
+    if (status !== 200) return notSaved(status);
+    fill(partOf('cycle'), insideOf(html));
+    form.reset();
+    return ['Written down'];
+  },
+  async lengths(form) {
+    const { usual, long } = form.elements;
+    const { status, html } = await record('/api/cycle', { usual: usual.valueAsNumber, long: long.valueAsNumber, large: true });
+    if (status !== 200) return notSaved(status);
+    fill(partOf('cycle'), insideOf(html));
+    settle(form);
+    return ['Saved'];
+  },
   async page(form) {
     const { title, topic, link: to, text } = form.elements;
     const id = form.dataset.id ?? (form.dataset.name ??= newName());
@@ -187,13 +218,13 @@ const FORMS = {
     const chat = form.dataset.chat ?? (form.dataset.name ??= newName());
     const id = nameFor(text.value);
     form.querySelector('.status').textContent = 'Thinking…';
-    const { status, html, why } = await record('/api/ask', { chat, id, text: text.value }, 60);
+    const { status, html, why, code } = await record('/api/ask', { chat, id, text: text.value }, 60);
     if (status === 0) {
       remember(text.value, id);
       return ['No answer came. Check your connection, then ask again.'];
     }
     if (status === 413) return ['There’s no room for more. ', link('/companion', 'See all conversations')];
-    if (status !== 200) return why ? [NO_ANSWER[why]] : notSaved(status);
+    if (status !== 200) return why ? [`${NO_ANSWER[why]}${code > 299 ? ` (Google’s code: ${code})` : ''}`] : notSaved(status);
     if (!form.dataset.chat) return leaveFor(`/companion/${chat}`);
     const part = partOf('chat');
     fill(part, insideOf(html));
@@ -326,7 +357,7 @@ async function turnOn() {
     return ['Reminders are on. A first one is on its way to this device.'];
   }
   await subscription.unsubscribe();
-  return status === 502 ? ['The reminder didn’t get through to this device. Try again in a few minutes.'] : notSaved(status);
+  return status === 424 ? ['The reminder didn’t get through to this device. Try again in a few minutes.'] : notSaved(status);
 }
 
 async function turnOff() {

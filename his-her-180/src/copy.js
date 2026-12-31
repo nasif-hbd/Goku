@@ -5,6 +5,7 @@
 import { lockedNote } from './blocks.js';
 import { DAYS, dateOf, days, isoDate, today } from './calendar.js';
 import { listOf } from './companion.js';
+import { cycleCopy } from './cycle.js';
 import { inLitres } from './daily-parts.js';
 import { wordmark } from './document.js';
 import { drawers, namesOf } from './drawers.js';
@@ -17,7 +18,7 @@ import { labelOf } from './parts.js';
 import { MOODS } from './plan.js';
 import { doneDays, marks, notes, written } from './records.js';
 
-// Part 0 is the top with the flower, part 1 the filled-in pages, then ten days each. After those come the notebook, and
+// Part 0 is the top with the flower, part 1 the filled-in pages, then ten days each. After those come the cycle and the notebook, and
 // the conversations with the companion, five to a part.
 const NOTEBOOK = 2 + DAYS / 10;
 const CHATS = 5;
@@ -141,7 +142,7 @@ async function copy(context) {
   const book = await bookOf(env, me.who);
   const answer = (...pieces) => reply(200, { name: `${me.who}180-${isoDate(now)}.html`, html: String(html`${pieces}`) });
 
-  if (number === NOTEBOOK) return answer(await notebookPart(context));
+  if (number === NOTEBOOK) return answer(book.cycle && await cycleCopy(context), await notebookPart(context));
   if (number > NOTEBOOK) return answer(await chatsPart(context, number - NOTEBOOK - 1), number === COPY_PARTS - 1 && END);
   const [all, withNote, withMore] = await Promise.all([marks(env, me.who), written(env, me.who), namesOf(env, me.who, 'day')]);
   const marked = [...all].filter(([, mine]) => Object.values(mine).some(Boolean)).map(([day]) => `day-${day}`);

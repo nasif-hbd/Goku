@@ -43,6 +43,17 @@ ${passwordBox('password', { label: 'Password' })}
 </form>
 ${needsScript}`;
 
+/** Whether the other person sees how somebody is doing. `of` is whose it is. */
+export const togetherSwitch = (of, on) => {
+  const other = nameOf(of === 'his' ? 'her' : 'his');
+  return html`<div class="switch">
+<div><b id="with">Share your progress with ${other}</b>
+<p id="withs">${other} sees which days you’ve coloured in, how many in a row, and what you drink today. Never your notes, mood, ticks, rituals or notebook.</p></div>
+<button type="button" role="switch" data-act="together" aria-checked="${String(on)}" aria-labelledby="with" aria-describedby="withs"></button>
+<p class="status" role="status"></p>
+</div>`;
+};
+
 /** The form for signing up, around the choice of a book. */
 const signupForm = (to, choice) => html`<form method="post" data-form="signup" data-to="${to}">
 ${choice}
@@ -60,7 +71,8 @@ export const signup = (fresh, to, choice) => (fresh.length === 0
   ? html`<p>Both accounts are made. If one of them is yours, <a href="/login">log in</a>.</p>`
   : html`${signupForm(to, choice)}
 ${fresh.length === 1 && html`<p class="small">${nameOf(fresh[0] === 'his' ? 'her' : 'his')} has an account already. If it’s yours, <a href="/login">log in</a>.</p>`}
-<p class="small">A few words in a row are easy to remember and hard to guess. Only you know the password you choose here.</p>`);
+<p class="small">A few words in a row are easy to remember and hard to guess. Only you know the password you choose here.</p>
+<p class="small">You two see each other’s coloured days and water. Each of you can turn that off in the settings.</p>`);
 
 export const forgotten = html`<p class="small">Forgotten your password? Whoever put this site online can send you a link to choose a new one. Your days and notes stay.</p>`;
 

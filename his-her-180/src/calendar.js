@@ -32,6 +32,13 @@ export function dateOf(day) {
 /** The date in Bangladesh at this moment, as in 2027-01-10. */
 export const isoDate = (ms) => new Date(ms + BANGLADESH_MS).toISOString().slice(0, 10);
 
+/** The book day of a date like 2027-01-10, or null if there is no such date. */
+export function dayOf(date) {
+  const ms = typeof date === 'string' && /^\d{4}-\d\d-\d\d$/.test(date) ? Date.parse(date) : NaN;
+  if (Number.isNaN(ms) || new Date(ms).toISOString().slice(0, 10) !== date) return null; // some make 1 March of 29 February
+  return Math.round((ms - DAY_ONE) / DAY_MS) + 1;
+}
+
 /** The word that goes with a number of days. */
 export const days = (n) => (n === 1 ? 'day' : 'days');
 

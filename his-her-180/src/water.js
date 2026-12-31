@@ -106,14 +106,14 @@ export async function waterPage(look, context) {
     sections: [
       { kicker: 'So far', title: 'Today', body: drunk(context, mine, look.name) },
       { kicker: 'On this device', title: 'Reminders', id: 'reminders', body: reminders(context, mine.plan, key, ticked), side: true },
-      { kicker: 'Only yours', title: 'Your glass and your goal', body: amounts(mine.plan), side: true },
+      { kicker: 'For your days', title: 'Your glass and your goal', body: amounts(mine.plan), side: true },
     ],
   });
 }
 
 const isWithin = (value, [from, to]) => Number.isInteger(value) && value >= from && value <= to;
 /** What belongs together is changed together. */
-const GROUPS = [['glass', 'goal'], ['first', 'last', 'times'], ['share']];
+const GROUPS = [['glass', 'goal'], ['first', 'last', 'times'], ['share'], ['together'], ['cycle']];
 
 async function plan(context) {
   const { request, env, now, body, me } = context;

@@ -99,12 +99,13 @@ export const half = (who, { done, today, here, links = false, top = false } = {}
 
 /**
  * Both halves as one picture. `his` and `her` are their coloured days, or null where somebody's flower is private.
- * That half is only an outline then, but if both are private, all of it is in bloom.
+ * That half is only an outline then, but if both are private, all of it is in bloom. With `again` it uses the shapes of
+ * another flower on the page.
  */
-export function dahlia({ his = null, her = null, today } = {}) {
+export function dahlia({ his = null, her = null, today, again = false } = {}) {
   const part = (who, done) => (done ? drawn(who, (day) => lookOf(day, { done, today }))
     : his || her ? drawn(who, () => 'later', ' quiet') : IN_BLOOM[who]);
-  return html`<svg class="flower" viewBox="${-EDGE} ${-EDGE} ${2 * EDGE} ${2 * EDGE}" aria-hidden="true">${raw(SHAPES + part('his', his) + part('her', her))}</svg>`;
+  return html`<svg class="flower" viewBox="${-EDGE} ${-EDGE} ${2 * EDGE} ${2 * EDGE}" aria-hidden="true">${raw((again ? '' : SHAPES) + part('his', his) + part('her', her))}</svg>`;
 }
 
 // The days around one

@@ -175,8 +175,10 @@ for (const button of document.querySelectorAll('[data-mark]')) {
 for (const button of document.querySelectorAll('[data-act=flower]')) {
   toggle(button, 'aria-checked', (on) => record('/api/flower', { on }));
 }
-for (const button of document.querySelectorAll('[data-act=share]')) {
-  toggle(button, 'aria-checked', (on) => record('/api/plan', { share: on }));
+for (const what of ['share', 'together', 'cycle']) {
+  for (const button of document.querySelectorAll(`[data-act=${what}]`)) {
+    toggle(button, 'aria-checked', (on) => record('/api/plan', { [what]: on }));
+  }
 }
 
 // Notes

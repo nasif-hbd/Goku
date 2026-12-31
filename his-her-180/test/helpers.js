@@ -97,6 +97,7 @@ export async function startApi({ now = at('2027-01-10 12:00'), noteKey = secret(
 
   const api = {
     db,
+    noteKey,
     send,
     post: (to, body = {}, options = {}) => send('POST', to, { body, ...options }),
     get: (to, options = {}) => send('GET', to, options),

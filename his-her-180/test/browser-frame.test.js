@@ -108,7 +108,7 @@ test('the whole menu is in view in windows of any height, also with as many page
     while (list.children.length < 9) list.prepend(list.firstElementChild.cloneNode(true));
     return menu.querySelectorAll('li').length;
   });
-  assert.equal(count, 17);
+  assert.equal(count, 19);
   for (let height = 590; height <= 1200; height += 10) {
     await page.setViewportSize({ width: 1366, height });
     const over = await menuOf(page).evaluate((menu) => menu.scrollHeight - menu.clientHeight);

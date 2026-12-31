@@ -1,16 +1,20 @@
 import { saltsOf } from '../accounts.js';
 import { COPY_PARTS } from '../copy.js';
 import { nameOf } from '../document.js';
-import { flowerSwitch, passwordForm } from '../forms.js';
+import { cycleSwitch } from '../cycle.js';
+import { drawers } from '../drawers.js';
+import { flowerSwitch, passwordForm, togetherSwitch } from '../forms.js';
 import { html } from '../html.js';
 import { icon } from '../icons.js';
+import { PLAN } from '../plan.js';
 import { flowerIsOn } from '../records.js';
 import { lookChoices } from '../switch.js';
 import { head, inside } from './layout.js';
 
 export async function settingsPage(context) {
-  const { env, given, me: { who } } = context;
-  const [salts, isOn] = await Promise.all([saltsOf(env), flowerIsOn(env, who)]);
+  const { env, given, me: { who }, book } = context;
+  const [salts, isOn, [plan]] = await Promise.all([saltsOf(env), flowerIsOn(env, who), drawers(env, who, ['plan'])]);
+  const { together: shares, cycle } = { ...PLAN, ...plan.value };
   return inside(context, {
     title: 'Settings',
     at: '/settings',
@@ -26,7 +30,15 @@ export async function settingsPage(context) {
 <h2>What it looks like</h2>
 <div class="look-open">${lookChoices('garden', dark)}</div>
 ${flowerSwitch(isOn)}</section>
-<section class="card"><p class="caps">Ten times a day, or as often as you like</p>
+<section class="card"><p class="caps">You two</p>
+<h2>Together</h2>
+${togetherSwitch(who, shares)}
+<div class="buttons"><a class="button quiet" href="/together">${icon('heart')}See both</a></div></section>
+${book.cycle && html`<section class="card"><p class="caps">Only yours</p>
+<h2>Your cycle</h2>
+${cycleSwitch(who, cycle)}
+<div class="buttons"><a class="button quiet" href="/cycle">${icon('moon')}Open it</a></div></section>
+`}<section class="card"><p class="caps">Ten times a day, or as often as you like</p>
 <h2>Water reminders</h2>
 <p>A short message when it’s time to drink, on the phones and computers you choose.</p>
 <div class="buttons"><a class="button quiet" href="/water#reminders">${icon('bell')}Set up reminders</a></div></section>

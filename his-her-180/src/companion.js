@@ -8,18 +8,19 @@ import { addWater, changeRituals, dailyOf, isAmount, isRitual, tickRitual } from
 import { change, drawers } from './drawers.js';
 import { isFull, keepPage, LONGEST } from './entries.js';
 import { html } from './html.js';
-import { reply } from './http.js';
+import { NO_WAY_ON, reply } from './http.js';
 import { icon } from './icons.js';
 import { MOODS, TIMES } from './plan.js';
 import { coloured, marks } from './records.js';
 
-const MODEL = 'gemini-flash-latest'; // Google's own name for the newest of its fast ones
+const MODELS = ['gemini-flash-latest', 'gemini-flash-lite-latest']; // Google's own names for the newest of its fast ones
 const CHATS = 20;
 const TURNS = 30; // in one conversation: a question with its answer
 const REMEMBERED = 10; // of these go along with the next question
 const LONGEST_QUESTION = 2000;
 const LONGEST_ANSWER = 4000;
-const PATIENCE = 45_000;
+const PATIENCE = 50_000; // public/daily.js waits for a minute
+const FOR_ONE = 25_000; // for one model
 
 const isId = (value) => typeof value === 'string' && /^[\w-]{1,20}$/.test(value);
 
@@ -126,37 +127,65 @@ async function carryOut(context, id, action) {
 // Asking
 
 /** Why there's no answer, by the status of Google's: its key isn't right, there's no such model, or it was asked too often. */
-const WHY = { 400: 'later', 401: 'key', 403: 'key', 404: 'model', 429: 'busy' };
+const WHY = { 401: 'key', 403: 'key', 404: 'model', 429: 'busy' };
 
-/** Google's answer: { reply, actions }, or { why } if there's none. */
-async function answerTo({ env }, system, turns, text) {
-  const model = /^[\w.-]+$/.test(env.GEMINI_MODEL ?? '') ? env.GEMINI_MODEL : MODEL;
-  const said = (role, words) => ({ role, parts: [{ text: words }] });
+function whyNot(status, { message = '', details = [] } = {}) {
+  if (Array.isArray(details) && details.some((one) => one?.reason === 'API_KEY_INVALID')) return 'key';
+  if (/location is not supported/i.test(message)) return 'place';
+  return WHY[status] ?? 'later';
+}
+
+/** What one model says: { reply, actions }, or { why, code } if there's no answer. `plain` leaves out what not every model understands. */
+async function askModel(env, model, { system, contents }, plain, patience) {
   try {
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY.trim() },
-      signal: AbortSignal.timeout(PATIENCE),
+      signal: AbortSignal.timeout(patience),
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: system }] },
-        contents: [...turns.slice(-REMEMBERED).flatMap((turn) => [said('user', turn.ask), said('model', turn.reply)]), said('user', text)],
-        generationConfig: { responseMimeType: 'application/json', responseSchema: SHAPE, maxOutputTokens: 8192 },
+        contents,
+        generationConfig: { ...(!plain && { responseMimeType: 'application/json', responseSchema: SHAPE }), maxOutputTokens: 8192 },
       }),
     });
-    const answer = await response.json();
+    const text = await response.text();
+    const answer = parsed(text);
     if (!response.ok) {
-      const isKey = answer.error?.details?.some(({ reason }) => reason === 'API_KEY_INVALID');
-      console.error(`Gemini answered with ${response.status}: ${answer.error?.message}`);
-      return { why: isKey ? 'key' : WHY[response.status] ?? 'later' };
+      console.error(`${model} answered with ${response.status}: ${answer.error?.message}`);
+      return { why: whyNot(response.status, answer.error), code: response.status };
     }
+    if (!answer.candidates && !answer.promptFeedback) return { why: 'later', code: response.status };
     const words = (answer.candidates?.[0]?.content?.parts ?? []).filter((part) => !part.thought).map((part) => part.text ?? '').join('').trim();
     if (!words) return { why: 'words' };
-    const { reply: text2 = words, actions } = parsed(words);
-    return String(text2).trim() ? { reply: String(text2).trim().slice(0, LONGEST_ANSWER), actions } : { why: 'words' };
+    const { reply: said = words, actions } = parsed(words.replace(/^```(?:json)?\s*|\s*```$/g, ''));
+    return String(said).trim() ? { reply: String(said).trim().slice(0, LONGEST_ANSWER), actions } : { why: 'words' };
   } catch (error) {
     console.error(error);
     return { why: 'later' };
   }
+}
+
+/**
+ * Google's answer. Where a model is too busy, too slow or gone, the next one is asked, for as long as somebody waits. If
+ * none answers, it's the first one's reason that counts.
+ */
+async function answerTo({ env }, system, turns, text) {
+  const said = (role, words) => ({ role, parts: [{ text: words }] });
+  const all = { system, contents: [...turns.slice(-REMEMBERED).flatMap((turn) => [said('user', turn.ask), said('model', turn.reply)]), said('user', text)] };
+  const models = new Set([env.GEMINI_MODEL, ...MODELS].map((name) => name?.trim()).filter((name) => /^[\w.-]+$/.test(name ?? '')));
+  const until = Date.now() + PATIENCE;
+  let first = null;
+  for (const model of models) {
+    for (const plain of [false, true]) {
+      const left = until - Date.now();
+      if (first && left < 5000) return first;
+      const answer = await askModel(env, model, all, plain, Math.min(left, FOR_ONE));
+      if (!answer.why || answer.why === 'words' || answer.why === 'key' || answer.why === 'place') return answer;
+      first ??= answer;
+      if (answer.code !== 400) break; // then asking in a simpler way doesn't help
+    }
+  }
+  return first;
 }
 
 function parsed(text) {
@@ -183,8 +212,8 @@ async function ask(context) {
   let turns = value?.turns ?? [];
   if (!turns.some((turn) => turn.id === id)) { // or else the answer got lost on its way
     if (turns.length >= TURNS || (!value && (list.value ?? []).length >= CHATS)) return reply(413);
-    const { why, reply: words, actions } = await answerTo(all, await instructions(all, mine), turns, text.trim());
-    if (why) return reply(502, { why });
+    const { why, code, reply: words, actions } = await answerTo(all, await instructions(all, mine), turns, text.trim());
+    if (why) return reply(NO_WAY_ON, { why, code });
     const turn = { id, ask: text.trim(), reply: words, offers: offersIn(actions, mine) };
     const kept = await change(env, who, `chat-${chat}`, (before) => ({ turns: [...(before?.turns ?? []).filter((other) => other.id !== id), turn] }));
     if (kept.status !== 200) return reply(kept.status);

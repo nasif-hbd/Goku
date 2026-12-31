@@ -39,10 +39,10 @@ export async function dailyOf({ env, me: { who }, book }, day) {
 
 const PARTS = { water: waterPart, mood: moodPart, rituals: ritualsPart, answers: answersPart };
 
-/** The parts of a day's page, as `look` has them: { water, mood, rituals, answers }. The last one is nothing in a book without questions. */
+/** The parts of a day's page, as `look` has them: { water, mood, rituals, answers }, and this person's `plan`. The last one is nothing in a book without questions. */
 export async function dailyParts(context, day, look) {
   const mine = await dailyOf(context, day);
-  return Object.fromEntries(Object.entries(PARTS).map(([name, make]) => [name, make({ ...mine, now: context.now }, look)]));
+  return { plan: mine.plan, ...Object.fromEntries(Object.entries(PARTS).map(([name, make]) => [name, make({ ...mine, now: context.now }, look)])) };
 }
 
 /**

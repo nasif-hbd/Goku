@@ -39,12 +39,15 @@ const PAGES = {
   notes: ['/notes', 'her'],
   'notes-filled-in': ['/notes/filled-in-pages', 'her'],
   settings: ['/settings', 'his'],
+  together: ['/together', 'her'],
+  cycle: ['/cycle', 'her'],
   water: ['/water', 'her'],
   notebook: ['/notebook', 'her'],
   'notebook-new': ['/notebook/new', 'her'],
   'companion-no-key': ['/companion', 'her'],
   'open-before': ['/', null, BEFORE],
   before: ['/today', 'her', BEFORE],
+  'together-before': ['/together', 'his', BEFORE],
   'water-before': ['/water', 'his', BEFORE],
   'open-after': ['/', null, AFTER],
   'flower-after': ['/flower', 'his', AFTER],
@@ -74,6 +77,10 @@ before(async () => {
   await say('her', '/api/water', { id: 'glass-2', on: true, ml: 300 });
   await say('her', '/api/mood', { day: 10, mood: 'good' });
   await say('her', '/api/rituals', { day: 9, add: { id: 'ritual-1', title: 'Tea <first>', time: 'morning' } });
+  await say('her', '/api/cycle', { from: '2026-12-12', to: '2026-12-16' });
+  await say('her', '/api/cycle', { day: 9, start: true });
+  await say('her', '/api/cycle', { day: 10, flow: 'light' });
+  await say('her', '/api/plan', { cycle: true });
   await say('her', '/api/answer', { day: 3, question: 'rain', answer: 0 });
   await say('her', '/api/answer', { day: 10, question: 'rain', answer: 0 });
 });

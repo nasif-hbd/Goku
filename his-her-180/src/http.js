@@ -17,6 +17,9 @@ const HEADERS = {
   'Permissions-Policy': 'camera=(), geolocation=(), microphone=(), payment=(), usb=()',
 };
 
+/** For what the site couldn't do because somebody else didn't answer. Not 502 or 504: Cloudflare puts a page of its own in place of such an answer. */
+export const NO_WAY_ON = 424;
+
 /** The same answer with the headers that every answer has. */
 export function guarded(response) {
   for (const [name, value] of Object.entries(HEADERS)) response.headers.set(name, value);

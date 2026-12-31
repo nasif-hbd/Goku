@@ -25,15 +25,14 @@ ${body}
 const weekNow = ({ now }) => weekOf(Math.min(Math.max(today(now), 1), DAYS));
 
 /** A small screen has no room for the ways that are `wide`. They are at the foot of every page too. */
-function menu(context, at) {
-  const week = weekNow(context);
+function menu(at) {
   const way = (to, label, wide) => {
     const current = to === at ? 'page' : to === '/book' && at.startsWith('/book/') && 'true';
     return html`<li${wide && html` class="wide"`}><a href="${to}"${current && html` aria-current="${current}"`}>${label}</a></li>
 `;
   };
   return html`<nav aria-label="Menu"><ul>
-${way('/today', 'Today')}${way(`/week/${week}`, 'Week', true)}${way('/water', 'Water')}${way('/flower', '180 days')}${way('/notes', 'Notes')}${
+${way('/today', 'Today')}${way('/together', 'Together', true)}${way('/water', 'Water')}${way('/flower', '180 days')}${way('/notes', 'Notes')}${
   way('/companion', 'Companion', true)}${way('/book', 'Book')}${way('/settings', 'Settings')}</ul></nav>`;
 }
 
@@ -49,7 +48,7 @@ export const inside = (context, { title, at = '', look, passwords, stage, body, 
   body: (dark) => html`<a class="skip" href="#main">Skip the menu</a>
 <header class="top"><p class="mark"><a href="/cover">${wordmark(context.me.who)}</a></p>
 <p class="saved" hidden></p>
-${menu(context, at)}
+${menu(at)}
 ${lookSwitch('coffee', dark)}</header>
 <main id="main" tabindex="-1">
 <div class="stage">${stage}</div>
@@ -58,7 +57,7 @@ ${typeof body === 'function' ? body(dark) : body}
 </div>${beside && html`
 ${beside}`}
 </main>
-<footer class="end"><nav class="more" aria-label="More"><ul><li><a href="/week/${weekNow(context)}">Week ${weekNow(context)}</a></li> <li><a href="/notebook">Notebook</a></li> <li><a href="/companion">Companion</a></li></ul></nav>
+<footer class="end"><nav class="more" aria-label="More"><ul><li><a href="/week/${weekNow(context)}">Week ${weekNow(context)}</a></li> <li><a href="/together">Together</a></li> ${context.book.cycle && html`<li><a href="/cycle">Your cycle</a></li> `}<li><a href="/notebook">Notebook</a></li> <li><a href="/companion">Companion</a></li></ul></nav>
 <p>Only your login opens this book.</p>
 <p><a href="/"><bdi translate="no">his &amp; her 180</bdi></a></p></footer>`,
 });

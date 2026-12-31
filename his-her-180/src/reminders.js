@@ -7,7 +7,7 @@
 import { digest } from './accounts.js';
 import { BANGLADESH_MS, DAYS, today } from './calendar.js';
 import { drawers } from './drawers.js';
-import { reply } from './http.js';
+import { NO_WAY_ON, reply } from './http.js';
 import { PLAN } from './plan.js';
 import { newPair, push, sealFor, signer } from './push.js';
 import { seal, unseal } from './seal.js';
@@ -139,7 +139,7 @@ async function on({ env, now, body, me, origin }) {
   if (body.renewed !== true) { // then the browser has changed its address by itself, and nobody asked for a message
     const plan = await planOf(env, me.who);
     const status = await push(device, { title: 'Reminders are on', body: `This is what they look like. ${nextIs(plan, now)}`, who: me.who, log: false }, await options(env, origin, now));
-    if (status < 200 || status > 299) return reply(502);
+    if (status < 200 || status > 299) return reply(NO_WAY_ON);
   }
   const id = await digest(device.endpoint);
   const sealed = await seal(env.NOTE_KEY, about(me.who, id), new TextEncoder().encode(JSON.stringify(device)));
