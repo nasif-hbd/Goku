@@ -5,21 +5,22 @@
 import { DAYS, today, weekOf } from '../calendar.js';
 import { documentOf, wordmark } from '../document.js';
 import { html, together } from '../html.js';
+import { lookSwitch } from '../switch.js';
 import { emblem, half } from './petals.js';
 
-/** Every page begins with the same green, in the light and in the dark. It is --ground in public/dahlia.css. */
+/** Every page of a book begins with the same green, in the light and in the dark. It is --ground in public/dahlia.css. */
 const page = documentOf({ css: 'dahlia.css', font: 'anek-latin', ground: { light: '#004b3a', dark: '#004b3a' } });
-
-/** Gives this device the first look again. public/frame.js does it. */
-export const otherLook = html`<button type="button" class="plain" data-style="garden">Garden look</button>`;
+/** The pages that anyone can open are green from edge to edge, and at night that is a deeper one. */
+const OUTSIDE = { light: '#004b3a', dark: '#00382b' };
 
 /** A page that anyone can open. */
 export const outside = ({ title, look, passwords, body }) => page({
   title,
   look: `outside ${look}`,
   passwords,
-  body: html`<header class="top"><p class="mark" translate="no"><a href="/"><bdi>his &amp; her <b>180</b></bdi></a></p>
-${otherLook}</header>
+  top: OUTSIDE,
+  body: (dark) => html`<header class="top"><p class="mark" translate="no"><a href="/"><bdi>his &amp; her <b>180</b></bdi></a></p>
+${lookSwitch('dahlia', dark)}</header>
 <main>
 ${body}
 </main>`,
@@ -46,13 +47,14 @@ export const inside = (context, { title, at = '', look, passwords, top, body }) 
   body: (dark) => html`<a class="skip" href="#main">Skip the menu</a>
 <header class="top"><p class="mark"><a href="/cover">${wordmark(context.me.who)}</a></p>
 <p class="saved" hidden></p>
-${menu(context, at)}</header>
+${menu(context, at)}
+${lookSwitch('dahlia', dark)}</header>
 <main id="main" tabindex="-1">
 ${typeof body === 'function' ? body(dark) : body}
 </main>
 <footer class="end"><p><a class="home" href="/flower">${emblem(true)}My 180 days</a></p>
 <p>Only your login opens this book.</p>
-<p class="switches"><a href="/">Both flowers</a> <button type="button" role="switch" data-look aria-checked="${String(dark)}">Dark colours</button> ${otherLook}</p></footer>`,
+<p><a href="/">Both flowers</a></p></footer>`,
 });
 
 /** The title of a page and a quiet line about it, beside the flower. */

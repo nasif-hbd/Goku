@@ -27,6 +27,9 @@ export function textOf(html) {
   return textIn(html.slice(html.indexOf('<body')));
 }
 
+/** What the switch for the three looks says, which every page has at its top. */
+export const SWITCH = 'Look Garden Dahlia Coffee Light Dark This device remembers it.';
+
 /** What a link in the page itself, not in its menu, is called by a screen reader: its label, or else what is written on it. */
 export function nameOf(html, href) {
   const [, attrs, inside] = [...html.slice(html.indexOf('<main')).matchAll(/<a\b([^>]*)>([^]*?)<\/a>/g)].find(([, own]) => own.includes(` href="${href}"`));
@@ -56,7 +59,7 @@ export function assertSound(html, where) {
   assert.equal(html.replace(COMMENT, '').split('<').length - 2, count, `${where}: a < that is not a tag`);
   assert.match(html, /^<!doctype html>/);
   // A screen reader jumps between these. A page of a book has a way past its menu first. In the first look the menu
-  // stands by itself, with a link that closes it; in the second it's in the header.
+  // stands by itself, with a link that closes it; in the others it's in the header.
   assert.match(parts.join(' '), /^(?:header main|a nav a header main footer|a header main footer)$/, `${where}: the parts of the page`);
 
   const tags = tagsOf(html);
@@ -144,7 +147,7 @@ function blockTexts(block) {
   }
 }
 
-/** Everything a book says, page by page, in reading order: [path, texts]. In the second look every page begins with its title. */
+/** Everything a book says, page by page, in reading order: [path, texts]. In the later looks every page begins with its title. */
 export function bookTexts(book, { titlesFirst = false } = {}) {
   const top = (small, title) => (titlesFirst ? [...title, small] : [small, ...title]);
   return [

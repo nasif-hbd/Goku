@@ -1,4 +1,4 @@
-// What stands around every page: the menu, the bar at the top, the foot, and light or dark.
+// What stands around every page of the first look: the menu, the bar at the top, the foot, and light or dark.
 
 import { after, before, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -51,20 +51,6 @@ test('pages are light until someone chooses dark on their device', async () => {
     const dark = { dark: true, theme: '#1e2421', sets: ['hh180-look=dark; Max-Age=31536000; Path=/; Secure; SameSite=Lax'] };
     assert.deepEqual(await lookOf(path, cookie('hh180-look=dark')), dark, path);
     assert.deepEqual(await lookOf(path, cookie('a=b', 'hh180-look=dark', 'c=d')), dark, path);
-  }
-});
-
-test('every page has the button for light and dark, and it says what it does', async () => {
-  for (const [paths, cookie] of [[INSIDE, her], [FOR_ALL, undefined]]) {
-    for (const path of paths) {
-      for (const [look, isDark] of [['', 'false'], ['; hh180-look=dark', 'true']]) {
-        const html = await open(path, `${cookie ?? 'a=b'}${look}`);
-        const buttons = tagsOf(html).filter((t) => t.name === 'button' && 'data-look' in t.attrs).map(({ attrs }) => attrs);
-        assert.equal(buttons.length, path === '/settings' ? 2 : 1, path);
-        for (const attrs of buttons) assert.deepEqual([attrs.type, attrs['aria-pressed'] ?? attrs['aria-checked']], ['button', isDark], path);
-        assert.equal(buttons[0]['aria-label'], 'Dark colours', path);
-      }
-    }
   }
 });
 

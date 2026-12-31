@@ -8,7 +8,7 @@ import { DOTS } from '../src/flower.js';
 import { page } from '../src/pages/layout.js';
 import { books } from './fixture.js';
 import { at, SITE, startApi, UPLOAD } from './helpers.js';
-import { assertSays, assertSound, bookTexts, crawl, linksOf, nameOf, tagsOf, textOf, typedCells, typedNote } from './html.js';
+import { assertSays, assertSound, bookTexts, crawl, linksOf, nameOf, SWITCH, tagsOf, textOf, typedCells, typedNote } from './html.js';
 
 let api;
 let his;
@@ -115,7 +115,7 @@ test('the open page says which day it is, or when Day 1 is', async () => {
   ]) {
     await api.setNow(at(moment));
     const { html } = await open('/');
-    assert.equal(textOf(html.slice(0, html.indexOf('<div class="flowers">'))), `his & her 180 Dahlia look ${says} Log in`, moment);
+    assert.equal(textOf(html.slice(0, html.indexOf('<div class="flowers">'))), `his & her 180 ${SWITCH} ${says} Log in`, moment);
   }
 });
 
@@ -362,7 +362,7 @@ test('drawings, swatches and the skin nights come out as the book has them', asy
     assert.equal(shapes[2].opacity, '0.5');
   });
 
-  const colours = having(html, 'fill').filter((t) => t.name === 'rect').map((t) => t.attrs.fill);
+  const colours = having(html.slice(html.indexOf('<main')), 'fill').filter((t) => t.name === 'rect').map((t) => t.attrs.fill);
   assert.deepEqual(colours, blocks.filter((b) => b.t === 'swatches').flatMap((b) => b.items.map(([, colour]) => colour)));
 
   const { legend } = blocks.find((b) => b.t === 'nights');
@@ -686,20 +686,6 @@ test('settings are as true on a computer as on a phone, and for both books', asy
   }
 });
 
-test('titles have lines of about the same length, but not in the short form that tears words in Chrome 114 to 120', () => {
-  const style = readFileSync(new URL('../public/app.css', import.meta.url), 'utf8');
-  assert.match(style, /text-wrap-style: balance/);
-  assert.doesNotMatch(style, /text-wrap: *balance/);
-});
-
-test('older Safaris get no "overflow: clip": they would let go of the bar at the foot, or leave out the page’s words', () => {
-  const style = readFileSync(new URL('../public/app.css', import.meta.url), 'utf8');
-  // None of them knows "scrollbar-gutter", so what stands behind that question isn't for them.
-  const theirs = style.replace(/^@supports \(scrollbar-gutter: stable\) \{.*\}$/gm, '');
-  assert.notEqual(theirs, style);
-  assert.doesNotMatch(theirs, /overflow(-[xy])?: *clip/);
-});
-
 test('the ring around today is no outline: Safari before 16.4 draws those with square corners, also around a round day', () => {
   const style = readFileSync(new URL('../public/app.css', import.meta.url), 'utf8').replace(/^@media \(forced-colors: active\) \{[\s\S]*?^\}$/gm, '');
   const drawn = [...style.matchAll(/([^{}]*)\{([^{}]*)\}/g)].filter(([, , rules]) => /outline: *[1-9]/.test(rules)).map(([, names]) => names.trim().split('\n').at(-1));
@@ -784,10 +770,9 @@ test('settings have a button for each thing the script can do, and the page of a
   const { html } = await open('/settings', her);
   const buttons = [...mainOf(html).matchAll(/<button\b[^>]*>([^]*?)<\/button>/g)].map(([tag, inside]) => [tagsOf(tag)[0].attrs, textOf(`<body>${inside}`)]);
   assert.deepEqual(buttons.map(([attrs, says]) => [attrs['data-act'], attrs.type, says]), [
-    ['flower', 'button', ''], [undefined, 'button', ''], [undefined, 'button', 'Dahlia look'], ['copy', 'button', 'Save a copy'],
+    ...['Garden', 'Dahlia', 'Coffee', 'Light', 'Dark'].map((name) => [undefined, 'button', name]), ['flower', 'button', ''], ['copy', 'button', 'Save a copy'],
     ['logout', 'button', 'Log out'], ['logout-others', 'button', 'Log out everywhere else'], [undefined, undefined, 'Change password']]);
-  for (const [attrs] of buttons.slice(0, 2)) assert.equal(attrs.role, 'switch');
-  assert.ok('data-look' in buttons[1][0]);
+  assert.equal(buttons[5][0].role, 'switch');
   assert.deepEqual(having((await open('/start')).html, 'data-when').map(({ attrs }) => [attrs['data-when'], 'hidden' in attrs]),
     [['checking', false], ['none', true], ['gone', true], ['failed', true], ['ready', true]]);
 });
@@ -924,7 +909,8 @@ test('if the records can’t be reached the page says so', async () => {
     const { status, html, headers } = await open('/day/1', her);
     assert.equal(status, 500);
     assertSound(html, '500');
-    assert.match(textOf(html), /^his & her 180 Dahlia look This page can’t be opened right now .* Try again in a few minutes\./);
+    assert.ok(textOf(html).startsWith(`his & her 180 ${SWITCH} This page can’t be opened right now `));
+    assert.match(textOf(html), / Try again in a few minutes\./);
     assert.match(html, /<title>Try again, his &amp; her 180<\/title>[^]*<body class="outside message">/);
     assert.equal(headers.get('Cache-Control'), 'no-store');
     const mark = await api.post('/api/mark', { day: 1, what: 'done', on: true }, { cookie: her });

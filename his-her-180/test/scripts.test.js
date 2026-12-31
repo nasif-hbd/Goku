@@ -161,7 +161,7 @@ test('the settings for going online are this folder’s own, with the database�
 
 test('the files’ fingerprint changes when one of them does, and only then', () => {
   const folder = newFolder();
-  const names = ['app.css', 'dahlia.css', 'frame.js', 'record.js', 'account.js'];
+  const names = ['app.css', 'dahlia.css', 'coffee.css', 'frame.js', 'record.js', 'account.js'];
   const print = (changed) => {
     for (const name of names) writeFileSync(join(folder, name), name === changed ? `${name}, changed` : name);
     return fingerprint(folder);

@@ -6,12 +6,10 @@ import { documentOf, nameOf, wordmark } from '../document.js';
 import { html, together } from '../html.js';
 import { icon } from '../icons.js';
 import { groupOf, sectionsOf } from '../parts.js';
+import { lookSwitch } from '../switch.js';
 
 /** The colours of the ground are the same as in public/app.css. */
 export const page = documentOf({ css: 'app.css', font: 'dm-sans', ground: { light: '#f7f7f3', dark: '#1e2421' } });
-
-/** Turns the pages of this device dark or light again. public/frame.js does it. */
-const darkButton = (dark) => html`<button type="button" class="round" data-look aria-pressed="${String(dark)}" aria-label="Dark colours">${icon('moon')}${icon('sun')}</button>`;
 
 /** A page that anyone can open. */
 export const outside = ({ title, look, passwords, body }) => page({
@@ -19,8 +17,7 @@ export const outside = ({ title, look, passwords, body }) => page({
   look: ['outside', look].filter(Boolean).join(' '),
   passwords,
   body: (dark) => html`<header class="bar"><p class="brand" translate="no"><a href="/">${icon('flower', 1.8)}<bdi>his &amp; her <b>180</b></bdi></a></p>
-<button type="button" class="to-look" data-style="dahlia">Dahlia look</button>
-${darkButton(dark)}</header>
+${lookSwitch('garden', dark)}</header>
 <main>
 ${body}
 </main>`,
@@ -66,7 +63,7 @@ ${menu(context, at)}
 <header class="bar"><a class="round to-menu" href="#menu" aria-label="Menu">${icon('menu')}</a>
 <p class="crumbs"><a href="/today">${nameOf(context.me.who)}</a> ${icon('right')}<b>${here}</b></p>
 <p class="saved" hidden></p>
-${darkButton(dark)}
+${lookSwitch('garden', dark)}
 <a class="me" href="/settings" aria-label="${context.me.who}, settings" translate="no">${context.me.who}</a></header>
 <main id="main" tabindex="-1">
 ${typeof body === 'function' ? body(dark) : body}

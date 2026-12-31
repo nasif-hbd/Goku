@@ -53,9 +53,10 @@ and picture.
 Day 1 is Friday 1 January 2027. Until then the books can be read, and nothing can
 be coloured in yet.
 
-The site has two looks, with the same pages, days and notes. **Dahlia look** at the top of
-the first page changes to the other one, and **Garden look** changes back. The settings
-have the same button. Each phone or computer remembers its own choice.
+The site has three looks, with the same pages, days and notes in each: Garden, Dahlia and
+Coffee. Press **Look** at the top of any page to change between them, and to choose
+**Light** or **Dark**. The same buttons are in **Settings**. Each phone or computer
+remembers its own choice.
 
 ## Later
 

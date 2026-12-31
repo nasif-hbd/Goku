@@ -1,9 +1,11 @@
-// What people type in, choose and switch. Both looks have the same, because public/account.js and public/record.js
+// What people type in, choose and switch. Every look has the same, because public/account.js and public/record.js
 // find their way through it.
 
+import { lockedNote } from './blocks.js';
 import { wordmark } from './document.js';
 import { html } from './html.js';
 import { icon } from './icons.js';
+import { LONGEST_NOTE } from './records.js';
 
 /** One password to type. It can be shown as plain text, so keyboards and spelling checks are kept off it. */
 export const passwordBox = (id, { label, isNew = false }) => html`<label for="${id}">${label}</label>
@@ -83,9 +85,15 @@ ${passwordBox('new', { label: 'New password, at least 10 characters', isNew: tru
 <button class="button">Change password</button>
 </form>`;
 
-/** A person's switch for showing their flower to everyone. */
-export const flowerSwitch = (on) => html`<div class="switch">
-<div><b id="show">Show your flower on the open page</b>
+/** The box for the note of a day, below its label. `saved` is what is in it. The first look has a card for it. */
+export const noteBox = (day, { text, rev, locked }) => html`${locked ? lockedNote : html`<textarea id="note" aria-describedby="hint" autocomplete="off" maxlength="${LONGEST_NOTE}" data-note="day-${day}" data-rev="${rev}">
+${text}</textarea>`}
+<p class="hint" id="hint">Only shown to you</p>${!locked && html`
+<p class="status" role="status"></p>`}`;
+
+/** A person's switch for showing their days to everyone. `what` is what a look draws them as. */
+export const flowerSwitch = (on, what = 'flower') => html`<div class="switch">
+<div><b id="show">Show your ${what} on the open page</b>
 <p id="shows">Anyone who opens the site can then see which days you’ve coloured in, and nothing else.</p></div>
 <button type="button" role="switch" data-act="flower" aria-checked="${String(on)}" aria-labelledby="show" aria-describedby="shows"></button>
 <p class="status" role="status"></p>

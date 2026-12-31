@@ -246,7 +246,7 @@ function tableText(table) {
     else event.target.blur();
   });
   return {
-    read: () => lines.map((cells) => cells.map((cell) => cell.value.replace(/\s+/g, ' ')).join('\t')).join('\n').trimEnd(),
+    read: (what = 'value') => lines.map((cells) => cells.map((cell) => cell[what].replace(/\s+/g, ' ')).join('\t')).join('\n').trimEnd(),
     write(text) {
       const texts = text.split('\n').map((line) => line.split('\t'));
       lines.forEach((cells, l) => cells.forEach((cell, c) => { cell.value = texts[l]?.[c] ?? ''; }));
@@ -257,7 +257,7 @@ function tableText(table) {
 }
 
 const boxText = (box) => ({
-  read: () => box.value,
+  read: (what = 'value') => box[what],
   write(text) { box.value = text; },
   show: (text) => text,
   boxes: [box],
@@ -280,7 +280,7 @@ function editor(field) {
   let saving = false;
   let isSaved = false; // and the line says so, perhaps in words that the browser has translated
   let choice = null;
-  let shown = read();
+  let shown = read('defaultValue'); // as the page came
 
   /** There is another text in the boxes now. */
   function changed() {
@@ -349,7 +349,7 @@ function editor(field) {
     line.closest('p').after(choice);
   }
 
-  field.addEventListener('input', () => {
+  const typed = () => {
     const before = shown;
     changed();
     keepDraft(page, { rev, sent: [fingerprint(before)], ...draftOf(page), text: shown });
@@ -357,7 +357,8 @@ function editor(field) {
     tellBar();
     clearTimeout(timer);
     timer = setTimeout(save, 1500);
-  });
+  };
+  field.addEventListener('input', typed);
   field.addEventListener('change', save);
 
   /** Shows what is on the phone and not here: from last time, or typed in another tab with the same page. */
@@ -365,11 +366,12 @@ function editor(field) {
     const draft = draftOf(page);
     if (draft && draft.text !== shown) put(draft.text);
   };
-  addEventListener('storage', ({ key }) => {
+  addEventListener('storage', ({ key, oldValue, newValue }) => {
     if (key !== DRAFTS + page) return;
     catchUp();
-    // It was saved or given up there, so what is said about it here may not be true any more.
-    if (!draftOf(page) && (choice || line.textContent)) refresh();
+    if (newValue !== null || draftOf(page)) return;
+    // It was saved or given up there. This page may have missed the last of it, or say something that isn't true any more.
+    if (choice || JSON.parse(oldValue)?.text !== shown || (line.textContent && !isSaved)) refresh();
   });
 
   // Going away and coming back both count.
@@ -378,7 +380,9 @@ function editor(field) {
     catchUp();
     save();
   });
-  catchUp();
+  const kept = draftOf(page);
+  if (kept) put(kept.text);
+  else if (read() !== shown) typed(); // before this script was there
   save();
   document.fonts.ready.then(() => grow(boxes));
 }

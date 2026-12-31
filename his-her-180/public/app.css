@@ -94,8 +94,6 @@ h1:has(em), .title:has(em) { text-wrap-style: pretty; }
 .round { position: relative; flex: none; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: .55rem; color: var(--muted); }
 .round:hover { background: var(--line); color: var(--text); }
 .round .icon { width: 1.25rem; height: 1.25rem; }
-[data-look] .icon + .icon, .dark [data-look] .icon:first-child { display: none; }
-.dark [data-look] .icon + .icon { display: block; }
 .more { display: inline-flex; align-items: center; gap: .4rem; padding: .35rem 0; font-size: .8125rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
 .more:hover { color: var(--text); }
 .more .icon { width: .9375rem; height: .9375rem; }
@@ -137,7 +135,7 @@ h1:has(em), .title:has(em) { text-wrap-style: pretty; }
 .menu .promise { padding-top: .9rem; }
 .shut, .shade, .to-menu { display: none; }
 
-.bar { display: flex; align-items: center; gap: .5rem; min-height: 4.75rem; padding: env(safe-area-inset-top) calc(var(--edge) + env(safe-area-inset-right)) 0 var(--edge); }
+.bar { position: relative; z-index: 5; display: flex; align-items: center; gap: .5rem; min-height: 4.75rem; padding: env(safe-area-inset-top) calc(var(--edge) + env(safe-area-inset-right)) 0 var(--edge); }
 .inside .bar { border-bottom: 1px solid var(--line); }
 .crumbs { display: flex; align-items: center; gap: .7rem; min-width: 0; margin-right: auto; font-size: .84375rem; }
 .crumbs a { color: var(--soft); font-weight: 500; text-decoration: none; }
@@ -154,6 +152,28 @@ h1:has(em), .title:has(em) { text-wrap-style: pretty; }
 }
 .bar .me { position: relative; margin-left: 1.45rem; }
 .bar .me::before { content: ''; position: absolute; left: -1.15rem; width: 1px; height: 1.4rem; background: var(--line); }
+
+/* The switch for the look opens a small card below it. The settings have the same without the card. */
+.look-switch { flex: none; position: relative; }
+.look-switch summary { display: flex; align-items: center; gap: .45rem; min-height: 2.5rem; padding: .3rem .95rem .3rem .75rem; border: 1px solid var(--tap); border-radius: 1.25rem; background: var(--card); font-size: .875rem; font-weight: 600; line-height: 1.2; list-style: none; cursor: pointer; }
+.look-switch summary::-webkit-details-marker { display: none; }
+.look-switch summary:hover, .look-switch[open] summary { border-color: var(--accent); background: var(--rose); }
+.look-switch summary:focus-visible { border-radius: 1.25rem; }
+.look-switch summary .icon { color: var(--link); }
+.look-panel { position: absolute; top: calc(100% + .6rem); right: 0; width: 20.5rem; max-height: calc(100vh - 5.5rem); overflow-y: auto; padding: 1.1rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--card); box-shadow: 0 1rem 2.75rem #3d302030; }
+.dark .look-panel { box-shadow: 0 1rem 2.75rem #000a; }
+.look-names { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; }
+.look-colours { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; margin-top: .9rem; }
+.look-names button, .look-colours button { border: 1px solid transparent; border-radius: .7rem; font-size: .875rem; font-weight: 600; line-height: 1.2; }
+.look-names button { display: grid; gap: .45rem; padding: .4rem .4rem .55rem; text-align: center; }
+.look-names svg { display: block; width: 100%; height: auto; border-radius: .45rem; box-shadow: 0 0 0 1px var(--line); }
+.look-colours button { display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.75rem; border-color: var(--tap); border-radius: .55rem; }
+.look-names button:hover, .look-colours button:hover { border-color: var(--accent); }
+.look-names [aria-pressed=true], .look-colours [aria-pressed=true] { border-color: var(--accent); background: var(--rose); color: var(--link); font-weight: 700; }
+.look-names button:focus-visible { border-radius: .7rem; }
+.look-colours button:focus-visible { border-radius: .55rem; }
+.look-panel p, .look-open p { margin-top: .8rem; color: var(--soft); font-size: .8125rem; line-height: 1.5; }
+.look-open { max-width: 23rem; margin-top: .9rem; }
 
 .inside { padding-left: calc(var(--side-width) + env(safe-area-inset-left)); }
 .inside main, .end { width: 100%; max-width: 88.5rem; margin-inline: auto; padding: 2.2rem calc(var(--edge) + env(safe-area-inset-right)) 0 var(--edge); }
@@ -545,11 +565,8 @@ article h2 a:hover { color: var(--link); }
 /* Pages that anyone can open: soft light from two sides, as in the morning */
 .outside { background: radial-gradient(60rem 40rem at 12% 16%, #f3e2d5, #f3e2d500 75%), radial-gradient(56rem 42rem at 92% 88%, #e4ebda, #e4ebda00 75%) var(--ground); }
 .dark .outside { background: radial-gradient(60rem 40rem at 12% 16%, #3d342d, #3d342d00 75%), radial-gradient(56rem 42rem at 92% 88%, #2c3a2e, #2c3a2e00 75%) var(--ground); }
-.outside .bar { position: relative; z-index: 1; justify-content: space-between; padding-left: calc(var(--edge) + env(safe-area-inset-left)); }
+.outside .bar { justify-content: space-between; padding-left: calc(var(--edge) + env(safe-area-inset-left)); }
 .outside .brand { font-size: 1.5rem; }
-.to-look { flex: none; min-height: 2.5rem; margin-left: auto; padding: .3rem 1rem; border: 1px solid var(--tap); border-radius: 1.25rem; background: var(--card); font-size: .875rem; font-weight: 600; line-height: 1.2; }
-.to-look:hover { border-color: var(--accent); background: var(--rose); }
-.to-look:focus-visible { border-radius: 1.25rem; }
 .outside main { display: flex; flex-direction: column; }
 .outside .words { width: 100%; margin-inline: auto; padding: 1.5rem calc(var(--edge) + env(safe-area-inset-right)) 0 calc(var(--edge) + env(safe-area-inset-left)); text-align: center; }
 .outside h1 { font-size: 3.4rem; line-height: 1.12; letter-spacing: -.045em; }
@@ -735,7 +752,9 @@ form .reveal { display: flex; align-items: center; gap: .6rem; min-height: 2.75r
   .shut { position: absolute; top: calc(1.5rem + env(safe-area-inset-top)); right: .8rem; display: grid; }
   .to-menu { display: grid; margin-left: -.6rem; }
   .bar { min-height: calc(3.9rem + env(safe-area-inset-top)); gap: .25rem; padding-left: calc(var(--edge) + env(safe-area-inset-left)); }
-  .inside .bar { position: sticky; top: 0; z-index: 5; background: var(--ground); }
+  .inside .bar { position: sticky; top: 0; background: var(--ground); }
+  .look-switch { position: static; } /* the card is as wide as the page */
+  .look-panel { top: calc(100% + .3rem); left: calc(var(--edge) + env(safe-area-inset-left)); right: calc(var(--edge) + env(safe-area-inset-right)); width: auto; max-width: 25rem; margin-left: auto; }
   .bar .me { margin-left: .5rem; }
   .saved:not([data-is=not]) { display: none; } /* there is only room for what isn't saved, and then not for the name of the page */
   .crumbs:has(~ [data-is=not]) :is(.icon, b:last-child) { display: none; }
@@ -796,16 +815,15 @@ form .reveal { display: flex; align-items: center; gap: .6rem; min-height: 2.75r
   .story .title { max-width: 14.5rem; font-size: 1.625rem; line-height: 1.25; }
   .story p:not(.title) { display: none; }
   .story .garden { position: absolute; right: .9rem; bottom: 0; padding: 0; gap: .1rem; }
-  .story .garden .plant { height: 8.2rem; min-height: 0; margin-bottom: -.8rem; }
+  .story .garden .plant { height: 7.6rem; min-height: 0; margin-bottom: -.8rem; } /* ends below the switch */
   .way-in { justify-content: flex-start; padding: 1.8rem var(--edge) 2.5rem; }
   .door h1 { font-size: 1.75rem; margin-bottom: 1rem; }
 }
+@media (max-width: 24rem) { .inside .look-switch summary { padding: .3rem .55rem; border-color: transparent; background: none; } }
 @media (max-width: 23.5rem) {
   :root { --edge: 1rem; }
   .bar { gap: 0; }
   .outside .brand { font-size: 1.3rem; }
-  .outside .bar .round { width: 2.25rem; }
-  .to-look { padding-inline: .7rem; }
   .chapter .days, .days { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .crumbs a { font-size: .875rem; }
   .stat { column-gap: .4rem; padding-inline: .9rem; }
@@ -815,11 +833,15 @@ form .reveal { display: flex; align-items: center; gap: .6rem; min-height: 2.75r
   .story .title { max-width: 9.5rem; } /* a line for each thing it names, beside the flowers */
   .story .garden .plant { height: 7.4rem; }
 }
+@media (max-width: 22.3rem) { /* the picture says it where there is no room for the word */
+  .inside .look-switch summary span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 /* Narrower than any phone, so someone has made everything larger: columns make room for the words. */
 @media (max-width: 19.95rem) {
   .outside .bar { flex-wrap: wrap; padding-block: calc(.5rem + env(safe-area-inset-top)) .5rem; }
   .outside .brand { flex: 1 0 100%; }
-  .to-look { margin-left: 0; }
+  .look-names { gap: .3rem; }
+  .look-names button { padding: .3rem .1rem .45rem; font-size: .75rem; }
   .story { padding-top: calc(5.7rem + env(safe-area-inset-top)); } /* the bar has two rows now */
   .where, .a-week .panel .mini, .part, .crumbs .icon, .crumbs b:last-child { display: none; }
   .story .title { max-width: none; }
@@ -862,6 +884,7 @@ form .reveal { display: flex; align-items: center; gap: .6rem; min-height: 2.75r
   .cover .hero .tag { margin-left: 0; }
   .button { padding-inline: .8rem; }
   .bar .round { width: 2.25rem; }
+  .inside .look-switch summary { padding-inline: .4rem; }
   .shelf div { grid-template-columns: minmax(0, 1fr); }
   .shelf .square { display: none; }
   .shelf dd { grid-column: 1; }
@@ -883,7 +906,7 @@ form .reveal { display: flex; align-items: center; gap: .6rem; min-height: 2.75r
 /* Windows' high-contrast mode takes away every background. What is known by its colour keeps it. */
 @media (forced-colors: active) {
   .button:not(.quiet), [role=switch], .cell.on, .on .date, .tick[aria-pressed=true] .icon, .along svg, .pick :checked + span { forced-color-adjust: none; }
-  .menu [aria-current], .tabs [aria-current], .entries [aria-current], .entries .now .date { outline: 2px solid Highlight; }
+  .menu [aria-current], .tabs [aria-current], .entries [aria-current], .entries .now .date, .look-names [aria-pressed=true], .look-colours [aria-pressed=true] { outline: 2px solid Highlight; }
   .days .here::before, .seven .here::before { border-color: Highlight; }
   .full.night::before, .small.night::before, ul.points li::before, .key .on::before { background: CanvasText; forced-color-adjust: none; }
 }
@@ -909,7 +932,7 @@ form .reveal { display: flex; align-items: center; gap: .6rem; min-height: 2.75r
 }
 
 @media print {
-  .menu, .shade, .skip, .bar, .end, .head > .button, .pager, .more-pages, .record, .month, .stats, .shut { display: none !important; }
+  .menu, .shade, .skip, .bar, .look-open, .end, .head > .button, .pager, .more-pages, .record, .month, .stats, .shut { display: none !important; }
   .inside { padding: 0; }
   body, .card, .hero, .panel { background: none; box-shadow: none; }
   .card, .step, article { break-inside: avoid; }

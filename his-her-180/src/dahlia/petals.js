@@ -2,7 +2,7 @@
 // has a petal, and all of them get the same room. It opens from the middle: Day 1 is at the top of the innermost row,
 // every row runs from top to bottom, and Day 180 ends the outermost. public/dahlia.css has the colours.
 
-import { DAYS, PHOTO_DAYS, saysOf } from '../calendar.js';
+import { DAYS, lookOf, PHOTO_DAYS, saysOf } from '../calendar.js';
 import { html, raw } from '../html.js';
 
 /** How many days each row has in one half, from the heart outwards. A row is 10 wide, and the whole flower 200. */
@@ -63,14 +63,6 @@ const BUD = both((who) => `<g class="bud">${[[10.2, 4], [6, 2]].map(([tip, count
   const shape = outline(0, tip, Math.min(share(count, tip * 0.66) * 1.02, tip * 1.1), { blunt: 0.55, narrow: 0.1 });
   return Array.from({ length: count }, (_, i) => `<path d="${shape}" ${turned(who, (i + 0.5) / count * 180)}/>`).join('');
 }).join('')}</g>`);
-
-/**
- * How a day looks. On a day's own page that day is "here", and public/record.js colours it in or not. Everywhere else
- * today is the one that stands out.
- */
-export const lookOf = (day, { today, done, here }) => [
-  day > today ? 'later' : 'off', PHOTO_DAYS.includes(day) && 'photo', day === (here ?? today) && (here ? 'here' : 'now'), done.has(day) && 'on',
-].filter(Boolean).join(' ');
 
 /** A photo day has a white disc behind its number. */
 const lens = (day, x, y, size) => (PHOTO_DAYS.includes(day) ? `<circle class="lens" cx="${x}" cy="${y}" r="${size}"/>` : '');

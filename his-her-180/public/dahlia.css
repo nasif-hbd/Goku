@@ -29,6 +29,7 @@
   --tick: #0f6a4f; --field: #0a5140; --in-field: #eaf4e2;
   color-scheme: dark;
 }
+.dark .outside { --ground: #00382b; } /* a deeper green for the pages that have nothing else */
 
 /* His colours and hers, and what is on which side. A petal lies with its foot at the edge of the screen. */
 .his, .outside {
@@ -75,7 +76,8 @@ a:hover { text-decoration-thickness: .16em; }
 button, input, textarea { font: inherit; color: inherit; }
 button { border: 0; background: none; cursor: pointer; }
 ol, ul { list-style: none; }
-svg { display: block; forced-color-adjust: none; }
+svg { display: block; }
+svg:not(.icon) { forced-color-adjust: none; }
 :focus-visible { outline: .19rem solid var(--ring); outline-offset: .19rem; border-radius: .3rem; }
 ::selection { background: #ffd98f; color: #1f0f00; }
 .hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
@@ -103,8 +105,6 @@ em { font-style: normal; }
 .button[disabled], .button[aria-busy=true], [aria-busy=true] .button { opacity: .6; cursor: default; }
 .button:focus-visible { border-radius: 2.4rem / 50%; }
 .buttons { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 1rem; }
-.plain { font-weight: inherit; text-decoration: underline; text-decoration-thickness: .08em; text-underline-offset: .16em; }
-.plain:hover { text-decoration-thickness: .16em; }
 .apart { display: inline-block; padding-block: .35rem; } /* a link that isn't in the middle of a sentence */
 
 /* What stands around a page */
@@ -135,11 +135,38 @@ em { font-style: normal; }
 .saved[data-is=new] { animation: leave 0s 4s forwards; }
 @keyframes leave { to { visibility: hidden; } }
 
+/* The switch for the look stands beside the mark, away from the petals, and opens a sheet below it. */
+.inside .look-switch { margin-inline: 1.2rem; }
+.look-switch summary { display: flex; align-items: center; gap: .4rem; min-height: 2.75rem; margin-block: -.6rem; font-size: 1.06rem; font-weight: 500; line-height: 1; list-style: none; cursor: pointer; }
+.look-switch summary::-webkit-details-marker { display: none; }
+.look-switch summary:hover span { text-decoration: underline; text-underline-offset: .2em; }
+.look-switch .icon, .look-open .icon { flex: none; width: 1.3rem; height: 1.3rem; }
+.look-panel {
+  --sheet-of: #fbfef7; --ink: #052a20; --soft: #3d5f52; --tap: #64887a; --ring: var(--ink);
+  position: absolute; top: calc(100% + .75rem); right: var(--right); width: min(21.5rem, 100vw - 2 * var(--edge)); max-height: calc(100vh - 5rem); overflow-y: auto; padding: 1.3rem 1.2rem 1.4rem;
+  border-radius: 2.2rem; background: var(--sheet-of); color: var(--ink); box-shadow: 0 .8rem 2.6rem #00261d99;
+}
+.dark .look-panel { --sheet-of: #0a5140; --ink: #eaf4e2; --soft: #a9cdbb; --tap: #71ab93; }
+.his .look-panel { left: var(--left); right: auto; }
+.look-names { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; }
+.look-names button { display: grid; gap: .6rem; padding: .35rem .35rem .2rem; font-size: 1.06rem; font-weight: 500; line-height: 1.1; text-align: center; }
+.look-names svg { width: 100%; height: auto; border-radius: 50%; }
+.look-names button:hover span { text-decoration: underline; text-underline-offset: .16em; }
+.look-names [aria-pressed=true] { font-weight: 800; }
+.look-names [aria-pressed=true] svg { box-shadow: 0 0 0 .16rem var(--sheet-of, var(--page)), 0 0 0 .34rem var(--ink); }
+.look-colours { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; margin-top: 1.1rem; }
+.look-colours button { display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.9rem; border-radius: 2.2rem / 50%; box-shadow: inset 0 0 0 .1rem var(--tap); font-size: 1.06rem; font-weight: 500; line-height: 1; }
+.look-colours button:hover { box-shadow: inset 0 0 0 .16rem var(--ink); }
+.look-colours button:focus-visible { border-radius: 2.2rem / 50%; }
+.look-colours [aria-pressed=true] { background: var(--on); color: var(--ink-on); box-shadow: none; font-weight: 700; }
+.outside .look-colours [aria-pressed=true] { background: linear-gradient(90deg, #ffb31f 50%, #ff8ab4 50%); }
+.look-panel p, .look-open p { margin-top: .9rem; color: var(--soft); font-size: 1rem; line-height: 1.4; }
+.look-open { max-width: 25rem; padding-top: .8rem; }
+
 .end { display: grid; justify-items: center; gap: .35rem; padding: 3.4rem var(--right) calc(var(--bar) + 2.6rem + env(safe-area-inset-bottom)) var(--left); color: var(--soft); font-size: 1rem; text-align: center; }
+.end p:last-child a { display: inline-block; padding-block: .3rem; }
 .home { display: grid; justify-items: center; gap: .5rem; margin-bottom: .4rem; color: var(--ink); font-weight: 700; }
 .home .emblem { width: 4.8rem; }
-.switches { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .2rem 1.5rem; }
-.switches > * { min-height: 2.75rem; display: flex; align-items: center; }
 
 /* The ground that the flower stands on */
 .stage { position: relative; background: var(--ground); color: var(--light); overflow: hidden; }
@@ -226,7 +253,10 @@ use.on, .dot.on { fill: var(--petal); color: var(--fold); }
 .things > h2, .things > .small, .week, .ways, .note > h2, .note > p, .read, .written-down, .rows, .index, .weeks, .four, .months, .near, .promise, .card { padding-inline: var(--left) var(--right); }
 .thing { display: grid; grid-template-columns: var(--beside); align-items: center; gap: 0 1.1rem; margin-top: 1.5rem; padding: var(--to-the-edge); }
 .thing > div { grid-area: 1 / var(--at-words); }
-.thing > div:only-child { grid-column: 1 / -1; padding: var(--to-the-edge); }
+/* On a day that is still to come there is no petal to tap, and the words have all the room. */
+.thing > div:only-child { grid-column: 1 / -1; }
+.his .thing > div:only-child { padding-right: var(--right); }
+.her .thing > div:only-child { padding-left: var(--left); }
 .thing p, .chips { margin-top: .15rem; line-height: 1.42; }
 .chips li { display: inline; }
 .chips li:not(:last-child)::after { content: ','; }
@@ -270,8 +300,9 @@ use.on, .dot.on { fill: var(--petal); color: var(--fold); }
 .half .dot:focus-visible circle { stroke: #fff; stroke-width: 1; fill: #052a20; }
 .half .dot:focus-visible text { fill: #fff; }
 .words > * + * { margin-top: .8rem; }
-.months { display: grid; gap: 2.4rem 3.5rem; padding-top: 2.8rem; }
-.months > h2 { margin-bottom: -.6rem; }
+/* Side by side as far as a finger still finds its day, and never more than three. */
+.months { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(15rem, (100% - 7.1rem) / 3)), 1fr)); gap: 2.4rem 3.5rem; padding-top: 2.8rem; }
+.months > h2 { grid-column: 1 / -1; margin-bottom: -.6rem; }
 .weekdays, .month ol { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .35rem .25rem; }
 .weekdays { margin: .8rem 0 .3rem; color: var(--soft); font-size: 1rem; line-height: 1.2; text-align: center; }
 .cell { display: grid; place-items: center; min-height: 2.85rem; border-radius: 50%; background: var(--tick); font-weight: 700; line-height: 1; text-decoration: none; }
@@ -483,8 +514,8 @@ form .status:not(:empty), [data-zip] .status:not(:empty) { margin-top: 1rem; pad
 .outside main { display: grid; grid-template-columns: minmax(0, 1fr); overflow: hidden; }
 
 /* The first page: the whole flower between two big words. All of it is in view, unless the window is as low as half a phone. */
-.both main { --w: min(112vw, 34rem, max(11rem, 100vh - 21.5rem - var(--safe))); --big: min(23vw, 9.6rem, max(3.6rem, 14.5vh)); justify-items: center; align-content: center; padding: calc(4.4rem + env(safe-area-inset-top)) 0 calc(1.6rem + env(safe-area-inset-bottom)); }
-@supports (height: 1svh) { .both main { --w: min(112vw, 34rem, max(11rem, 100svh - 21.5rem - var(--safe))); --big: min(23vw, 9.6rem, max(3.6rem, 14.5svh)); } }
+.both main { --w: min(112vw, 34rem, max(11rem, 100vh - 15.7rem - 1.44 * var(--big) - var(--safe))); --big: min(23vw, 9.6rem, max(3.6rem, 14.5vh)); justify-items: center; align-content: center; padding: calc(4.4rem + env(safe-area-inset-top)) 0 calc(1.6rem + env(safe-area-inset-bottom)); }
+@supports (height: 1svh) { .both main { --w: min(112vw, 34rem, max(11rem, 100svh - 15.7rem - 1.44 * var(--big) - var(--safe))); --big: min(23vw, 9.6rem, max(3.6rem, 14.5svh)); } }
 .before.both main { --big: min(20.5vw, 8.6rem, max(3.2rem, 13vh)); } /* "2 days" is longer than "Day" */
 .both .flower, .both h1 { grid-area: 1 / 1; }
 .both .flower { width: var(--w); height: var(--w); margin-block: calc(var(--big) * .72); }
@@ -492,8 +523,8 @@ form .status:not(:empty), [data-zip] .status:not(:empty) { margin-top: 1rem; pad
 .both h1 span { white-space: nowrap; }
 .whose { display: flex; justify-content: center; gap: 2.6rem; margin-top: 1.1rem; font-size: 1rem; line-height: 1.3; text-align: center; }
 .whose bdi { display: block; font-size: 1.45rem; font-weight: 800; font-stretch: 125%; line-height: 1.1; }
-.then { margin-top: .7rem; font-weight: 500; }
-.both .button { min-height: 3.6rem; margin-top: 1.1rem; padding-inline: 3.4rem; font-size: 1.4rem; font-weight: 800; }
+.then { margin-top: .7rem; padding-inline: 1.25rem; font-weight: 500; text-align: center; }
+.both .button { min-height: 3.6rem; max-width: calc(100% - 2.5rem); margin-top: 1.1rem; padding-inline: clamp(1rem, 50vw - 7.5rem, 3.4rem); font-size: 1.4rem; font-weight: 800; }
 
 /* The login: each half of the flower is a book to choose, and the other one turns green. */
 .log-in main { --w: min(88vw, 25rem, 44vh); align-content: center; justify-items: center; padding: calc(4.6rem + env(safe-area-inset-top)) var(--right) calc(2rem + env(safe-area-inset-bottom)) var(--left); }
@@ -535,6 +566,8 @@ form:has(#his:checked) .button { background: #ffb31f; } form:has(#her:checked) .
   .her { --wide: minmax(0, 1fr) calc(var(--right) + var(--text)); --reading: minmax(17rem, 1fr) minmax(0, calc(var(--right) + 46rem)); }
   h2 { font-size: 1.9rem; }
   .top { gap: 1.6rem; padding-top: calc(1.3rem + env(safe-area-inset-top)); }
+  .inside .look-switch { position: relative; margin-inline: -.4rem; }
+  .his .look-panel { left: 0; } .her .look-panel { right: 0; }
   .mark { font-size: 1.75rem; }
   .top nav { position: static; padding: 0; background: none; }
   .top nav ul { align-items: center; gap: .1rem; height: auto; padding: 0; }
@@ -572,8 +605,8 @@ form:has(#his:checked) .button { background: #ffb31f; } form:has(#her:checked) .
   .things > h2, .things > .small, .beside > *, .note > h2, .note > p, .note > .choice { padding-inline: 0; }
   .his .beside { padding-left: var(--left); } .her .beside { padding-right: var(--right); }
   .his .things > h2, .his .things > .small { padding-right: var(--right); }
-  .thing, .thing > div:only-child { padding: 0; }
-  .his .thing > div:only-child { padding-right: var(--right); } .her .things > * { padding-left: calc(var(--tail) + 1.8rem); } .her .thing:has(button) { padding-left: 0; }
+  .thing, .her .thing > div:only-child { padding: 0; }
+  .her .things > * { padding-left: calc(var(--tail) + 1.8rem); } .her .thing:has(button) { padding-left: 0; }
   .her .thing .status { padding-left: calc(var(--tail) + 1.8rem); }
   .thing { gap: 0 1.8rem; margin-top: 1.7rem; }
   .tick { min-height: 4.9rem; padding-inline: 1.7rem; }
@@ -589,8 +622,7 @@ form:has(#his:checked) .button { background: #ffb31f; } form:has(#her:checked) .
   .all-days .when h1 span { display: inline; }
   .all-days .count { grid-row: 2; padding-bottom: 0; }
   .all-days .words { grid-row: 3; margin-top: 1.2rem; padding-bottom: 2.4rem; }
-  .months { grid-template-columns: repeat(3, minmax(0, 1fr)); padding-top: 4.2rem; }
-  .months > h2 { grid-column: 1 / -1; }
+  .months { padding-top: 4.2rem; }
 
   .a-week .stage { display: grid; grid-template: auto 1fr / var(--wide); align-items: center; gap: 0 2.5rem; padding: 4.6rem 0 1.6rem; }
   .a-week .when { grid-area: 1 / var(--at-words); padding: 1.4rem 0 0; }
@@ -676,8 +708,10 @@ form:has(#his:checked) .button { background: #ffb31f; } form:has(#her:checked) .
 
 /* A phone on its side has little room for both, the title and the flower. */
 @media (min-width: 40rem) and (max-width: 59.9rem) and (max-height: 30rem) {
+  .top nav a { padding-inline: clamp(.5rem, 1.75vw - .2rem, .85rem); }
   .a-day .stage { padding-top: 3.2rem; } /* the wheel begins below the menu, which is nearly as wide as the screen */
   .a-day .when { padding-top: 2.4rem; }
+  .low { --r: 13.2rem; }
   .all-days { --text: 42vw; }
   .all-days .when h1 { font-size: 8vw; }
   .all-days .stage > .half { margin-top: 3.4rem; }
@@ -690,18 +724,31 @@ form:has(#his:checked) .button { background: #ffb31f; } form:has(#her:checked) .
   .message .flower, .door:not(.log-in) .flower { width: 50vw; height: 50vw; margin-bottom: -22vw; }
 }
 
+/* The switch stands so near to the edge that its sheet has to open the other way. */
+@media (min-width: 60rem) and (max-width: 63.9rem), (min-width: 40rem) and (max-width: 63.9rem) and (max-height: 30rem) {
+  .his .look-panel { left: auto; right: 0; }
+  .her .look-panel { left: 0; right: auto; }
+}
+
 /* A window narrower than any phone, or a phone with letters twice as large: everything stands below the other. The menu
    goes up to the name, all of it in view, and the petal of the day is a button of the full width. */
 @media (max-width: 19.4rem) {
   :root { --bar: 0rem; --head: 0rem; }
   .top { font-size: min(1em, 7vw); }
   .mark { font-size: min(1.6rem, 6.8vw); }
-  .outside .top .plain { text-align: right; }
   .inside .top { position: static; display: block; padding-bottom: .7rem; background: var(--ground); text-align: var(--words); }
   .top nav { position: static; margin: .7rem -.5rem 0; padding: 0; background: none; }
   .top nav ul { flex-wrap: wrap; justify-content: var(--words); height: auto; padding: 0; }
   .her .top nav ul { justify-content: flex-end; }
   .top nav a { padding: .7rem .5rem; font-size: 1rem; }
+  .inside .look-switch { margin-inline: 0; }
+  .look-switch summary { margin-block: 0; justify-content: var(--words); }
+  .outside .look-switch summary { margin-block: -.6rem; }
+  .inside .look-panel { position: static; width: auto; margin-top: .4rem; }
+  .look-panel { max-height: none; padding: 1rem .8rem; border-radius: 1.4rem; }
+  .look-names { gap: .4rem; }
+  .look-names button { font-size: min(1rem, 5.2vw); }
+  .look-colours { grid-template-columns: minmax(0, 1fr); }
   .top nav .emblem { display: none; }
   .photo-day .top nav { --light: inherit; }
   :root:not(.dark) .photo-day .top nav [aria-current] { background: #004b3a; color: #f1f8ea; }
@@ -747,12 +794,12 @@ form:has(#his:checked) .button { background: #ffb31f; } form:has(#her:checked) .
 
 /* Windows' high-contrast mode takes away every background. What is known by its colour keeps it. */
 @media (forced-colors: active) {
-  .button:not(.quiet), .petal, .tick, .cell.on, .long, .outside .button:not(.quiet) { forced-color-adjust: none; }
+  .button:not(.quiet), .petal, .tick, .cell.on, .long, .outside .button:not(.quiet), .look-colours [aria-pressed=true] { forced-color-adjust: none; }
   .night::before, ul.points li::before, .written-down article::before, [role=switch]::before, [role=switch]::after { forced-color-adjust: none; }
   .outside .mark b { color: CanvasText; }
   .top nav { border-top: 1px solid; }
-  .saved, .button.quiet, .tip, .say, .written-down article, .choice blockquote { border: 1px solid; }
-  .top nav [aria-current], .parts [aria-current], .cell.now, .weeks .now { outline: 2px solid Highlight; }
+  .saved, .button.quiet, .tip, .say, .written-down article, .choice blockquote, .look-panel, .look-colours button { border: 1px solid; }
+  .top nav [aria-current], .parts [aria-current], .cell.now, .weeks .now, .look-names [aria-pressed=true] { outline: 2px solid Highlight; }
   .pick bdi { border-color: Canvas; }
 }
 
@@ -785,7 +832,7 @@ form:has(#his:checked) .button { background: #ffb31f; } form:has(#her:checked) .
   }
   .dot.later .lens { fill: #fff; }
   body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .skip, .top nav, .saved, .end, .ways, .near, .status, .buttons, .button, .switch, .petal small, .petal .undone, .petal.closed span, .petal[href] { display: none !important; }
+  .skip, .top nav, .look-switch, .look-open, .saved, .end, .ways, .near, .status, .buttons, .button, .switch, .petal small, .petal .undone, .petal.closed span, .petal[href] { display: none !important; }
   .petal, .tip, .say, .written-down article { box-shadow: inset 0 0 0 1px #0006; }
   .thing, .tip, .say, .long, .month, .weeks li, tr, .written-down article { break-inside: avoid; }
 }

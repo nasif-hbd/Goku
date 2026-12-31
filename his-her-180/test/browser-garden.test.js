@@ -79,10 +79,18 @@ test('with everything twice as large on a phone, words stay whole and nothing st
       const wide = await page.evaluate(() => [document.documentElement, document.body].map((e) => e.scrollWidth));
       assert.deepEqual(wide, [width, width], `${path} at ${width} px scrolls sideways`);
       const inTheBar = await page.evaluate(() => [...document.querySelector('.bar').children].filter((e) => e.getClientRects().length).map((e) => {
+        const { left, right, top, bottom } = e.getBoundingClientRect();
+        // Its words may go on beyond it. One that is only there to be heard takes no room.
+        const texts = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
         const words = document.createRange();
-        words.selectNodeContents(e);
-        const [own, inside] = [e, words].map((part) => part.getBoundingClientRect());
-        return { left: own.left, right: Math.max(own.right, inside.right), top: own.top, bottom: own.bottom };
+        let last = right;
+        while (texts.nextNode()) {
+          const { parentElement } = texts.currentNode;
+          if (!parentElement.checkVisibility() || getComputedStyle(parentElement).clipPath !== 'none') continue;
+          words.selectNodeContents(texts.currentNode);
+          last = Math.max(last, words.getBoundingClientRect().right);
+        }
+        return { left, right: last, top, bottom };
       }));
       // They stand beside each other, or in two rows.
       for (const [i, thing] of inTheBar.entries()) {
@@ -315,14 +323,14 @@ test('every screen works with the keyboard and has no sideways scroll at 320 px'
       const small = await page.evaluate(() => [...document.querySelectorAll('input:not([type=radio], [type=checkbox], .hide), textarea')]
         .filter((e) => parseFloat(getComputedStyle(e).fontSize) < 16).length);
       assert.equal(small, 0, `${path}: iPhones zoom in on text boxes with letters under 16 px`);
-      const hardToTap = await page.evaluate(() => [...document.querySelectorAll('a, button, input:not(.hide), textarea')]
+      const hardToTap = await page.evaluate(() => [...document.querySelectorAll('a, button, input:not(.hide), textarea, summary')]
         // A link in the middle of a sentence is as high as the sentence. The flower's dots are as big as 180 of them can be.
-        .filter((e) => e instanceof HTMLElement && e.getClientRects().length && (!e.matches('a') || e.parentElement.textContent.trim() === e.textContent.trim()))
+        .filter((e) => e instanceof HTMLElement && e.getClientRects().length && e.checkVisibility() && (!e.matches('a') || e.parentElement.textContent.trim() === e.textContent.trim()))
         .filter((e) => { const { width, height } = e.getBoundingClientRect(); return Math.min(width, height) < 24; })
         .map((e) => e.outerHTML.slice(0, 60)));
       assert.deepEqual(hardToTap, [], `${path}: under 24 px`);
       const count = await page.evaluate(() => {
-        window.stops = [...document.querySelectorAll('a[href], button, input, textarea')]
+        window.stops = [...document.querySelectorAll('a[href], button, input, textarea, summary')]
           .filter((e) => !e.disabled && e.tabIndex >= 0 && e.getClientRects().length && e.checkVisibility({ visibilityProperty: true }))
           // Radio buttons are one stop: the arrow keys move between them.
           .filter((e, i, all) => e.type !== 'radio' || all.find((other) => other.name === e.name) === e);

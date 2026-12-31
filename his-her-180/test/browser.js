@@ -28,10 +28,10 @@ export const PASSWORD = 'three plain words';
 export const ENGINE = process.env.TEST_BROWSER || 'chromium';
 
 /**
- * The look in which the tests log in and save: with LOOK=dahlia it's the second one. What only one of the two has, is
- * tested in browser-garden.test.js and browser-frame.test.js, or in browser-dahlia.test.js.
+ * The look in which the tests log in and save: with LOOK=dahlia or LOOK=coffee it's another one than Garden. What only
+ * one of them has is tested in files of its own: browser-garden, browser-frame, browser-dahlia and browser-coffee.
  */
-const LOOK = process.env.LOOK === 'dahlia' ? 'dahlia' : 'garden';
+const LOOK = ['dahlia', 'coffee'].find((look) => look === process.env.LOOK) ?? 'garden';
 
 /** The site's certificate is signed by nobody, and in Chromium a service worker needs the whole browser to accept that. */
 const CHROMIUM = { args: ['--ignore-certificate-errors'] };
@@ -79,6 +79,7 @@ export const SCREENS = [
     '/closing', '/notes', '/settings']],
 ];
 export const LAPTOP = { viewport: { width: 1366, height: 599 }, isMobile: false, hasTouch: false };
+export const STILL = { reducedMotion: 'reduce' };
 
 /** A phone with nothing on it, or logged in as someone. It is set to another time zone on purpose. */
 export async function phone(who, { keepsPages = false, look = LOOK, ...options } = {}) {
@@ -99,7 +100,7 @@ export async function phone(who, { keepsPages = false, look = LOOK, ...options }
     // reports a font that was still on its way when a page was left (2152398850 stands for "aborted").
     if (message.type() === 'error' && !/^Failed to load resource|font: download failed .* status=2152398850 /.test(message.text())) errors.push(message.text());
   });
-  if (look === 'dahlia') await context.addCookies([chosen('hh180-style', 'dahlia')]);
+  if (look !== 'garden') await context.addCookies([chosen('hh180-style', look)]);
   if (who) await context.addCookies([await site.login(who)]);
   phones.push(context);
   return context;

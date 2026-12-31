@@ -1,5 +1,5 @@
-// Colouring in days and writing notes in a real browser, on good and bad connections. With LOOK=dahlia all of it is done
-// in the second look.
+// Colouring in days and writing notes in a real browser, on good and bad connections. With LOOK=dahlia or LOOK=coffee
+// all of it is done in another look.
 
 import assert from 'node:assert/strict';
 import { answer, becomes, box, colour, DAY_TEN, ENGINE, expect, inSight, isOn, kept, logIn, marksOf, noteOf, NOT_SAVED,
@@ -114,14 +114,14 @@ test('the switch puts a flower on the open page and takes it off again', async (
   await colour(page).click();
   await becomes(async () => (await marksOf('her', 3)).done, true);
   await page.goto('/settings');
-  const show = page.getByRole('switch', { name: 'Show your flower on the open page' });
+  const show = page.getByRole('switch', { name: /^Show your (flower|180 days) on the open page$/ });
   await expect(show).not.toBeChecked();
   await show.click();
   await expect(show).toBeChecked();
   await becomes(async () => JSON.stringify((await site.read('her')).open), '{"his":null,"her":[3]}');
   // The name of the drawing, or a line beside it that is only to be heard.
   const front = await open(context, '/');
-  await expect(front.getByRole('img', { name: 'her180, 1 day coloured in' }).or(front.locator('.whose .her', { hasText: '1 day coloured in' }))).toBeVisible();
+  await expect(front.getByRole('img', { name: 'her180, 1 day coloured in' }).or(front.locator('.whose .her, .person.her', { hasText: '1 day coloured in' }))).toBeVisible();
 
   await context.setOffline(true);
   await show.click();
@@ -503,6 +503,49 @@ test('two copies of a note: the person chooses which to keep', async () => {
   assert.equal(await noteOf('her'), 'from the laptop, longer still');
 });
 
+/** Keeps the script that saves away from the pages of a phone. Gives what lets it come. */
+async function withoutScript(context) {
+  let come;
+  const wait = new Promise((done) => { come = done; });
+  await context.route(/\/record\.js$/, async (route) => {
+    await wait;
+    await route.continue();
+  });
+  return come;
+}
+
+test('what is typed before the page’s script has come is saved as well', async () => {
+  for (const [path, page, field] of [['/today', 'day-10', box], ['/book/opening', 'opening', (tab) => tab.locator('[data-cell]').first()]]) {
+    const context = await phone('her');
+    const come = await withoutScript(context);
+    const tab = await context.newPage();
+    await tab.goto(path, { waitUntil: 'commit' });
+    await field(tab).fill('typed at once');
+    come();
+    await saved(tab);
+    assert.equal(await noteOf('her', page), 'typed at once');
+  }
+});
+
+test('a note that this device has kept isn’t replaced by what is typed before the page’s script has come', async () => {
+  const context = await phone('her');
+  const first = await open(context, '/today');
+  await context.setOffline(true);
+  await write(first, 'written on the bus');
+  await says(first, NOT_SAVED_YET);
+  await first.close();
+  await context.setOffline(false);
+
+  const come = await withoutScript(context);
+  const page = await context.newPage();
+  await page.goto('/today', { waitUntil: 'commit' });
+  await box(page).fill('x');
+  come();
+  await expect(box(page)).toHaveValue('written on the bus');
+  await saved(page);
+  assert.equal(await noteOf('her'), 'written on the bus');
+});
+
 test('a note that is open in two tabs shows the same in both, and nothing typed gets lost', async () => {
   const context = await phone('her');
   const [one, two] = [await open(context, '/today'), await open(context, '/today')];
@@ -544,6 +587,53 @@ test('a tab that slept while another one was typed in shows that text before any
   await says(one, NOT_SAVED_YET);
   await expect(box(two)).toHaveValue('');
   await turn(two, 'visible');
+  await expect(box(two)).toHaveValue('a walk');
+});
+
+test('a tab that has just saved a note isn’t loaded again because another one has saved the same', async () => {
+  const context = await phone('her');
+  const [one, two] = [await open(context, '/today'), await context.newPage()];
+  // The news from the other tab reaches this one late, as it does when there is much to do.
+  await two.addInitScript(() => {
+    const seen = new WeakSet();
+    addEventListener('storage', (event) => {
+      if (seen.has(event)) return;
+      event.stopImmediatePropagation();
+      const { key, oldValue, newValue } = event;
+      const late = new StorageEvent('storage', { key, oldValue, newValue });
+      seen.add(late);
+      setTimeout(() => dispatchEvent(late), 200);
+    }, true);
+  });
+  await two.goto('/today');
+  await context.setOffline(true);
+  await write(one, 'a walk');
+  await says(one, NOT_SAVED_YET);
+  await expect(box(two)).toHaveValue('a walk');
+  await two.evaluate(() => dispatchEvent(new Event('online'))); // it has the note as well, and tries to send it
+  await says(two, NOT_SAVED_YET);
+
+  await two.route('**/api/note', async (route) => {
+    const response = await route.fetch();
+    await saved(one);
+    await route.fulfill({ response });
+  });
+  await two.evaluate(() => { globalThis.isStill = true; });
+  await context.setOffline(false);
+  await saved(two);
+  await two.waitForTimeout(600);
+  assert.equal(await two.evaluate(() => globalThis.isStill), true, 'the page is still the same one');
+  await saved(two);
+  assert.equal(await noteOf('her'), 'a walk');
+});
+
+test('a tab that has missed what was typed in another one shows it as soon as it’s saved there', async () => {
+  const context = await phone('her');
+  const [one, two] = [await open(context, '/today'), await context.newPage()];
+  await two.addInitScript(() => addEventListener('storage', (event) => { if (event.newValue !== null) event.stopImmediatePropagation(); }, true));
+  await two.goto('/today');
+  await write(one, 'a walk');
+  await saved(one);
   await expect(box(two)).toHaveValue('a walk');
 });
 
@@ -688,7 +778,7 @@ test('boxes grow with what is written in them, so nothing is cut off', async () 
     await site.sql('DELETE FROM notes');
     const context = await phone('her');
     // Browsers from before 2026 don't do this by themselves.
-    if (old) await context.route(/\/(app|dahlia)\.css$/, async (route) => {
+    if (old) await context.route(/\/(app|dahlia|coffee)\.css$/, async (route) => {
       const response = await route.fetch();
       await route.fulfill({ response, body: (await response.text()).replaceAll('field-sizing: content;', '') });
     });
@@ -732,7 +822,7 @@ test('a login that has ended keeps the draft and asks to log in', async () => {
 test('going back to the flower shows the day that was just coloured in', async () => {
   // Playwright scrolls to the dot and taps at once, so the page mustn't glide there.
   const page = await open(await phone('her', { keepsPages: true, reducedMotion: 'reduce' }), '/flower');
-  const [dot, cell] = ['.flower, .half', '.chapters, .months'].map((part) => page.locator(part));
+  const [dot, cell] = ['.flower, .half, .tiles', '.chapters, .months'].map((part) => page.locator(part));
   await dot.getByRole('link', { name: 'Day 9', exact: true }).click();
   await page.waitForURL('/day/9');
   await colour(page).click();

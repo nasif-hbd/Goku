@@ -518,11 +518,12 @@ test('it answers the same as the site that a command puts online', async () => {
         if (who === 'his') cookies.push(cookieOf(response));
       }
     }
-    const FILES = ['app.css', 'dahlia.css', 'frame.js', 'record.js', 'account.js', 'sw.js', 'manifest.json', 'robots.txt', 'licences.txt', 'fonts/dm-sans.woff2', 'fonts/lora-italic.woff2', 'fonts/anek-latin.woff2', 'icons/his-her.svg', 'icons/his-her-180.png', 'icons/his-her-512.png'];
+    const FILES = ['app.css', 'dahlia.css', 'coffee.css', 'frame.js', 'record.js', 'account.js', 'sw.js', 'manifest.json', 'robots.txt', 'licences.txt', 'fonts/dm-sans.woff2', 'fonts/lora-italic.woff2', 'fonts/anek-latin.woff2', 'fonts/albert-sans.woff2',
+      'icons/his-her.svg', 'icons/his-her-180.png', 'icons/his-her-512.png'];
     const print = (path, name) => path.replace('PRINT', name);
     for (const path of ['/', '/login', '/start', '/today', '/day/5', '/day/181', '/week/2', '/flower', '/book', '/book/second', '/cover', '/closing', '/notes', '/settings', '/nope',
-      ...FILES.map((name) => `/${name}`), '/files/PRINT/app.css', '/files/PRINT/dahlia.css', '/files/PRINT/record.js', '/files/old/app.css', '/_headers', '/fonts', '/icons/']) {
-      for (const [signedIn, chosen, methods] of [[false, undefined, ['GET', 'HEAD', 'POST']], [true, undefined, ['GET', 'HEAD', 'POST']], [true, 'hh180-style=dahlia', ['GET']]]) {
+      ...FILES.map((name) => `/${name}`), '/files/PRINT/app.css', '/files/PRINT/dahlia.css', '/files/PRINT/coffee.css', '/files/PRINT/record.js', '/files/old/app.css', '/_headers', '/fonts', '/icons/']) {
+      for (const [signedIn, chosen, methods] of [[false, undefined, ['GET', 'HEAD', 'POST']], [true, undefined, ['GET', 'HEAD', 'POST']], [true, 'hh180-style=dahlia', ['GET']], [true, 'hh180-style=coffee', ['GET']]]) {
         for (const method of methods) {
           const [mine, theirs] = await Promise.all([[upload, 0, contents.print], [other, 1, 'v1']].map(async ([site, i, name]) => {
             const options = { site: SITE, origin: SITE, ...(signedIn && { cookie: [cookies[i], chosen].filter(Boolean).join('; ') }) };
@@ -544,7 +545,7 @@ test('it answers the same as the site that a command puts online', async () => {
 
 test('a browser that has a file already isn’t sent it again', async () => {
   const site = await start();
-  for (const path of ['/app.css', '/icons/his-her.svg', '/fonts/anek-latin.woff2']) {
+  for (const path of ['/app.css', '/icons/his-her.svg', '/fonts/albert-sans.woff2']) {
     const first = await site.get(path);
     const tag = first.headers.get('ETag');
     assert.match(tag, /^"\w{32}"$/, path);

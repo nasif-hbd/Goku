@@ -1,10 +1,11 @@
 import { DAYS, dateOf, days, PHOTO_DAYS, today, weekOf } from '../calendar.js';
-import { blocksOf, inline, lockedNote } from '../blocks.js';
+import { blocksOf, inline } from '../blocks.js';
 import { whole } from '../document.js';
+import { noteBox } from '../forms.js';
 import { html, together } from '../html.js';
 import { icon } from '../icons.js';
 import { labelOf } from '../parts.js';
-import { coloured, doneDays, LONGEST_NOTE, marks, note, UNMARKED } from '../records.js';
+import { coloured, doneDays, marks, note, UNMARKED } from '../records.js';
 import { inside, ways, when } from './layout.js';
 import { half, wheel } from './petals.js';
 
@@ -20,11 +21,6 @@ const thing = ({ day, open, on, what, title, says }) => html`<div class="thing">
 ${says}</div>${open && html`
 <button type="button" class="tick" data-mark="${what}" data-day="${day}" aria-pressed="${String(on)}" aria-label="Done: ${title}">${icon('check', 3)}</button>
 <p class="status" role="status"></p>`}</div>`;
-
-const box = (day, { text, rev, locked }) => html`${locked ? lockedNote : html`<textarea id="note" aria-describedby="hint" autocomplete="off" maxlength="${LONGEST_NOTE}" data-note="day-${day}" data-rev="${rev}">
-${text}</textarea>`}
-<p class="hint" id="hint">Only shown to you</p>${!locked && html`
-<p class="status" role="status"></p>`}`;
 
 /** The week that a day belongs to: its title, and what it asks the two to talk about. */
 const weekOfDay = ({ weeks }, week, photo) => html`<section class="week"><h2><a href="/week/${week}">${together(`Week ${week}`)}: ${weeks[week - 1].title.join(' ')}</a></h2>
@@ -69,7 +65,7 @@ ${thing({ ...step, what: 'mind', on: mine.mind, title: mind.head, says: html`<p>
 ${open && html`<p class="small">Ticks are only for you. Nothing adds them up.</p>`}</section>
 <div class="beside">
 <section class="note">${open ? html`<h2><label for="note">Your note</label></h2>
-${box(day, saved)}` : html`<h2>Your note</h2>
+${noteBox(day, saved)}` : html`<h2>Your note</h2>
 <p>You can write one here from ${together(from.long)}.</p>`}</section>
 ${weekOfDay(book, weekOf(day), nextPhoto === day ? (day === current ? 'Today is a photo day.' : together(`Day ${day} is a photo day.`))
     : html`The next photo day is <a href="/day/${nextPhoto}">${together(`Day ${nextPhoto}`)}</a>, ${together(dateOf(nextPhoto).long)}.`)}

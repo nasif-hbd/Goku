@@ -41,6 +41,14 @@ export const saysOf = (day, now) => `Day ${day}${moreOf(day, now)}`;
 export const moreOf = (day, { today: current, done }) =>
   [day === current && ', today', PHOTO_DAYS.includes(day) && ', photo day', done.has(day) && ', coloured in'].filter(Boolean).join('');
 
+/**
+ * What a day looks like, as names for the style. On a day's own page that day is "here", and public/record.js colours it
+ * in or not. Everywhere else today is the one that stands out.
+ */
+export const lookOf = (day, { today: current, done, here }) => [
+  day > current ? 'later' : 'off', PHOTO_DAYS.includes(day) && 'photo', day === (here ?? current) && (here ? 'here' : 'now'), done.has(day) && 'on',
+].filter(Boolean).join(' ');
+
 export function weekOf(day) {
   return Math.ceil(day / 7);
 }

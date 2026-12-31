@@ -259,6 +259,36 @@ The owner asked for a second, completely new look and left all of it to the buil
   12 pixels.
 - **One more font**, which only devices with the second look load. Cost: about 110 KB there.
 
+## A third look, and one switch (31 December)
+
+The owner asked for a third look in black, white, beige and coffee, minimal and modern, and
+for one switch that has all three looks and light and dark.
+
+- **The switch is one button, "Look", at the top of every page.** It opens the three looks as
+  small pictures, with light and dark below them. The settings show the same, already open.
+  Before, there was one button for the look, on some pages, and another for light and dark.
+  Cost: on the narrowest phones there's only room for its picture, without the word.
+- **Another look loads the page again, and light and dark don't.** A look is a set of pages
+  that the server draws, and light and dark are only colours. Cost: a moment of waiting, and
+  the new page begins at the top.
+- **A number that fills, and nothing else to look at.** The day's number stands there large
+  and white like a cup, and coffee rises in it when the day is coloured in. Cost: the ten
+  digits are drawn in code, once with corners for him and once round for her.
+- **The 180 days are the number 180, with exactly 180 tiles.** So the days need no other
+  picture. The coffee gets darker from Day 1 to Day 180. Cost: a tile is too small to have
+  its day written on it, so the same days follow below as calendars.
+- **Corners and curves tell the two books apart.** Black, white, beige and coffee leave no
+  colour for that. Cost: none.
+- **Black is what can be tapped, and coffee is what is done.** At night black and white
+  change places, and so do beige and coffee. Cost: the drawings of the books keep a light
+  paper below them, because their lines are dark.
+- **Dahlia and Coffee share their calendars and their settings.** Cost: a change there shows
+  in both.
+- **What was typed before the page's script had started is saved as well.** On a slow
+  connection there's a moment in which a note can be typed into already. Until now, those
+  words were only saved with the next key. Cost: none.
+- **One more font**, which only devices with the third look load. Cost: about 32 KB there.
+
 ## Code and tests
 
 - **The books' files hold more than planned**: contents, cover, closing page, week rows,
@@ -270,8 +300,8 @@ The owner asked for a second, completely new look and left all of it to the buil
 - **Two checks moved to where they fit**: that private pages are never kept by the browser
   is tested with the pages, and the test site shows which flowers are on. Cost: none.
 - **The browser tests are several files that run side by side**, in Chromium, Safari's
-  engine or Firefox, and those about logging in and saving in either look. Cost: six runs
-  to see everything.
+  engine or Firefox, and those about logging in and saving in each of the looks. Cost: nine
+  runs of those to see everything.
 - **Playwright isn't installed with the rest**, because putting the site online would then
   download browsers too. Without it those tests are skipped, and say so. Cost: someone
   could change the browser code without having run them.

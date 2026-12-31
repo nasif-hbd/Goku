@@ -1,4 +1,4 @@
-// What the pages of both looks have in common: the document around them, and how the books' names are written.
+// What the pages of every look have in common: the document around them, and how the books' names are written.
 
 import { html, raw } from './html.js';
 

@@ -1,42 +1,84 @@
-// Light or dark pages, the two looks of the site, the menu of small screens, and the way through the flower with the Tab key.
+// How the site looks on this device, the menu of small screens, and the way through the flower with the Tab key.
 
 const root = document.documentElement;
 root.classList.add('scripted');
 
-// Light or dark
+/** Lets the Back of an Android phone close something, where the browser can tell the page about it. Gives what takes that away again. */
+function closedByBack(close) {
+  if (!('CloseWatcher' in window)) return () => {};
+  const watcher = new window.CloseWatcher();
+  watcher.addEventListener('close', close);
+  return () => watcher.destroy();
+}
+
+// The one switch for how the site looks. src/switch.js has its buttons, which stand at the top of every page and in the
+// settings. The site reads these cookies, so that the next page is right from the start: see src/http.js.
+
+const keep = (cookie, isOn) => { document.cookie = `${cookie}; Max-Age=${isOn ? 31_536_000 : 0}; Path=/; Secure; SameSite=Lax`; };
+const kept = () => document.cookie.split('; ');
 
 const DARK = 'hh180-look=dark';
-const looks = document.querySelectorAll('[data-look]');
-const isDark = () => document.cookie.split('; ').includes(DARK);
+const tones = document.querySelectorAll('[data-dark]');
 
-function look(dark) {
+function paint(dark) {
   root.classList.toggle('dark', dark);
-  for (const button of looks) button.setAttribute(button.matches('[role=switch]') ? 'aria-checked' : 'aria-pressed', String(dark));
+  for (const tone of tones) tone.setAttribute('aria-pressed', String(tone.dataset.dark === String(dark)));
   // The phone's own bar at the top has the colour of the page.
   document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).getPropertyValue('--ground').trim();
 }
 
-for (const button of looks) button.addEventListener('click', () => {
-  const dark = !root.classList.contains('dark');
-  // The site reads this, so that the next page is dark from the start. See src/http.js.
-  document.cookie = `${DARK}; Max-Age=${dark ? 31_536_000 : 0}; Path=/; Secure; SameSite=Lax`;
-  look(dark);
-});
+for (const tone of tones) {
+  tone.addEventListener('click', () => {
+    const dark = tone.dataset.dark === 'true';
+    keep(DARK, dark);
+    paint(dark);
+  });
+}
 // It may have been changed in another tab.
-document.addEventListener('visibilitychange', () => { if (!document.hidden && isDark() !== root.classList.contains('dark')) look(isDark()); });
-
-// The two looks. Each has pages of its own, so the site has to send this one again. See src/looks.js.
-
-const DAHLIA = 'hh180-style=dahlia';
-const isDahlia = Boolean(document.querySelector('link[href$="/dahlia.css"]'));
-
-for (const button of document.querySelectorAll('[data-style]')) button.addEventListener('click', () => {
-  document.cookie = `${DAHLIA}; Max-Age=${button.dataset.style === 'dahlia' ? 31_536_000 : 0}; Path=/; Secure; SameSite=Lax`;
-  scrollTo({ top: 0, behavior: 'instant' });
-  location.reload();
+document.addEventListener('visibilitychange', () => {
+  const dark = kept().includes(DARK);
+  if (!document.hidden && dark !== root.classList.contains('dark')) paint(dark);
 });
-// A page that the browser has kept comes back in the look it was left in.
-addEventListener('pageshow', ({ persisted }) => { if (persisted && document.cookie.split('; ').includes(DAHLIA) !== isDahlia) location.reload(); });
+
+// Each of the three looks has pages of its own, so the site has to send this one again. See src/looks.js.
+const looks = document.querySelectorAll('[data-style]');
+const own = document.querySelector('[data-style][aria-pressed=true]').dataset.style;
+
+for (const look of looks) {
+  look.addEventListener('click', () => {
+    const { style } = look.dataset;
+    keep(`hh180-style=${style}`, style !== 'garden'); // the first look is what a device has that has chosen nothing
+    if (style === own) return;
+    // It begins at the top. Left to itself, the browser would look for a part that was in view before.
+    history.scrollRestoration = 'manual';
+    scrollTo({ top: 0, behavior: 'instant' });
+    location.reload();
+  });
+}
+addEventListener('pageshow', ({ persisted }) => {
+  history.scrollRestoration = 'auto';
+  // A page that the browser has kept comes back in the look it was left in.
+  const style = kept().find((cookie) => cookie.startsWith('hh180-style='))?.slice('hh180-style='.length) ?? 'garden';
+  if (persisted && style !== own) location.reload();
+});
+
+// At the top of a page the switch opens and closes without a script. This closes it as well when somebody goes on.
+const panel = document.querySelector('.look-switch');
+const shut = () => { panel.open = false; };
+let forgetBack = () => {};
+panel.addEventListener('toggle', () => {
+  forgetBack();
+  forgetBack = panel.open ? closedByBack(shut) : () => {};
+});
+// An iPhone sends no click for a tap on something that can't be tapped.
+document.addEventListener('pointerdown', ({ target }) => { if (!panel.contains(target)) shut(); });
+panel.addEventListener('focusout', ({ relatedTarget }) => { if (relatedTarget && !panel.contains(relatedTarget)) shut(); });
+panel.addEventListener('keydown', ({ key }) => {
+  if (key !== 'Escape' || !panel.open) return;
+  shut();
+  panel.querySelector('summary').focus();
+});
+addEventListener('pageshow', ({ persisted }) => { if (persisted) shut(); });
 
 // The menu
 
@@ -44,7 +86,7 @@ const menu = document.querySelector('.menu');
 const opener = document.querySelector('.to-menu');
 if (menu) {
   const rest = document.querySelectorAll('.skip, .bar, main, .end');
-  let closer = null;
+  let forget = () => {};
 
   const turn = (open) => {
     if (open === document.body.classList.contains('with-menu')) return;
@@ -52,10 +94,8 @@ if (menu) {
     opener.setAttribute('aria-expanded', String(open));
     for (const part of rest) part.inert = open;
     (open ? menu.querySelector('.shut') : opener).focus({ preventScroll: true });
-    // An Android phone's Back closes the menu, where the browser can tell the page about it.
-    closer?.destroy();
-    closer = open && 'CloseWatcher' in window ? new window.CloseWatcher() : null;
-    closer?.addEventListener('close', () => turn(false));
+    forget();
+    forget = open ? closedByBack(() => turn(false)) : () => {};
   };
 
   opener.setAttribute('aria-expanded', 'false');

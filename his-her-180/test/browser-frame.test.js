@@ -1,8 +1,8 @@
-// What stands around every page of the first look, in a real browser: the menu of small screens, light and dark, and
-// whether everything is saved.
+// What stands around every page of the first look, in a real browser: the menu of small screens, and whether everything
+// is saved.
 
 import assert from 'node:assert/strict';
-import { answer, becomes, box, colour, expect, isOn, LAPTOP, marksOf, NOT_SAVED, NOT_SAVED_YET, open, phone as anyPhone, press, saved,
+import { answer, becomes, box, colour, expect, LAPTOP, marksOf, NOT_SAVED, NOT_SAVED_YET, open, phone as anyPhone, press, saved,
   says, site, test, tick, turn, write } from './browser.js';
 
 const phone = (who, options) => anyPhone(who, { look: 'garden', ...options });
@@ -106,13 +106,6 @@ test('in a very low window the menu shows the entry of this page', async () => {
   await expect(menuOf(page).getByRole('link', { name: 'Settings' })).toBeInViewport({ ratio: 1 });
 });
 
-// Light and dark
-
-const ground = (page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-const LIGHT = 'rgb(247, 247, 243)';
-const DARK = 'rgb(30, 36, 33)';
-const dark = (page) => page.getByRole('button', { name: 'Dark colours' });
-
 test('a dot at the very edge of the window opens its day with the first tap', async () => {
   const context = await phone('her', { reducedMotion: 'reduce' });
   for (const tool of ['mouse', 'touchscreen']) {
@@ -128,60 +121,6 @@ test('a dot at the very edge of the window opens its day with the first tap', as
       await expect(page, `the ${edge} edge, ${tool}`).toHaveURL('/day/9');
     }
   }
-});
-
-test('dark pages: at once, on every page from then on, and light again the same way', async () => {
-  const context = await phone('her');
-  const page = await open(context, '/today');
-  assert.equal(await ground(page), LIGHT);
-  await isOn(dark(page), false);
-  await dark(page).click();
-  await isOn(dark(page));
-  await becomes(() => ground(page), DARK);
-  const bar = (page) => page.locator('meta[name=theme-color]').getAttribute('content');
-  assert.equal(await bar(page), '#1e2421');
-
-  // The next page is dark from the start, before any script has run, and the open page too.
-  for (const path of ['/week/2', '/']) {
-    const next = await context.newPage();
-    await next.route('**/*.js', (route) => route.abort());
-    await next.goto(path);
-    assert.equal(await ground(next), DARK, path);
-    assert.equal(await bar(next), '#1e2421');
-    await next.close();
-  }
-
-  await page.goto('/settings');
-  const both = [dark(page), page.getByRole('switch', { name: 'Dark colours' })];
-  await isOn(both[0]);
-  await expect(both[1]).toBeChecked();
-  await both[1].click();
-  await expect(both[1]).not.toBeChecked();
-  await isOn(both[0], false);
-  await becomes(() => ground(page), LIGHT);
-  assert.equal(await bar(page), '#f7f7f3');
-  assert.equal(await ground(await open(context, '/today')), LIGHT);
-});
-
-test('another tab turns dark as well, as soon as it is looked at', async () => {
-  const context = await phone('his');
-  const [one, two] = [await open(context, '/today'), await open(context, '/flower')];
-  await dark(one).click();
-  await turn(two, 'visible');
-  await becomes(() => ground(two), DARK);
-  await isOn(dark(two));
-});
-
-test('dark pages are remembered for a year, and only as a word', async () => {
-  const context = await phone('her');
-  const page = await open(context, '/settings');
-  await dark(page).click();
-  const [cookie] = (await context.cookies()).filter(({ name }) => name === 'hh180-look');
-  assert.equal(cookie.value, 'dark');
-  // Safari keeps what a script has set for a week, and the site sets it anew with every page.
-  await page.reload();
-  const [again] = (await context.cookies()).filter(({ name }) => name === 'hh180-look');
-  assert.ok(again.expires - Date.now() / 1000 > 360 * 86_400);
 });
 
 // What is saved

@@ -1,5 +1,5 @@
-// Logging in and out, the file to keep, and what is left of the app before, in a real browser. With LOOK=dahlia all of
-// it is done in the second look.
+// Logging in and out, the file to keep, and what is left of the app before, in a real browser. With LOOK=dahlia or
+// LOOK=coffee all of it is done in another look.
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

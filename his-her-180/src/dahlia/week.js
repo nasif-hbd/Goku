@@ -1,9 +1,9 @@
-import { dateOf, moreOf, today, WEEKS, weekDays } from '../calendar.js';
+import { dateOf, lookOf, moreOf, today, WEEKS, weekDays } from '../calendar.js';
 import { inline } from '../blocks.js';
 import { html, together } from '../html.js';
 import { coloured } from '../records.js';
 import { inside, ways, when } from './layout.js';
-import { emblem, lookOf } from './petals.js';
+import { emblem } from './petals.js';
 
 /** A week: its days as petals that lie one below the other, and what it's made of. */
 export async function weekPage(context, week) {

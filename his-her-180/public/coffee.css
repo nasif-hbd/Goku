@@ -1,0 +1,634 @@
+/* The third look of the site, Coffee: black, white, beige and coffee. A page is a beige table with something large on it,
+   most often a number, and the words are on white next to it. The number of a day is an empty cup until the day is
+   coloured in. What can be done is black, and what is done is coffee. At night black and white change places, and beige
+   and coffee do too. His things have corners, hers are round, and what belongs to both is round on her side. */
+
+@font-face { font-family: 'Albert Sans'; src: url(/fonts/albert-sans.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: 'Hind Siliguri'; src: url(/fonts/hind-siliguri-400.woff2) format('woff2'); font-weight: 400; font-display: swap; unicode-range: U+20, U+964-965, U+980-9FF, U+200C-200D, U+25CC; }
+@font-face { font-family: 'Hind Siliguri'; src: url(/fonts/hind-siliguri-500.woff2) format('woff2'); font-weight: 500; font-display: swap; unicode-range: U+20, U+964-965, U+980-9FF, U+200C-200D, U+25CC; }
+@font-face { font-family: 'Hind Siliguri'; src: url(/fonts/hind-siliguri-600.woff2) format('woff2'); font-weight: 600; font-display: swap; unicode-range: U+20, U+964-965, U+980-9FF, U+200C-200D, U+25CC; }
+@font-face { font-family: 'Hind Siliguri'; src: url(/fonts/hind-siliguri-700.woff2) format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+20, U+964-965, U+980-9FF, U+200C-200D, U+25CC; }
+
+:root {
+  --page: #fff; --ink: #000; --soft: #5f5043; --hover: #3b2a1e;
+  --ground: #e0cfb8; --blank: #fff; --later: #f1e8db; /* the table, a day that is empty, and one that is still to come */
+  --tap: #7a6554; --done: #8a6143; --on-done: #fff; /* the edge of what can be tapped, and what is done */
+  --first: #9a6c4b; --middle: #6f4e37; --last: #24170d; /* the coffee, which gets stronger from Day 1 to Day 180 */
+  --paper: #f8f3ec; /* below the drawings of the books */
+  --font: 'Albert Sans', 'Hind Siliguri', system-ui, sans-serif;
+  --edge: 1.25rem; --left: calc(var(--edge) + env(safe-area-inset-left)); --right: calc(var(--edge) + env(safe-area-inset-right));
+  --head: 3.9rem; --bar: 3.4rem; /* how high the top of a page and the menu at the foot of a small screen are */
+  --u: min(calc((100vw - 2.5rem) / 18), 1.7rem, max(.8rem, calc((100vh - 20rem) / 16))); /* the large number is 16 of these high, and up to 18 wide */
+  color-scheme: only light; /* browsers that darken pages by themselves would spoil the coffee */
+}
+.both .person.her,
+.dark {
+  --page: #000; --ink: #fff; --soft: #c2b19e; --hover: #e0cfb8;
+  --ground: #3b2a1e; --blank: #000; --later: #261a12;
+  --tap: #9a8470; --done: #dcc6a8; --on-done: #000;
+  --first: #f1e6d7; --middle: #d6bd9b; --last: #b08a66;
+  --paper: #f1e6d7;
+  color-scheme: dark;
+}
+@supports (height: 1svh) { :root { --u: min(calc((100vw - 2.5rem) / 18), 1.7rem, max(.8rem, calc((100svh - 20rem) / 16))); } }
+/* On white, a day that is empty is beige. */
+.page { --blank: var(--ground); }
+
+.his, [data-link=his] { --corners: 0; --dot: 0; --nook: 0; }
+.her, [data-link=her] { --corners: 1.75rem; --dot: 50%; --nook: .6rem; }
+.outside { --corners: 0 1.75rem 1.75rem 0; --dot: 0 50% 50% 0; --nook: 0 .6rem .6rem 0; }
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+
+html { overflow-x: hidden; -webkit-text-size-adjust: 100%; background: var(--ground); scroll-padding: 1rem 0 calc(var(--bar) + 3rem + env(safe-area-inset-bottom)); }
+body {
+  min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column;
+  background: var(--page); color: var(--ink); font: 400 1.125rem/1.55 var(--font); overflow-wrap: break-word;
+}
+@media (pointer: fine) { html { scrollbar-color: var(--tap) var(--page); } }
+main { flex: 1; }
+main:focus { outline: 0; }
+
+p, li, dd, figcaption { text-wrap: pretty; } /* no word alone on the last line */
+a { color: inherit; text-underline-offset: .18em; text-decoration-thickness: .07em; }
+a:hover { text-decoration-thickness: .15em; }
+button, input, textarea { font: inherit; color: inherit; }
+button { border: 0; background: none; cursor: pointer; }
+ol, ul { list-style: none; }
+svg { display: block; }
+svg:not(.icon) { forced-color-adjust: none; }
+:focus-visible { outline: .19rem solid var(--ink); outline-offset: .19rem; }
+::selection { background: var(--hover); color: var(--page); }
+.hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+/* Why "text-wrap-style": with the shorter "text-wrap", Chrome 114 to 120 tears words. */
+h1, h2, h3 { font-weight: 600; line-height: 1.15; letter-spacing: -.015em; text-wrap-style: balance; }
+h1 { font-size: 2.3rem; line-height: 1.08; letter-spacing: -.022em; }
+h2 { font-size: 1.45rem; }
+h3 { font-size: 1.125rem; line-height: 1.35; letter-spacing: -.005em; }
+b { font-weight: 600; }
+em { font-style: normal; }
+.word { display: inline-block; }
+.lead { font-size: 1.25rem; line-height: 1.5; }
+.small, .hint, .quiet:not(.button) { color: var(--soft); font-size: 1rem; line-height: 1.5; }
+.status, [role=status] { font-size: 1rem; font-weight: 600; line-height: 1.45; }
+
+/* Things to tap */
+.button {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 3.5rem; padding: .7rem 1.9rem; border-radius: var(--corners);
+  background: var(--ink); color: var(--page); font-weight: 600; line-height: 1.2; text-align: center; text-decoration: none;
+}
+.button .icon { display: none; }
+.button:hover { background: var(--hover); }
+.button.quiet { background: var(--ground); color: var(--ink); }
+.button.quiet:hover { background: var(--ink); color: var(--page); }
+.button[disabled], .button[aria-busy=true], [aria-busy=true] .button { opacity: .6; cursor: default; }
+.buttons { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 1rem; }
+.apart { display: inline-block; padding-block: .35rem; } /* a link that isn't in the middle of a sentence */
+
+/* What stands around a page */
+.skip { position: fixed; z-index: 9; left: 1rem; top: calc(.6rem + env(safe-area-inset-top)); padding: .7rem 1.2rem; background: var(--ink); color: var(--page); font-weight: 600; text-decoration: none; }
+.skip:not(:focus) { clip-path: inset(50%); }
+.top { position: absolute; z-index: 5; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; height: calc(var(--head) + env(safe-area-inset-top)); padding: env(safe-area-inset-top) var(--right) 0 var(--left); }
+.mark { font-size: 1.25rem; font-weight: 700; line-height: 1; letter-spacing: -.02em; }
+.mark a { display: block; padding: .8rem 0; text-decoration: none; }
+bdi b { font-weight: inherit; }
+
+/* The menu is a bar at the foot of a small screen, in reach of a thumb. */
+.top nav { position: fixed; inset: auto 0 0; padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background: var(--ground); }
+.top nav ul { display: flex; justify-content: space-between; max-width: 34rem; margin-inline: auto; padding-inline: calc(var(--edge) - .35rem); }
+.top nav a { display: flex; align-items: center; min-height: var(--bar); padding: 0 .35rem; color: var(--soft); font-size: clamp(.78rem, 3.9vw, 1rem); font-weight: 500; line-height: 1; white-space: nowrap; text-decoration: none; }
+.top nav a:hover { color: var(--ink); }
+.top nav [aria-current] { color: var(--ink); font-weight: 700; }
+/* A small label on top of it says that what was just tapped or typed is saved, and stays if it isn't. */
+.saved { position: fixed; left: 0; bottom: calc(var(--bar) + env(safe-area-inset-bottom)); padding: .6rem 1.2rem .6rem var(--left); background: var(--done); color: var(--on-done); font-size: 1rem; font-weight: 600; line-height: 1; }
+.saved[data-is=not] { background: var(--ink); color: var(--page); }
+.saved[data-is=old] { visibility: hidden; }
+.saved[data-is=new] { animation: leave 0s 4s forwards; }
+@keyframes leave { to { visibility: hidden; } }
+
+.end { padding: 3rem var(--right) calc(var(--bar) + 1.6rem + env(safe-area-inset-bottom)) var(--left); color: var(--soft); font-size: 1rem; }
+.end a { display: inline-block; padding-block: .35rem; }
+
+/* The switch for the look */
+.look-switch { position: relative; }
+.look-switch summary { display: flex; align-items: center; gap: .45rem; min-height: 2.75rem; font-size: 1.05rem; font-weight: 500; line-height: 1; cursor: pointer; list-style: none; }
+.look-switch summary::-webkit-details-marker { display: none; }
+.look-switch .icon, .look-open .icon { flex: none; width: 1.25rem; height: 1.25rem; }
+.look-switch summary:hover span { text-decoration: underline; text-underline-offset: .2em; }
+.look-panel { position: absolute; top: calc(100% + .25rem); right: 0; width: min(26rem, 100vw - 2 * var(--edge)); max-height: calc(100vh - 5.5rem); overflow-y: auto; padding: 1.2rem; border: .13rem solid var(--ink); border-radius: var(--corners); background: var(--page); color: var(--ink); }
+.look-names { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .9rem; }
+.look-names button { display: grid; gap: .55rem; padding: .15rem .15rem .3rem; font-size: 1rem; font-weight: 500; line-height: 1.1; text-align: center; }
+.look-names svg { width: 100%; height: auto; border-radius: var(--nook); }
+.look-names [aria-pressed=true] { font-weight: 700; }
+.look-names [aria-pressed=true] svg { box-shadow: 0 0 0 .14rem var(--page), 0 0 0 .3rem var(--ink); }
+.look-names button:hover span { text-decoration: underline; text-underline-offset: .2em; }
+.look-colours { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 1rem; }
+.look-colours button { display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.9rem; box-shadow: inset 0 0 0 .1rem var(--tap); font-size: 1rem; font-weight: 500; line-height: 1; }
+.look-colours [aria-pressed=true] { background: var(--ink); color: var(--page); box-shadow: none; font-weight: 600; }
+.her .look-colours button:first-child { border-radius: 1.5rem 0 0 1.5rem; }
+.her .look-colours button:last-child, .outside .look-colours button:last-child { border-radius: 0 1.5rem 1.5rem 0; }
+.look-panel p, .look-open p { margin-top: .9rem; color: var(--soft); font-size: 1rem; line-height: 1.4; }
+.look-open { max-width: 26rem; padding-top: .8rem; }
+
+/* The table, and the white beside or below it */
+.stage { padding: calc(var(--head) + .7rem + env(safe-area-inset-top)) var(--right) 1.4rem var(--left); background: var(--ground); }
+.page { padding: 2.1rem var(--right) 0 var(--left); }
+.page > * + * { margin-top: 2.6rem; }
+.when p { display: flex; flex-wrap: wrap; gap: 0 .6rem; overflow-wrap: anywhere; }
+.settings .when p { display: block; }
+.a-day .when h1, .a-week .when h1, .all-days .when h1 { font-size: 1.6rem; line-height: 1.15; }
+.words h2 { font-size: 1.95rem; line-height: 1.12; letter-spacing: -.02em; }
+.words > * + * { margin-top: .8rem; }
+
+/* The tiles of the 180 days, and the numbers */
+.tiles { width: 100%; height: auto; }
+.s1 { stop-color: var(--first); } .s2 { stop-color: var(--middle); } .s3 { stop-color: var(--last); }
+.tile.off:not(.on), .tile.shut, .china { fill: var(--blank); }
+.tile.later:not(.on) { fill: var(--later); }
+.lens { fill: var(--ground); }
+.tiles .ring { fill: none; stroke: var(--ink); stroke-width: .17; }
+:not(.on) > .number g { fill: var(--blank); }
+.later:not(.on) > .number g, .closed .number g { fill: var(--later); }
+.dot { cursor: pointer; }
+.dot:focus { outline: 0; }
+.dot:hover .tile { stroke: var(--ink); stroke-width: .12; }
+.dot:focus-visible .tile { stroke: var(--ink); stroke-width: .3; }
+
+/* A day. Its number is an empty cup, and a tap lets the coffee rise in it. */
+.a-day .stage { display: grid; grid-template: 'when all' auto 'count all' 1fr 'pour pour' auto 'status status' auto / minmax(0, 1fr) auto; column-gap: .6rem; }
+.a-day .when { grid-area: when; }
+.a-day .count { grid-area: count; }
+.count b { font-weight: 600; }
+.all { grid-area: all; align-self: start; width: 5.2rem; }
+.all .lens { display: none; }
+.all .ring { stroke-width: .5; }
+.pour { grid-area: pour; display: block; width: 100%; margin-top: 1.4rem; text-align: left; text-decoration: none; }
+.pour svg { height: calc(16 * var(--u)); width: auto; }
+.level { transform: translate(0, 18px); }
+.pour[aria-pressed=true] .level { transform: translate(6px, -2px); }
+.label { display: flex; align-items: center; justify-content: center; min-height: 3.5rem; margin-top: 1.3rem; padding: .5rem 1.5rem; border-radius: var(--corners); background: var(--ink); color: var(--page); font-weight: 600; line-height: 1.2; text-align: center; }
+.pour:hover .label { background: var(--hover); }
+.pour[aria-pressed=false] .done, .pour[aria-pressed=true] .undone { display: none; }
+.pour[aria-pressed=true] .label { padding-inline: 0; background: none; color: var(--ink); }
+.pour .done { flex: 1; display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.pour small { font-size: 1rem; font-weight: 500; text-decoration: underline; text-underline-offset: .18em; text-decoration-thickness: .07em; }
+.pour:hover small { text-decoration-thickness: .15em; }
+.pour:focus-visible { outline: 0; }
+.pour:focus-visible .label { outline: .19rem solid var(--ink); outline-offset: .19rem; }
+.closed .label { justify-content: flex-start; padding-inline: 0; background: none; color: inherit; text-align: left; }
+.stage > .status { grid-area: status; }
+.stage > .status:not(:empty) { padding-top: .8rem; }
+
+.things > * + * { margin-top: 1.6rem; }
+.thing { display: grid; grid-template-columns: minmax(0, 1fr) 3rem; align-items: center; gap: 0 1.25rem; }
+.thing > div:only-child { grid-column: 1 / -1; }
+.chips li { display: inline; }
+.chips li:not(:last-child)::after { content: ','; }
+.main { font-weight: 600; }
+.tick { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: var(--dot); background: var(--ground); color: transparent; box-shadow: inset 0 0 0 .1rem var(--tap); }
+.tick .icon { width: 1.5rem; height: 1.5rem; }
+.tick:hover { color: var(--tap); }
+.tick[aria-pressed=true] { background: var(--done); color: var(--on-done); box-shadow: none; }
+.thing .status { grid-column: 1 / -1; }
+.thing .status:not(:empty) { margin-top: .4rem; }
+.note textarea {
+  display: block; width: 100%; min-height: 9.5rem; margin-top: .8rem; padding: 1rem 1.1rem; border: .1rem solid var(--tap); border-radius: var(--corners);
+  background: var(--page); line-height: 1.55; resize: none; field-sizing: content;
+}
+.her .note textarea { padding-inline: 1.4rem; }
+.note .hint { margin-top: .5rem; }
+.note > h2 + p:not(.hint), .week > * + * { margin-top: .5rem; }
+.ways { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem 2rem; font-weight: 600; }
+.ways a, .near a { padding-block: .35rem; }
+.ways [rel=next] { margin-left: auto; text-align: right; }
+.choice blockquote { margin: .6rem 0 0; padding: .9rem 1.2rem; border-radius: var(--corners); background: var(--ground); white-space: pre-wrap; }
+
+/* All days: the tiles, and once more by their date */
+.all-days .tiles { margin-top: 1.4rem; }
+.months { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: 2.4rem 2rem; }
+.months > h2 { grid-column: 1 / -1; margin-bottom: -.8rem; }
+.month { max-width: 25.6rem; }
+.weekdays, .month ol { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .3rem; }
+.weekdays { margin: .7rem 0 .35rem; color: var(--soft); font-size: 1rem; line-height: 1.2; text-align: center; }
+.cell { position: relative; display: flex; align-items: center; justify-content: center; min-height: 1.5rem; border-radius: var(--dot); background: var(--blank); font-weight: 500; line-height: 1; text-decoration: none; }
+.cell::before { content: ''; padding-top: 100%; } /* as high as it is wide */
+.cell.later { background: none; }
+.cell.photo::after { content: ''; position: absolute; bottom: 9%; width: .3rem; height: .3rem; border-radius: var(--dot); background: currentColor; }
+.cell.on { background: var(--shade); color: var(--on-done); }
+.cell.now { box-shadow: inset 0 0 0 .17rem var(--ink); font-weight: 700; }
+.cell.now.on { box-shadow: 0 0 0 .12rem var(--page), 0 0 0 .3rem var(--ink); }
+.cell:hover { text-decoration: underline; }
+.month { --shade: #936748; } .month + .month { --shade: #855d41; } .month + .month + .month { --shade: #76533a; }
+.month + .month + .month + .month { --shade: #634530; } .month + .month + .month + .month + .month { --shade: #4a3322; } .month + .month + .month + .month + .month + .month { --shade: #312014; }
+.dark .month { --shade: #eddfcd; } .dark .month + .month { --shade: #e4d2b9; } .dark .month + .month + .month { --shade: #dbc4a5; }
+.dark .month + .month + .month + .month { --shade: #d0b592; } .dark .month + .month + .month + .month + .month { --shade: #c3a481; } .dark .month + .month + .month + .month + .month + .month { --shade: #b6936f; }
+.from-2 { grid-column: 2; } .from-3 { grid-column: 3; } .from-4 { grid-column: 4; } .from-5 { grid-column: 5; } .from-6 { grid-column: 6; } .from-7 { grid-column: 7; }
+
+/* A week: the numbers of its days, and what they are called */
+.seven { --high: min(5rem, (100vw - 4.9rem) * .222); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.4rem .8rem; margin-top: 1.4rem; }
+.seven a { display: inline-block; min-width: 1.5rem; text-decoration: none; }
+.seven .number { height: var(--high); width: auto; }
+.seven span { display: block; margin-top: .5rem; font-size: 1rem; line-height: 1.2; }
+.seven .now span { font-weight: 700; }
+.seven a:hover span { text-decoration: underline; text-underline-offset: .2em; }
+.page > .longs { margin-top: 1.6rem; }
+.longs > * + * { margin-top: .3rem; }
+.long { display: block; padding: .55rem 0; line-height: 1.35; text-decoration: none; }
+.long b { display: block; font-size: 1.25rem; line-height: 1.25; letter-spacing: -.01em; }
+.long > span { color: var(--soft); font-size: 1rem; }
+.long:hover b { text-decoration: underline; text-underline-offset: .16em; text-decoration-thickness: .07em; }
+.long.now > span { color: inherit; font-weight: 600; }
+.four { display: grid; gap: 1.3rem 2.5rem; }
+.four dt { font-weight: 600; line-height: 1.35; }
+.talk { padding: 1.5rem 1.4rem 1.7rem; border-radius: var(--corners); background: var(--ground); }
+.talk h2 { font-size: 1.125rem; letter-spacing: 0; }
+.talk p { margin-top: .4rem; font-size: 1.6rem; font-weight: 600; line-height: 1.2; letter-spacing: -.015em; text-wrap-style: balance; }
+
+/* Pages to read */
+.contents .stage, .a-page .stage, .all-notes .stage, .settings .stage { padding-bottom: 1.9rem; }
+.when h1 + p { margin-top: .5rem; }
+.a-day .when h1 + p, .a-week .when h1 + p { margin-top: 0; }
+.read > * + *, .rows > section > * + *, .tip > * + *, .say > * + * { margin-top: 1rem; }
+.read > h2, .read > * + h2 { margin-top: 2.4rem; font-size: 1.6rem; }
+.read > h2:first-child { margin-top: 0; }
+.read > h2 + .quiet { margin-top: .3rem; }
+.points { counter-reset: n; }
+.points li { position: relative; padding-left: 1.6rem; }
+.points li + li { margin-top: .6rem; }
+ul.points li::before { content: ''; position: absolute; left: 0; top: .52em; width: .6rem; height: .6rem; border-radius: var(--dot); background: var(--done); }
+ol.points li::before { counter-increment: n; content: counter(n); position: absolute; left: 0; font-weight: 600; }
+.tip, .say { padding: 1.3rem 1.4rem 1.5rem; border-radius: var(--corners); background: var(--ground); }
+.tip h2, .say h2 { font-size: 1.2rem; line-height: 1.25; }
+.tip > * + *, .say > * + * { margin-top: .5rem; }
+.tip .small, .tip .quiet, .say .small, .say .quiet { color: inherit; }
+.say[lang=bn] { font-family: 'Hind Siliguri', 'Albert Sans', sans-serif; line-height: 1.65; }
+.heads div + div, .side div + div { margin-top: 1rem; }
+.heads dt, .side dt { font-weight: 600; line-height: 1.4; }
+.side div { display: grid; grid-template-columns: 8.5rem 1fr; gap: 0 1rem; }
+.prices { line-height: 1.4; }
+.prices div { display: flex; justify-content: space-between; gap: 1.5rem; padding: .6rem 0; }
+.prices div + div { border-top: .06rem solid var(--ground); }
+.prices dt { min-width: 0; }
+.prices dd { flex: none; font-weight: 600; }
+.swatches { display: grid; gap: .9rem .8rem; font-size: 1rem; line-height: 1.4; }
+.in-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.in-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.in-4 { grid-template-columns: repeat(4, 1fr); text-align: center; } /* a column is wider where a name is long */
+.swatches svg { width: 100%; height: 3.5rem; margin-bottom: .4rem; border: .06rem solid #0003; border-radius: var(--nook); }
+.in-4 svg { height: 2rem; }
+@media (max-width: 22.4rem) { .in-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .nights thead th { font-size: min(.85rem, 4.2vw); letter-spacing: -.02em; } } /* four long names, or seven days, need the width of most phones */
+figure { min-width: 0; }
+.drawing { width: 100%; height: auto; overflow: hidden; border-radius: var(--nook); background: var(--paper); font-family: var(--font); }
+.whole > .drawing { max-width: 34rem; }
+/* On paper the books' drawings are green, with one bar in her red. */
+.drawing [fill="#11302a"] { fill: #24170d; }
+.drawing [fill="#536b64"] { fill: #5f5043; }
+.drawing [fill="#c2255c"] { fill: #8a6143; }
+.drawing [stroke="#11302a"] { stroke: #24170d; }
+.drawing [stroke="#7d948b"] { stroke: #9a7f66; }
+.drawing [stroke="#9fb6ab"] { stroke: #c4a88b; }
+.drawing [stroke="#c3d2ca"] { stroke: #d9c6ad; }
+figcaption { margin-top: .6rem; line-height: 1.45; }
+figcaption b { display: block; }
+.halves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4rem 1.1rem; }
+.halves figcaption { font-size: 1rem; }
+
+/* The nights are tiles as well: a full one, one that is only an outline, and a small dot. */
+.key { display: flex; flex-wrap: wrap; gap: .3rem 1.3rem; font-size: 1rem; }
+.key li { display: flex; align-items: center; gap: .5rem; overflow-wrap: anywhere; }
+.night::before { content: ''; display: block; width: 1rem; height: 1rem; border-radius: var(--dot); }
+.full::before { background: var(--done); }
+.night.ring::before { border: .13rem solid var(--done); }
+.small.night::before { width: .4rem; height: .4rem; background: var(--tap); }
+.key .small { color: inherit; }
+.nights { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 1rem; }
+.nights tr:first-child > :first-child { width: 24%; }
+.nights th { color: var(--soft); font-weight: 500; text-align: center; }
+.nights tbody tr { border-top: .06rem solid var(--ground); }
+.nights th a { display: block; padding: .3rem 0; text-align: left; white-space: nowrap; }
+.nights td::before { margin: auto; }
+
+.fill { width: 100%; border: .1rem solid var(--tap); border-spacing: 0; background: var(--page); table-layout: fixed; }
+.fill th { padding: .8rem .8rem .6rem; font-size: 1rem; font-weight: 600; line-height: 1.3; text-align: left; vertical-align: bottom; }
+.fill th:last-child { width: 41%; }
+.fill td { border-top: .06rem solid var(--tap); vertical-align: top; }
+.fill th + th, .fill td + td { border-left: .06rem solid var(--tap); }
+.fill textarea { display: block; width: 100%; min-height: 2.9rem; padding: .7rem .8rem; border: 0; background: none; line-height: 1.4; resize: none; field-sizing: content; }
+.fill textarea:focus-visible { outline-offset: -.2rem; }
+
+/* What belongs with a page */
+.near { padding: 2.8rem var(--right) 0 var(--left); }
+.near h2 { font-size: 1.2rem; }
+.near ul { margin-top: .4rem; }
+.near a { display: inline-block; max-width: 100%; line-height: 1.35; }
+.near [aria-current] { font-weight: 600; text-decoration: none; }
+
+/* The list of everything */
+.index { font-size: 1.35rem; font-weight: 500; line-height: 1.2; letter-spacing: -.01em; }
+.index a { display: inline-block; padding-block: .5em; text-decoration: none; }
+.index a:hover, .weeks a:hover span:not(.hide), .written-down h2 a:hover { text-decoration: underline; text-underline-offset: .16em; text-decoration-thickness: .07em; }
+.weeks ol { margin-top: .8rem; }
+.weeks a { display: grid; grid-template-columns: 2.9rem minmax(0, 1fr); gap: 0 .4rem; padding: .6rem 0; line-height: 1.35; text-decoration: none; }
+.weeks a > b { grid-row: span 2; font-size: 1.6rem; line-height: 1; }
+.weeks span:not(.hide) { font-size: 1.2rem; font-weight: 500; line-height: 1.3; }
+.weeks small { color: var(--soft); font-size: 1rem; }
+.weeks .now { margin-inline: -1rem; padding: .8rem 1rem .9rem; border-radius: var(--corners); background: var(--ground); }
+
+/* What was written, each with the number of its day */
+.written-down > * + * { margin-top: 2.2rem; }
+.written-down article { display: grid; grid-template-columns: 3.3rem minmax(0, 1fr); gap: 0 1.1rem; align-content: start; }
+.written-down article > * { grid-column: 2; }
+.written-down article > .number { grid-area: 1 / 1 / span 2; width: auto; height: 2.9rem; }
+.written-down article + .lead, .written-down article + .quiet { margin-top: 2.8rem; }
+.written-down h2 { font-size: 1.25rem; }
+.written-down h2 a { display: inline-block; padding-block: .1rem; text-decoration: none; }
+.parts ul { display: flex; flex-wrap: wrap; gap: 0 1.3rem; margin-top: 1rem; }
+.parts a { display: block; padding: .4rem 0; font-weight: 500; }
+.parts [aria-current] { font-weight: 700; text-decoration: none; }
+.written { margin-top: .5rem; white-space: pre-wrap; }
+.kept { width: 100%; margin-top: .5rem; border-spacing: 0; table-layout: fixed; }
+.kept td { padding: .35rem .8rem .2rem 0; line-height: 1.4; vertical-align: top; }
+.kept td:last-child { width: 44%; padding-right: 0; }
+article .hint { margin-top: .5rem; }
+
+/* What can be set, and what has to be typed */
+.rows > section + section { margin-top: 3rem; }
+.rows h2 + *, .rows .status:empty { margin-top: .4rem; }
+.switch { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .2rem 1.4rem; align-items: center; }
+.switch b { display: block; line-height: 1.4; text-wrap-style: balance; }
+.switch p { margin-top: .15rem; color: var(--soft); font-size: 1rem; line-height: 1.45; }
+.switch .status { grid-column: 1 / -1; color: inherit; }
+[role=switch] { position: relative; display: inline-flex; align-items: center; gap: .6rem; min-height: 2.75rem; }
+[role=switch]::before { content: ''; width: 3.5rem; height: 2rem; border-radius: var(--corners); background: var(--tap); }
+[role=switch]::after { content: ''; position: absolute; right: 1.85rem; width: 1.3rem; height: 1.3rem; border-radius: var(--dot); background: var(--page); }
+[role=switch][aria-checked=true]::before { background: var(--done); }
+[role=switch][aria-checked=true]::after { background: var(--on-done); transform: translateX(1.5rem); }
+form label:not(.reveal, .file, .pick) { display: block; margin-top: 1.1rem; font-weight: 600; }
+form input:not([type=radio], [type=checkbox], .hide), .found input { display: block; width: 100%; min-height: 3.5rem; margin-top: .4rem; padding: .5rem 1.1rem; border: .1rem solid var(--tap); border-radius: var(--corners); background: var(--page); }
+.her form input:not(.hide) { padding-inline: 1.4rem; }
+form input:focus-visible { outline-offset: .12rem; }
+.reveal { display: flex; align-items: center; gap: .7rem; min-height: 2.75rem; margin-top: .4rem; }
+.reveal input { width: 1.5rem; height: 1.5rem; accent-color: var(--done); }
+form .button:not(.file) { margin-top: 1rem; }
+form .status:not(:empty), [data-zip] .status:not(:empty) { margin-top: 1rem; padding: .9rem 1.2rem; border-radius: var(--corners); background: var(--ground); }
+.file { position: relative; overflow: hidden; }
+.file input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 0; }
+.file:focus-within { outline: .19rem solid var(--ink); outline-offset: .19rem; }
+.ask > * + *, [data-zip] .hint { margin-top: 1rem; }
+.found:focus { outline: none; }
+.found li { padding: 1.1rem 0 1.3rem; }
+.found li:first-of-type { margin-top: .6rem; }
+.found bdi { font-size: 1.4rem; font-weight: 700; letter-spacing: -.02em; }
+.found .buttons { margin-top: .6rem; }
+
+/* The cover, whose number is full, and the last page, with what has become of it */
+.cover .when h1 { font-size: min(2.7rem, 10.4vw); }
+.cover .when h1 span { display: block; }
+.cover .when h1 + p { margin-top: .7rem; }
+.cover .tiles { margin-top: 1.6rem; }
+.promise { font-size: 1.6rem; font-weight: 600; line-height: 1.2; letter-spacing: -.015em; text-wrap-style: balance; }
+.closing h1 + p { margin-top: 1.4rem; }
+.closing .apart { margin-right: 1.4rem; font-weight: 600; }
+
+/* The first page: his number on beige and hers on coffee, as large as they can both be. */
+.both main { flex: none; display: grid; grid-template: calc(var(--head) + env(safe-area-inset-top)) minmax(7.5rem, 1fr) minmax(7.5rem, 1fr) auto / minmax(0, 1fr) auto; height: 100vh; min-height: 28.3rem; background: #3b2a1e; }
+.dark .both main { background: #000; }
+@supports (height: 1svh) { .both main { height: 100svh; } }
+.person { display: flex; flex-direction: column; align-items: center; min-height: 0; padding: 1.1rem var(--right) .7rem var(--left); background: var(--ground); color: var(--ink); }
+.person.his { grid-area: 1 / 1 / 3 / 3; padding-block: calc(var(--head) + .5rem + env(safe-area-inset-top)) 1.3rem; }
+.person.her { grid-area: 3 / 1 / 4 / 3; }
+.person .tiles { flex: 1; width: min(100%, 54rem); height: 0; min-height: 0; }
+.person p { display: flex; justify-content: center; gap: .6rem; margin-top: .6rem; line-height: 1.3; }
+.person bdi { font-weight: 700; letter-spacing: -.01em; }
+.person span:not(.hide) { color: var(--soft); }
+.dark .person.her { --ground: #000; --blank: #3b2a1e; --later: #1d140d; }
+.both .now, .both .button { grid-area: 4 / 1; z-index: 1; margin: .4rem 0 calc(1.25rem + env(safe-area-inset-bottom)); }
+.both .now { align-self: end; padding-left: var(--left); color: #fff; }
+.both h1 { font-size: 1.6rem; line-height: 1.2; }
+.both .now p { font-size: 1rem; line-height: 1.4; }
+.both .button { grid-column: 2; align-self: end; margin-inline: 1rem var(--right); background: #fff; color: #000; }
+.both .button:hover { background: #e0cfb8; }
+/* Beside "Open today’s page" a phone has too little room for the day, so there the button has a line of its own. */
+@media (max-width: 30rem) {
+  .both .button[href="/today"] { grid-area: 5 / 1 / 6 / 3; margin: calc(-.35rem - env(safe-area-inset-bottom)) var(--right) calc(1.25rem + env(safe-area-inset-bottom)) var(--left); }
+}
+
+/* The login: a square and a circle to choose from. The one that is chosen fills with coffee. */
+.log-in main { padding: 0 var(--right) calc(2rem + env(safe-area-inset-bottom)) var(--left); }
+.log-in .stage { margin-inline: calc(var(--left) * -1) calc(var(--right) * -1); padding-bottom: 1.6rem; }
+fieldset { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 11rem)); gap: 1rem; min-width: 0; margin-top: 1.3rem; border: 0; }
+fieldset input { position: absolute; left: 25%; top: 50%; opacity: 0; }
+fieldset input + input { left: 75%; }
+.pick { position: relative; z-index: 1; overflow: hidden; display: flex; align-items: center; justify-content: center; background: var(--blank); color: var(--ink); font-size: 1.5rem; font-weight: 700; letter-spacing: -.02em; cursor: pointer; }
+.pick::after { content: ''; padding-bottom: 100%; } /* as high as it is wide: with aspect-ratio, Safari wouldn't have the name in the middle before 2024 */
+.pick.her { border-radius: 50%; }
+.pick::before { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--done); transform: translateY(101%); }
+#his:checked ~ .pick.his, #her:checked ~ .pick.her { color: var(--on-done); }
+#his:checked ~ .pick.his::before, #her:checked ~ .pick.her::before { transform: none; }
+#his:disabled ~ .pick.his, #her:disabled ~ .pick.her { background: var(--later); color: var(--soft); font-weight: 500; cursor: default; }
+#his:enabled ~ .pick.his:hover bdi, #her:enabled ~ .pick.her:hover bdi { text-decoration: underline; text-underline-offset: .16em; text-decoration-thickness: .08em; }
+#his:focus-visible ~ .pick.his, #her:focus-visible ~ .pick.her { outline: .19rem solid var(--ink); outline-offset: .19rem; }
+.log-in form > label:not(.reveal) { margin-top: 1.7rem; }
+.log-in form .button { width: 100%; }
+.log-in .small, .other { margin-top: 1.6rem; }
+.other h2 { margin-bottom: .5rem; font-size: 1.25rem; }
+
+/* What has only something to say or to ask: the sign of the site, and the words */
+.message .stage .tiles, .door:not(.log-in) .stage .tiles { width: min(11rem, 40vw, 34vh); }
+.outside .page { padding-bottom: calc(2.4rem + env(safe-area-inset-bottom)); }
+.outside .page > * + * { margin-top: 1rem; }
+.outside .page > h1 + * { margin-top: 1.2rem; }
+h1 em[translate=no] { display: block; font-size: min(1em, 9.8vw); white-space: nowrap; } /* an address */
+
+/* A tablet, and a phone on its side: the number has its words beside it. */
+@media (min-width: 40rem) {
+  :root { --edge: 2rem; --pad: 2.2rem; --u: min(1.5rem, max(.55rem, calc((100vh - 13.5rem) / 16))); }
+  .page > *, .near > *, .end > * { max-width: 40rem; }
+  .look-panel { width: 21rem; }
+  .a-day .stage { grid-template: 'pour when' auto 'pour count' auto 'pour all' 1fr 'status status' auto / calc(18 * var(--u)) minmax(0, 1fr); column-gap: 2.5rem; }
+  .a-day .when h1 { font-size: 2rem; }
+  .pour { margin-top: 0; }
+  .all { width: min(9rem, 26vh); margin-top: 1.4rem; }
+  .all .ring { stroke-width: .3; }
+  .all-days .tiles, .cover .tiles { width: min(100%, 26rem, max(14rem, 100vh - 14rem)); }
+  .seven { --high: min(5.6rem, (100vw - 9rem) * .127); grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .log-in form > :not(.stage), .log-in .small, .other { max-width: 24rem; }
+  .outside .page form, .outside [data-zip] { max-width: 28rem; }
+}
+/* The two numbers of the first page stand side by side wherever a window is wider than it is high. */
+@media (min-width: 40rem) and (min-aspect-ratio: 1/1) {
+  .both main { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr); min-height: 0; }
+  .person.his, .person.her { grid-area: 1 / 1 / 3; padding-block: calc(var(--head) + .6rem + env(safe-area-inset-top)) 6.4rem; }
+  .person.her { grid-column: 2; }
+  .both .now, .both .button { grid-row: 2; }
+  .both .now { color: var(--ink); }
+  .both .look-switch summary { color: #fff; }
+  .both .button { justify-self: end; }
+}
+
+/* A window with room for both: the table on the left stays while the words on the right are read, like an open book. */
+@media (min-width: 60rem) {
+  :root {
+    --edge: clamp(2rem, 3.6vw, 3.75rem); --pad: clamp(2.2rem, 5.2vw, 6rem); --head: 5.2rem; --bar: 0rem;
+    --u: min(2.6rem, calc((50vw - 2 * var(--edge)) / 18), max(.9rem, calc((100vh - 21.5rem) / 16)));
+  }
+  html { scroll-padding: 6.5rem 0 2rem; }
+  body { background: linear-gradient(90deg, var(--ground) 50%, var(--page) 50%); }
+  .top { position: fixed; display: grid; grid-template-columns: 50% minmax(0, 1fr) auto; padding: 0; background: var(--page); }
+  .outside .top { position: absolute; background: none; }
+  .mark { grid-area: 1 / 1; padding-left: var(--left); font-size: 1.35rem; }
+  .inside .mark { align-self: stretch; display: grid; align-items: center; justify-items: start; background: var(--ground); } /* the same edge as the table's */
+  .top nav { grid-area: 1 / 2; position: static; padding: 0; background: none; }
+  .top nav ul { max-width: 29rem; margin: 0 .6rem 0 0; padding: 0 0 0 calc(var(--pad) - clamp(.2rem, .52vw, .5rem)); }
+  .top nav a { min-height: 2.75rem; padding-inline: clamp(.2rem, .52vw, .5rem); font-size: clamp(.85rem, 1.42vw, 1rem); }
+  .top .look-switch { grid-area: 1 / 3; margin-right: var(--right); }
+  .saved { grid-area: 1 / 1; position: static; justify-self: end; margin-right: var(--edge); padding: .6rem 1rem; }
+
+  .inside main { display: grid; grid-template-columns: 50% 50%; align-items: start; }
+  .stage { grid-area: 1 / 1; position: sticky; top: 0; height: 100vh; padding: var(--head) var(--edge) 2rem var(--left); }
+  .page { grid-area: 1 / 2; padding: calc(var(--head) + 1.3rem) var(--right) 0 var(--pad); }
+  .page > *, .end > * { max-width: 36rem; }
+  .page > * + * { margin-top: 3rem; }
+  .end { margin-left: 50%; padding: 3.4rem var(--right) 2.4rem var(--pad); }
+  .words h2 { font-size: 2.7rem; }
+
+  .a-day .stage { grid-template: 'when all' auto 'count all' 1.6rem 'pour pour' auto 'status status' auto / calc(18 * var(--u) - 6.8rem) 5.8rem; align-content: center; column-gap: 1rem; }
+  .a-day .when h1, .a-week .when h1, .all-days .when h1 { font-size: 1.9rem; }
+  .pour { margin-top: 1.6rem; }
+  .all { width: 5.8rem; margin: 0; }
+  .all .ring { stroke-width: .5; }
+
+  .all-days .stage, .a-week .stage, .cover .stage { display: grid; align-content: center; justify-items: start; }
+  .all-days .tiles { width: min(100%, 100vh - 17rem); margin-top: 1.6rem; }
+  .seven { --high: calc(3.5 * var(--u)); grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(100%, 20 * var(--u)); gap: 1.8rem 0; margin-top: 1.8rem; }
+  .cover .when h1 { font-size: min(3.6rem, 4.5vw, 9vh); }
+  .cover .tiles { width: min(100%, 100vh - 22rem); }
+  .cover .page, .closing .page { align-self: center; }
+  .closing .stage { display: grid; align-content: center; }
+  .closing .tiles { width: min(100%, 100vh - 9rem); }
+  .closing h1 { font-size: 3rem; }
+  .log-in h1 { font-size: 2.6rem; }
+  .outside .page h1 { font-size: 2.7rem; }
+
+  .contents .stage, .a-page .stage, .all-notes .stage, .settings .stage { padding-top: calc(var(--head) + 1.2rem); }
+  .contents h1, .a-page h1, .all-notes h1, .settings h1 { font-size: min(3.3rem, 4.4vw); }
+  .when h1 + p { margin-top: .8rem; }
+  .parts ul { display: block; margin-top: 2rem; }
+
+  .person p { font-size: 1.25rem; }
+}
+/* What anyone can open is a book as well, on a phone on its side too. */
+@media (min-width: 60rem), (min-width: 40rem) and (max-height: 30rem) {
+  .outside { background: linear-gradient(90deg, var(--ground) 50%, var(--page) 50%); }
+  .log-in main, .message main, .door main { position: relative; display: grid; align-content: center; min-height: 100vh; padding: calc(var(--head) + .5rem) var(--right) 2rem calc(50% + var(--pad)); }
+  .log-in .stage, .message .stage, .door .stage { grid-area: auto; position: absolute; inset: 0 50% auto 0; display: grid; align-content: center; height: 100vh; min-height: 21rem; margin: 0; padding: var(--head) var(--edge) 1rem var(--left); }
+  fieldset { grid-template-columns: repeat(2, minmax(0, 14rem)); }
+  .log-in form > label:first-of-type { margin-top: 0; }
+  .log-in form .button { width: auto; min-width: 12rem; }
+  .message .stage .tiles, .door:not(.log-in) .stage .tiles { width: min(100%, 60vh); }
+  .outside .page { grid-area: auto; padding: 0; }
+}
+/* The pages that belong together stand at the foot of the table, if the window is high enough for them and the title. */
+@media (min-width: 60rem) and (min-height: 44rem) {
+  .near { grid-area: 1 / 1; align-self: end; position: sticky; bottom: 0; padding: 0 var(--edge) 2.2rem var(--left); }
+}
+@media (min-width: 60rem) and (max-height: 43.99rem) { .near { grid-area: 2 / 2; padding: 3rem var(--right) 0 var(--pad); } }
+/* A low window can't hold the whole table, which then goes away with the page. */
+@media (min-width: 60rem) and (max-height: 34rem) { .inside .stage { position: static; height: auto; min-height: 100vh; } }
+
+/* A very large screen is looked at from further away. */
+@media (min-width: 130rem) { html { font-size: 125%; } }
+
+/* A window narrower than any phone, or a phone with letters twice as large: everything stands below the other, and the
+   menu goes up to the name, all of it in view. */
+@media (max-width: 19.4rem) {
+  :root { --edge: 1rem; --bar: 0rem; --head: 0rem; --u: calc((100vw - 2rem) / 18); }
+  .top { position: static; display: block; height: auto; padding: 1rem var(--right) 0 var(--left); background: var(--ground); }
+  .mark { font-size: min(1.25rem, 8vw); }
+  .top nav { position: static; margin: .3rem -.5rem 0; padding: 0; background: none; }
+  .top nav ul { flex-wrap: wrap; justify-content: flex-start; padding: 0; }
+  .top nav a { min-height: 2.75rem; font-size: 1rem; }
+  .saved { padding-right: var(--right); }
+  .look-panel { left: 0; right: auto; width: 100%; max-height: none; padding: .8rem; }
+  .look-names { gap: .5rem; }
+  .look-names button { font-size: min(1rem, 5vw); }
+  .look-colours { grid-template-columns: minmax(0, 1fr); }
+  .her .look-colours button:nth-child(n), .outside .look-colours button:nth-child(n) { border-radius: 0; }
+
+  .a-day .stage { display: block; }
+  .all { display: block; margin-top: 1rem; }
+  .thing, .switch { grid-template-columns: minmax(0, 1fr); }
+  .tick { margin-top: .6rem; }
+  .seven { --high: 22vw; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .seven .number { max-width: 100%; }
+  .weekdays, .cell { font-size: 5vw; }
+  .halves, .side div, .in-3, .in-4 { grid-template-columns: minmax(0, 1fr); }
+  .prices div { display: block; }
+  .tip, .say, .talk { padding-inline: 1rem; }
+  .nights th, .fill th { font-size: 4.7vw; letter-spacing: -.02em; }
+  .fill th, .fill textarea { padding: .5rem .3rem; }
+  .weeks a { grid-template-columns: 2.2rem minmax(0, 1fr); }
+  .weeks .now { margin-inline: 0; }
+  .written-down article { display: block; }
+  .written-down article > .number { margin-bottom: .6rem; }
+  .both main { display: block; height: auto; min-height: 100vh; }
+  .person .tiles { flex: none; height: auto; }
+  .person p { flex-wrap: wrap; }
+  .pick { font-size: 7.4vw; }
+
+  h1 { font-size: 11vw; }
+  h2, .words h2, .read > h2 { font-size: min(1.6rem, 10vw); }
+  .cover .when h1 { font-size: 9vw; }
+  .talk p, .promise { font-size: min(1.4rem, 9vw); }
+}
+
+/* Windows' high-contrast mode takes away every background. What is known by its colour keeps it. */
+@media (forced-colors: active) {
+  .button:not(.quiet), .label, .tick, .cell.on, .pick, .look-colours [aria-pressed=true] { forced-color-adjust: none; }
+  .button:not(.quiet), .label, .look-colours [aria-pressed=true] { background: ButtonText; color: ButtonFace; }
+  .pour[aria-pressed=true] .label, .closed .label { color: CanvasText; }
+  .cup, .number { overflow: visible; }
+  .china path, .number path { stroke: CanvasText; stroke-width: 1.5px; vector-effect: non-scaling-stroke; } /* the ground behind them can be as white as they are */
+  .tile { stroke: CanvasText; stroke-width: .05; }
+  .night::before, ul.points li::before, .cell.photo::after, [role=switch]::before, [role=switch]::after { forced-color-adjust: none; }
+  .top nav { border-top: 1px solid; }
+  .saved, .button.quiet, .tip, .say, .talk, .choice blockquote, .look-panel, .look-colours button { border: 1px solid; }
+  .top nav [aria-current], .parts [aria-current], .cell.now, .weeks .now, .look-names [aria-pressed=true] { outline: 2px solid Highlight; }
+}
+@media (forced-colors: active) and (min-width: 60rem) {
+  .top nav { border: 0; }
+  .inside .top { border-bottom: 1px solid; }
+}
+
+@media (hover: hover) { .pour[aria-pressed=false]:hover .level { transform: translate(1.5px, 14.4px); } } /* a first sip */
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+  .button, .label, .tick, .cell, .top nav a, .tile, [role=switch]::before, [role=switch]::after { transition: .2s ease; transition-property: color, background-color, fill, stroke, transform; }
+  .level { transition: transform 1.1s cubic-bezier(.35, .05, .25, 1); }
+  .pick::before { transition: transform .5s cubic-bezier(.35, .05, .25, 1); }
+  .pick { transition: color .3s ease .1s; }
+  .all .here { transition: fill .3s ease .6s; }
+
+  /* From page to page only what is different changes. */
+  @view-transition { navigation: auto; }
+  .top nav { view-transition-name: menu; }
+  ::view-transition { pointer-events: none; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: .18s; }
+}
+
+/* On paper: black on white, with the coffee in its colours. */
+@media print {
+  :root:root {
+    --page: #fff; --ink: #000; --soft: #333; --ground: #fff; --blank: #ece3d6; --later: #f6f2ec; --done: #8a6143; --on-done: #fff; --tap: #777;
+    --first: #9a6c4b; --middle: #6f4e37; --last: #24170d; --paper: #fff;
+  }
+  .page { --blank: #ece3d6; }
+  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .skip, .top nav, .look-switch, .look-open, .saved, .end, .ways, .near, .status, .buttons, .button, .switch, .label { display: none !important; }
+  .tip, .say, .talk { box-shadow: inset 0 0 0 1px #0006; }
+  .thing, .tip, .say, .long, .month, .weeks li, tr, .written-down article { break-inside: avoid; }
+}

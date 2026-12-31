@@ -5,6 +5,7 @@ import { flowerSwitch, passwordForm, zipFor } from '../forms.js';
 import { html } from '../html.js';
 import { icon } from '../icons.js';
 import { flowerIsOn } from '../records.js';
+import { lookChoices } from '../switch.js';
 import { head, inside } from './layout.js';
 
 export async function settingsPage(context) {
@@ -27,13 +28,8 @@ ${zip && !salts[other] && html`<section class="card"><p class="caps">The other b
 ${zipFor(zip, [other], html`<p>Its set-up link is in the zip that you put online. Choose the zip, copy the link and send it.</p>`)}</section>
 `}<section class="card"><p class="caps">Your site</p>
 <h2>What it looks like</h2>
-${flowerSwitch(isOn)}
-<div class="switch"><div><b id="dark">Dark colours</b>
-<p id="darkens">Easier on the eyes at night. This device remembers it.</p></div>
-<button type="button" role="switch" data-look aria-checked="${String(dark)}" aria-labelledby="dark" aria-describedby="darkens"></button></div>
-<div class="switch"><div><b>This is the Garden look</b>
-<p>The Dahlia look has the same pages and records, drawn as one big flower. This device remembers which one you choose.</p></div>
-<button type="button" class="button quiet" data-style="dahlia">Dahlia look</button></div></section>
+<div class="look-open">${lookChoices('garden', dark)}</div>
+${flowerSwitch(isOn)}</section>
 <section class="card" id="copy"><p class="caps">Your records</p>
 <h2>Save a copy</h2>
 <p>One file with your coloured days, your ticks and everything you’ve written. Anyone who has the file can read it, so keep it somewhere private.</p>

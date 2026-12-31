@@ -1,4 +1,4 @@
-// Every kind of page in both looks, letter for letter as it was when somebody last looked at it. What was changed
+// Every kind of page in all three looks, letter for letter as it was when somebody last looked at it. What was changed
 // by mistake shows up here, also where nobody sees it: a label for a screen reader, a class, an icon.
 //
 // After a change that was meant, write them anew and read what `git diff` says about them:
@@ -45,7 +45,7 @@ const PAGES = {
   'flower-after': ['/flower', 'his', AFTER],
 };
 /** What the files of each look begin with, and what a device that has chosen it sends along. */
-const CHOSEN = { '': undefined, 'dahlia-': 'hh180-style=dahlia' };
+const CHOSEN = { '': undefined, 'dahlia-': 'hh180-style=dahlia', 'coffee-': 'hh180-style=coffee' };
 /** The parts of the copy she can save: the top, the pages she filled in, and her first ten days. */
 const COPY = ['copy-0', 'copy-1', 'copy-2'];
 

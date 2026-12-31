@@ -2,8 +2,9 @@
 
 A website for two people who each have a 180-day book, with one page a day. Each of
 them logs in, reads today's page from their own book and colours the day in. The
-open page shows how far both have come, as two flowers with a dot for every day. In the
-other of the site's two looks it is one flower for both, with a petal for every day.
+open page shows how far both have come. The site has three looks, and each draws the days
+in its own way: as the dots of two flowers, as the petals of one flower for both, or as the
+tiles of the number 180.
 
 To put it online in Cloudflare's dashboard, read [START-HERE.md](START-HERE.md). It
 can also be done [with commands](docs/with-commands.md).
@@ -24,13 +25,22 @@ they are missing. Putting the site online needs them.
 - **One Cloudflare Worker** renders every page and answers a small JSON API
   (`src/app.js`). There is no front-end framework. `public/record.js` saves what is tapped
   and typed, `public/account.js` handles passwords, and `public/frame.js` opens the menu and
-  switches between light and dark, and between the two looks.
-- **There are two looks**, and every device chooses one (`src/looks.js`). Garden is in
-  `src/pages/` and `public/app.css`, Dahlia in `src/dahlia/` and `public/dahlia.css`. Each
-  has all pages. The scripts are the same for both, and so is what the pages say and save:
-  the book's own parts (`src/blocks.js`), the forms (`src/forms.js`), the messages
-  (`src/messages.js`) and the notes of a month (`src/notebook.js`). Which one is chosen is a
-  cookie on the device. The site begins in Garden.
+  changes the look.
+- **There are three looks**, and every device chooses one (`src/looks.js`). Each has all
+  pages and a style of its own:
+
+  | Look | Pages | Style |
+  |---|---|---|
+  | Garden, which the site begins with | `src/pages/` | `public/app.css` |
+  | Dahlia | `src/dahlia/` | `public/dahlia.css` |
+  | Coffee | `src/coffee/` | `public/coffee.css` |
+
+- **One switch changes the look, and light to dark** (`src/switch.js`). It is at the top of
+  every page and in the settings. What was chosen is kept in two cookies on the device.
+- **The looks share everything that isn't drawing**: the scripts, the book's own parts
+  (`src/blocks.js`), the forms (`src/forms.js`), the messages (`src/messages.js`) and the
+  notes of a month (`src/notebook.js`). Dahlia and Coffee also share the calendars
+  (`src/months.js`) and the settings (`src/settings.js`).
 - **One D1 database** holds the two accounts, the coloured days and the notes
   (`migrations/`).
 - **Dates** follow Bangladesh time (UTC+6) and are decided by the server. Day 1 is
@@ -102,17 +112,23 @@ npx playwright install chromium webkit firefox
 ```
 
 They run in Chromium. For Safari's engine or Firefox, set `TEST_BROWSER` to `webkit`
-or `firefox`. Logging in and saving are tested in the first look. With `LOOK` set to
-`dahlia` the same tests run in the second one. What only one of the looks has is in
-`test/browser-garden.test.js`, `test/browser-frame.test.js` and
-`test/browser-dahlia.test.js`.
+or `firefox`. Logging in and saving are tested in Garden. With `LOOK` set to `dahlia` or
+`coffee` the same tests run in that look. The other files choose their look themselves:
+
+| File | What it tests |
+|---|---|
+| `test/browser-switch.test.js` | Changing between the looks, and between light and dark |
+| `test/browser-garden.test.js`, `test/browser-frame.test.js` | What only Garden has |
+| `test/browser-dahlia.test.js` | What only Dahlia has |
+| `test/browser-coffee.test.js` | What only Coffee has |
+| `test/browser-windows.test.js` | Every page of Dahlia and Coffee, in windows of every size |
 
 All tests run the site as the commands put it online. With `EDITION` set to `upload`
 they run the file for the dashboard instead, which has to pass the same ones.
 
-`test/looks/` holds one page of every kind, in both looks, as it was when somebody last
-looked at it, and `test/looks.test.js` fails when one of them comes out differently. After a change
-that was meant, write them anew and read what `git diff` says:
+`test/looks/` holds one page of every kind, in all three looks, as it was when somebody
+last looked at it, and `test/looks.test.js` fails when one of them comes out differently.
+After a change that was meant, write them anew and read what `git diff` says:
 
 ```bash
 LOOKS=new node --test test/looks.test.js

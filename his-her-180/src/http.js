@@ -23,8 +23,8 @@ export function guarded(response) {
   return response;
 }
 
-/** What a device can choose for itself: dark pages, and the second look. public/frame.js keeps these cookies there. */
-const CHOICES = { dark: 'hh180-look=dark', dahlia: 'hh180-style=dahlia' };
+/** What a device can choose for itself: dark pages, and another look than the first. public/frame.js keeps these cookies there. */
+const CHOICES = { dark: 'hh180-look=dark', dahlia: 'hh180-style=dahlia', coffee: 'hh180-style=coffee' };
 
 /** The names of what this device has chosen. */
 export function chosen(request) {

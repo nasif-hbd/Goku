@@ -15,6 +15,7 @@
     "test": "node --test \"test/*.test.js\""
   },
   "devDependencies": {
+    "@fontsource-variable/albert-sans": "6.0.0",
     "@fontsource-variable/anek-latin": "6.0.1",
     "@fontsource-variable/dm-sans": "6.0.0",
     "@fontsource/hind-siliguri": "6.0.0",
