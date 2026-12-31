@@ -48,8 +48,8 @@ body {
 
 /* A flower at night. The petals are velvet, a coloured day is a light on them. No two pencil strokes are quite the
    same, so there are three shades of each colour. In the middle each flower has the colour of the other one. */
-.her { --petal: #b84f7c; --petal-edge: #743a58; --light-2: #f18bae; --light-3: #fdd3e0; --heart: var(--sun); --same: her-flower; }
-.his { --petal: #b3921f; --petal-edge: #615c2b; --light-2: #f0c62a; --light-3: #faeb95; --heart: var(--rose); --same: his-flower; }
+.her { --own: var(--rose); --petal: #b84f7c; --petal-edge: #743a58; --light-2: #f18bae; --light-3: #fdd3e0; --heart: var(--sun); --same: her-flower; }
+.his { --own: var(--sun); --petal: #b3921f; --petal-edge: #615c2b; --light-2: #f0c62a; --light-3: #faeb95; --heart: var(--rose); --same: his-flower; }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 [hidden] { display: none !important; }
@@ -845,10 +845,16 @@ pre { margin-top: .6rem; padding: .9rem 1rem; overflow-wrap: anywhere; white-spa
   html, body, .all-night, .dark .all-night, .soil, .top { background: #fff !important; color: var(--ink) !important; }
   :root:root body, .top, .soil, .wait, .pair .each, .say { --page: #fff; --card: #fff; --text: #11302a; --soft: #40564f; --rule: #b9cbc2; --on-pine: #11302a; --on-pine-quiet: #40564f; --link: #11302a; --accent: #11302a; --mark: #11302a; }
   body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .top::before, .top::after, .stand::after, .garden::after, .pager::before { content: none !important; }
+  html, body, main { display: block; min-height: 0; overflow: visible; }
+  .top::before, .top::after, .stand::after, .stand > div::before, .garden::after, .pager::before { content: none !important; }
   .top h1, .top h2, .wait h2, h1, em { color: var(--ink) !important; }
   .wait, .say, .pair .each, .pair .facts { background: #fff !important; color: var(--ink) !important; border: 1px solid #b9cbc2; }
-  .skip, .bar .look-switch, .look-open, .saved, .foot, .pager, .status, .buttons, .button, .switch, .take, .adding, .timer, .onward, .stands, .away, .where, form[data-daily]:not([data-daily=page]), .colour .undone { display: none !important; }
+  .skip, .bar .look-switch, .look-open, .saved, .foot, .pager, .status, .buttons, .button, .switch, .take, .adding, .timer, .onward, .stands, .away, .where, form[data-daily]:not([data-daily=page]), .colour[aria-pressed=false], .colour small, #more { display: none !important; }
   .circles a, .cell { color: var(--ink); }
+  .circles .on, .cell.on { border-color: var(--ink); background: var(--ink); color: #fff; }
+  .circles .now, .cell.now { border: 2px solid var(--ink); }
+  .a-flower .stand > div { margin: 0; padding-top: 2.4rem; }
+  .flower { --accent: var(--own); }
+  .a-flower .count b { color: var(--ink); }
   .step, .tip, .say, .month, tr, article { break-inside: avoid; }
 }

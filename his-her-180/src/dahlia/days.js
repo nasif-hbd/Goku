@@ -20,8 +20,9 @@ export async function flowerPage(context) {
     body: html`<section class="stage">
 ${when(html`<span>${DAYS}</span> <span>days</span>`)}
 ${half(who, { ...calendar, links: true })}
-<p class="count"><b>${count}</b> <span>${days(count)}</span> <span>coloured in</span> ${runsLine(calendar.done, reached)}</p>
-<div class="words"><p class="lead">${book.flower.slice(0, 2).join(' ')}</p>
+<p class="count"><b>${count}</b> <span>${days(count)}</span> <span>coloured in</span></p>
+<div class="words">${runsLine(calendar.done, reached)}
+<p class="lead">${book.flower.slice(0, 2).join(' ')}</p>
 <p>${together(`Day 1 is at the top of the innermost row, and Day ${DAYS} ends the outermost.`)}${current !== null && ' Today stands out in white.'} A photo day has a round spot.</p>
 <p>This is half a flower. Hold your two phones side by side, <span translate="no">his180</span> on the left, and it’s whole.</p>
 <p>${placeOf(course)}</p>

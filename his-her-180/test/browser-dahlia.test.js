@@ -264,3 +264,28 @@ test('in the calendar a paused day stands in line with the others, with a line t
   });
   assert.ok(Math.abs(paused - other) < 1, `the date of a pause is ${paused - other} px lower`);
 });
+
+test('how many days in a row somebody has, and the most so far, is wholly in view and lies on no day of the flower', async () => {
+  const runs = JSON.stringify([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]);
+  await site.setNow(at('2027-01-30 20:00'));
+  for (const who of ['his', 'her']) {
+    const context = await phone(who, STILL);
+    await site.sql('UPDATE accounts SET coloured = ? WHERE who = ?', runs, who);
+    const page = await open(context, '/flower');
+    for (const width of [195, 320, 390, 820, 1366]) {
+      await page.setViewportSize({ width, height: 800 });
+      const wrong = await page.evaluate(() => {
+        const range = document.createRange();
+        range.selectNodeContents(document.querySelector('.run'));
+        const lines = [...range.getClientRects()];
+        const dots = [...document.querySelectorAll('.half .dot text')].map((dot) => dot.getBoundingClientRect());
+        return lines.filter((l) => l.left < 0 || l.right > document.documentElement.clientWidth
+          || dots.some((d) => d.left < l.right && d.right > l.left && d.top < l.bottom && d.bottom > l.top)).length;
+      });
+      assert.equal(wrong, 0, `${who} at ${width} px`);
+      if (width < 320) continue;
+      const lines = await page.locator('.run > *').evaluateAll((halves) => halves.map((half) => Math.round(half.offsetHeight / parseFloat(getComputedStyle(half).lineHeight))));
+      assert.deepEqual(lines, [1, 1], `${who} at ${width} px: neither half breaks in the middle`);
+    }
+  }
+});

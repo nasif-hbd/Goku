@@ -142,5 +142,5 @@ export function runsLine(done, current) {
   let longest = 0;
   for (const day of done) if (!done.has(day + 1)) longest = Math.max(longest, runOf(done, day));
   const said = [runText(now), longest > Math.max(now, 1) && `Longest: ${longest} days in a row`].filter(Boolean);
-  return said.length > 0 && html`<span class="run">${together(said.join('. '))}</span>`;
+  return said.length > 0 && html`<span class="run">${said.map((one, i) => html`${i > 0 && ' '}<span class="word">${together(one)}${i < said.length - 1 && '.'}</span>`)}</span>`;
 }
