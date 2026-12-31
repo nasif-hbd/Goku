@@ -8,7 +8,7 @@ export async function settingsPage(context) {
     title: 'Settings',
     look: 'settings',
     passwords: true,
-    band: top({ who, kicker: nameOf(who), title: ['Your', 'settings.'], look: 'one' }),
+    band: top({ who, kicker: nameOf(who), title: ['Your', 'settings.'], look: 'in-line' }),
     body: await settingsFor(context, 'pine', 'flower'),
     links: [theFlower, toToday, toMore],
   });

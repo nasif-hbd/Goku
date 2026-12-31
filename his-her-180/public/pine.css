@@ -33,7 +33,7 @@ body {
   --focus: #fff; --link: var(--rose);
 }
 /* A page that is night all over is the same, light or dark. */
-.night, .dark .night {
+.all-night, .dark .all-night {
   --page: var(--pine); --text: #fff; --soft: var(--on-pine-quiet); --rule: var(--pine-line); --edge: var(--pine-edge); --tap: #7c9b8f;
   --focus: #fff; --link: var(--on-pine);
 }
@@ -41,8 +41,8 @@ body {
 /* fill: coloured-in days and buttons. mark: list numbers and bullets. */
 .her { --accent: var(--rose); --pale: #fbe3ec; --badge: #fbe3ec; --on-badge: #c2255c; --fill: #c2255c; --on-fill: #fff; --mark: #c2255c; }
 .his { --accent: var(--sun); --pale: #f8ec9c; --badge: #f5dc4b; --on-badge: #0f3028; --fill: #f5dc4b; --on-fill: #0f3028; --mark: #11302a; }
-.dark .her:not(.night) { --pale: #2c4440; --fill: var(--rose); --on-fill: var(--ink); --mark: var(--rose); }
-.dark .his:not(.night) { --pale: #33482f; --mark: var(--sun); }
+.dark .her:not(.all-night) { --pale: #2c4440; --fill: var(--rose); --on-fill: var(--ink); --mark: var(--rose); }
+.dark .his:not(.all-night) { --pale: #33482f; --mark: var(--sun); }
 .his.photo-day { --ground: #f5dc4b; }
 .her.photo-day { --ground: #f7a9c2; }
 
@@ -67,7 +67,7 @@ body {
 /* And a scroll bar that takes room is part of the picture, so it has the page's colours. */
 @media (pointer: fine) {
   html { scrollbar-color: #748d82 var(--mint); }
-  html.dark, html:has(> .night) { scrollbar-color: #6b8a7d var(--pine); }
+  html.dark, html:has(> .all-night) { scrollbar-color: #6b8a7d var(--pine); }
 }
 main { flex: 1; }
 main:focus { outline: 0; }
@@ -101,7 +101,7 @@ em { display: block; font: italic 500 1em/1.1 var(--serif); letter-spacing: -.01
 .skip:not(:focus) { clip-path: inset(50%); }
 .bar { pointer-events: none; position: absolute; z-index: 4; inset: 0 0 auto; display: flex; align-items: center; min-height: var(--bar); padding: env(safe-area-inset-top) var(--side) 0; color: #fff; --text: #fff; --focus: #fff; }
 .bar > * { pointer-events: auto; }
-.night .bar { position: relative; flex: none; }
+.all-night .bar { position: relative; flex: none; }
 .brand { font-size: 1.05rem; font-weight: 600; line-height: 1.2; color: var(--on-pine); }
 .brand b, figcaption b { color: var(--accent, #fff); }
 .brand a { display: block; padding: .7rem 0; color: inherit; font-weight: inherit; text-decoration: none; }
@@ -110,8 +110,8 @@ em { display: block; font: italic 500 1em/1.1 var(--serif); letter-spacing: -.01
 .photo-day .bar .brand, .photo-day .bar .brand b { color: inherit; }
 /* A label above the foot says that what was just tapped or typed is saved, and stays if it isn't. */
 .saved { position: fixed; z-index: 5; left: var(--side); bottom: calc(3.75rem + env(safe-area-inset-bottom)); padding: .5rem 1rem; border-radius: 99px; background: var(--ink); color: #fff; font-size: .84rem; font-weight: 600; line-height: 1.2; }
-.night .saved, .dark .saved { background: var(--on-pine); color: var(--ink); }
-.saved[data-is=not], .night .saved[data-is=not], .dark .saved[data-is=not] { background: var(--sun); color: var(--ink); }
+.all-night .saved, .dark .saved { background: var(--on-pine); color: var(--ink); }
+.saved[data-is=not], .all-night .saved[data-is=not], .dark .saved[data-is=not] { background: var(--sun); color: var(--ink); }
 .saved[data-is=old] { visibility: hidden; }
 .saved[data-is=new] { animation: leave 0s 4s forwards; }
 @keyframes leave { to { visibility: hidden; } }
@@ -144,12 +144,12 @@ em { display: block; font: italic 500 1em/1.1 var(--serif); letter-spacing: -.01
 .top .wrap { position: relative; }
 .top .kicker { margin-bottom: .3rem; }
 .top h1, .top h2 { padding-right: min(5.5rem, 22.5vw); }
-.top.one em { display: inline; }
+.top.in-line em { display: inline; }
 .top .plant { position: absolute; right: -.4rem; bottom: -2.05rem; width: auto; height: min(100% + 2.3rem, 10.5rem); --deep: .7rem; }
 
 /* The foot */
 .foot { position: sticky; bottom: 0; z-index: 2; flex: none; background: var(--page); border-top: 1px solid var(--rule); padding-bottom: env(safe-area-inset-bottom); }
-.night .foot { background: var(--soil); }
+.all-night .foot { background: var(--soil); }
 .foot .wrap { display: flex; justify-content: space-between; gap: .8rem; }
 .foot a { display: flex; align-items: center; gap: .55rem; min-height: 3.1rem; color: var(--soft); font-size: .84rem; font-weight: 500; text-decoration: none; }
 .foot a:hover { color: var(--text); }
@@ -187,7 +187,7 @@ em { display: block; font: italic 500 1em/1.1 var(--serif); letter-spacing: -.01
 .lead .small { margin-top: .6rem; }
 
 .card, .settings .page > section { background: var(--card); border: 1px solid var(--rule); border-radius: 1.25rem; color: var(--text); }
-.night .card { background: #fff; border-color: var(--line); color: var(--ink); --text: var(--ink); --soft: var(--quiet); --rule: var(--line); --focus: var(--ink); --link: var(--crimson); --tap: #748d82; }
+.all-night .card { background: #fff; border-color: var(--line); color: var(--ink); --text: var(--ink); --soft: var(--quiet); --rule: var(--line); --focus: var(--ink); --link: var(--crimson); --tap: #748d82; }
 .steps { margin-inline: -.6rem; padding: .15rem .8rem; }
 .step .status { grid-column: 2; }
 .step .status:not(:empty) { margin-top: .4rem; }
@@ -234,8 +234,8 @@ p.later { padding: .9rem 1.1rem; border: 1.5px dashed var(--edge); border-radius
 .note textarea { display: block; width: calc(100% + 1.2rem); min-height: 8.2rem; margin: .5rem -.6rem .35rem; padding: .85rem 1.1rem; border: 1px solid var(--tap); border-radius: 1.25rem; background: var(--card) linear-gradient(transparent calc(100% - 1px), var(--rule) 0) 0 .85rem / 100% 1.6rem local; line-height: 1.6rem; resize: vertical; field-sizing: content; }
 
 /* A page at night ends in the ground that its flower stands in. */
-.night { background: var(--pine) linear-gradient(var(--pine), #12382e 45%, #1a4b3d) fixed; }
-.night main { display: flex; flex-direction: column; }
+.all-night { background: var(--pine) linear-gradient(var(--pine), #12382e 45%, #1a4b3d) fixed; }
+.all-night main { display: flex; flex-direction: column; }
 .stand { flex: 1; position: relative; z-index: 0; display: flex; flex-direction: column; padding-top: .9rem; }
 .a-week .pager::before, .closing .stand::after, .garden::after, .a-flower .stand::after, .a-flower .stand > div::before { content: ''; position: absolute; z-index: -1; inset: 0 calc(50% - 50vw); border-radius: 50% 50% 0 0 / 1.6rem 1.6rem 0 0; background: var(--soil); }
 
@@ -254,7 +254,7 @@ p.later { padding: .9rem 1.1rem; border: 1.5px dashed var(--edge); border-radius
 .circles .on.photo { box-shadow: 0 0 0 2px var(--pine), 0 0 0 4px var(--accent); }
 .circles .on.now { box-shadow: 0 0 0 2px var(--pine), 0 0 0 4px #fff; }
 .side div { display: grid; grid-template-columns: 5.4rem 1fr; padding: .62rem 0; border-top: 1px solid var(--rule); font-size: .94rem; line-height: 1.45; }
-.night .side dt { color: var(--soft); }
+.all-night .side dt { color: var(--soft); }
 .ask { position: relative; display: grid; align-content: center; min-height: 12rem; margin-top: auto; padding: 1.4rem 6.4rem 2rem 0; }
 .ask h2 { color: var(--soft); font-size: .88rem; font-weight: 400; }
 .ask .mini { position: absolute; z-index: -2; right: -.5rem; bottom: -.35rem; width: 6.2rem; --deep: -.1rem; }
@@ -402,13 +402,13 @@ a.cell:hover { border-color: #fff; }
 
 form label { display: block; margin-top: 1.1rem; font-size: .94rem; font-weight: 600; }
 form input:not([type=radio], [type=checkbox], .hide), form select, form textarea { display: block; width: 100%; min-height: 3.1rem; margin-top: .4rem; padding: .5rem 1rem; border: 1px solid var(--tap); border-radius: 1rem; background-color: var(--card); color: var(--text); }
-.night form input:not([type=radio], [type=checkbox], .hide) { background: #fff; color: var(--ink); }
+.all-night form input:not([type=radio], [type=checkbox], .hide) { background: #fff; color: var(--ink); }
 /* An arrow of its own, because the browser's sits right at the edge. It's two lines, drawn as gradients. */
 form select { padding-right: 2.6rem; appearance: none; background-image: linear-gradient(45deg, transparent 44%, currentColor 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, currentColor 44% 56%, transparent 56%);
   background-size: .4rem .4rem; background-position: right calc(1.2rem + .4rem) center, right 1.2rem center; background-repeat: no-repeat; }
 form textarea { min-height: 8.2rem; padding: .85rem 1.1rem; border-radius: 1.25rem; line-height: 1.6; resize: none; field-sizing: content; }
 .dark :is(form input, form select, form textarea):not([type=radio], [type=checkbox]) { color-scheme: dark; }
-.dark .night form input { color-scheme: only light; }
+.dark .all-night form input { color-scheme: only light; }
 form .button { margin-top: 1.4rem; }
 form .status:not(:empty) { margin-top: 1rem; }
 form .small { margin-top: .8rem; }
@@ -448,11 +448,11 @@ form .reveal { display: flex; align-items: center; gap: .6rem; min-height: 2.75r
 .switch .status { grid-column: 1 / -1; margin: 0; color: var(--text); }
 .switch .status:not(:empty) { margin-top: .4rem; }
 [role=switch] { position: relative; width: 3.4rem; height: 2rem; border: 0; border-radius: 99px; background: var(--quiet); }
-.dark :not(.night) [role=switch] { background: #56736a; }
+.dark :not(.all-night) [role=switch] { background: #56736a; }
 [role=switch]::after { content: ''; position: absolute; inset: .22rem auto .22rem .22rem; width: 1.56rem; border-radius: 50%; background: #fff; }
-[role=switch][aria-checked=true], .dark :not(.night) [role=switch][aria-checked=true] { background: var(--fill); }
+[role=switch][aria-checked=true], .dark :not(.all-night) [role=switch][aria-checked=true] { background: var(--fill); }
 [role=switch][aria-checked=true]::after { transform: translateX(1.4rem); }
-.his [role=switch][aria-checked=true]::after, .dark :not(.night) [role=switch][aria-checked=true]::after { background: var(--pine); }
+.his [role=switch][aria-checked=true]::after, .dark :not(.all-night) [role=switch][aria-checked=true]::after { background: var(--pine); }
 
 /* Notes. The days grow along a stem, as in the flower. */
 .all-notes .page { padding-top: 1.2rem; }
@@ -625,14 +625,14 @@ summary::-webkit-details-marker { display: none; }
 
 /* Water, the notebook, the companion, and the two side by side */
 .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; margin-top: .9rem; }
-.one { min-width: 0; }
-.pair .one { display: flex; flex-direction: column; overflow: hidden; border-radius: 1.1rem; background: radial-gradient(80% 13rem at 50% 8rem, var(--glow), #12382e) no-repeat, var(--soil); color: var(--on-pine); --text: #fff; --soft: var(--on-pine-quiet); }
-.pair .one > * { padding-inline: .9rem; }
+.each { min-width: 0; }
+.pair .each { display: flex; flex-direction: column; overflow: hidden; border-radius: 1.1rem; background: radial-gradient(80% 13rem at 50% 8rem, var(--glow), #12382e) no-repeat, var(--soil); color: var(--on-pine); --text: #fff; --soft: var(--on-pine-quiet); }
+.pair .each > * { padding-inline: .9rem; }
 .pair h3 { padding-top: .8rem; font-size: 1.1rem; font-weight: 600; text-align: center; }
 .pair .flower { width: min(100%, 14rem); margin-inline: auto; padding: .6rem .7rem 0; --deep: 0rem; }
-.pair .facts, .pair .one > p { position: relative; padding-block: .9rem 1rem; background: var(--soil); font-size: .94rem; }
+.pair .facts, .pair .each > p { position: relative; padding-block: .9rem 1rem; background: var(--soil); font-size: .94rem; }
 .pair .facts + p { padding-top: 0; }
-.pair .one > p:only-child { flex: 1; display: grid; align-content: center; text-align: center; }
+.pair .each > p:only-child { flex: 1; display: grid; align-content: center; text-align: center; }
 .facts { flex: 1; line-height: 1.4; }
 .facts li + li { margin-top: .35rem; }
 .facts b { color: var(--accent); font-size: 1.44rem; line-height: 1.1; }
@@ -842,12 +842,12 @@ pre { margin-top: .6rem; padding: .9rem 1rem; overflow-wrap: anywhere; white-spa
 
 /* On paper: dark letters on white, with the flowers in their colours. */
 @media print {
-  html, body, .night, .dark .night, .soil, .top { background: #fff !important; color: var(--ink) !important; }
-  :root:root body, .top, .soil, .wait, .pair .one, .say { --page: #fff; --card: #fff; --text: #11302a; --soft: #40564f; --rule: #b9cbc2; --on-pine: #11302a; --on-pine-quiet: #40564f; --link: #11302a; --accent: #11302a; --mark: #11302a; }
+  html, body, .all-night, .dark .all-night, .soil, .top { background: #fff !important; color: var(--ink) !important; }
+  :root:root body, .top, .soil, .wait, .pair .each, .say { --page: #fff; --card: #fff; --text: #11302a; --soft: #40564f; --rule: #b9cbc2; --on-pine: #11302a; --on-pine-quiet: #40564f; --link: #11302a; --accent: #11302a; --mark: #11302a; }
   body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .top::before, .top::after, .stand::after, .garden::after, .pager::before { content: none !important; }
   .top h1, .top h2, .wait h2, h1, em { color: var(--ink) !important; }
-  .wait, .say, .pair .one, .pair .facts { background: #fff !important; color: var(--ink) !important; border: 1px solid #b9cbc2; }
+  .wait, .say, .pair .each, .pair .facts { background: #fff !important; color: var(--ink) !important; border: 1px solid #b9cbc2; }
   .skip, .bar .look-switch, .look-open, .saved, .foot, .pager, .status, .buttons, .button, .switch, .take, .adding, .timer, .onward, .stands, .away, .where, form[data-daily]:not([data-daily=page]), .colour .undone { display: none !important; }
   .circles a, .cell { color: var(--ink); }
   .step, .tip, .say, .month, tr, article { break-inside: avoid; }

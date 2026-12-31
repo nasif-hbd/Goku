@@ -18,10 +18,10 @@ export async function contentsPage(context) {
   return inside(context, {
     title: 'Find a page',
     look: 'contents',
-    band: top({ ...contents, who, look: 'one' }),
+    band: top({ ...contents, who, look: 'in-line' }),
     body: html`<ul class="list">${contents.items.map(([label, id]) => html`<li><a href="/book/${id}">${label}</a></li>
 `)}<li><a href="/cover">The cover</a></li></ul></div>
-${top({ ...weekList, who, look: 'one', level: 2, id: 'weeks' })}
+${top({ ...weekList, who, look: 'in-line', level: 2, id: 'weeks' })}
 <div class="wrap page"><ul class="list weeks">${weeks.map(({ title }, i) => html`<li><a href="/week/${i + 1}"${i + 1 === current && html` class="now" aria-current="true"`}><b>${i + 1}.</b> ${title.join(' ')} <span>${together(`Day ${weekDays(i + 1)[0]}`)}</span></a></li>
 `)}</ul>`,
     links: [theFlower, toToday, toMore],

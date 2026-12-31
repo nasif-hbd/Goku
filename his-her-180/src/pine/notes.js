@@ -25,7 +25,7 @@ ${day > 0 && html`<p class="hint">${together(course.dateOf(day).long)}${done.has
   return inside(context, {
     title: 'Your notes',
     look: 'all-notes',
-    band: top({ who, kicker: 'Only shown to you', title: ['Your', 'notes.'], look: 'one' }),
+    band: top({ who, kicker: 'Only shown to you', title: ['Your', 'notes.'], look: 'in-line' }),
     body: html`${others && html`<nav class="parts" aria-label="Your notes by month">${names.map((name) =>
       html`<a href="${addressOf(name)}"${name === part && html` aria-current="page"`}>${name}</a>`)}</nav>
 `}${at >= 0 ? entries.map(entry)

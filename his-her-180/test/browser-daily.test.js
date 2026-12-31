@@ -110,6 +110,38 @@ test('a tap adds a glass, and Undo takes the last one back', async () => {
   await expect(drunk(await elsewhere('his', '/today'))).toHaveText('0 of 3 litres');
 });
 
+test('two taps in quick succession both count, also when the answer to the first comes between them', async () => {
+  const page = await open(await phone('her', { isMobile: false, hasTouch: false }), '/today');
+  await page.getByRole('button', { name: 'Add a glass' }).hover();
+  const came = page.waitForResponse('**/api/water');
+  await page.mouse.down();
+  await page.mouse.up();
+  await came;
+  await page.mouse.down();
+  await page.waitForTimeout(300);
+  await page.mouse.up();
+  await expect(drunk(page)).toHaveText('0.5 of 3 litres');
+});
+
+test('a button also counts when the answer to the one before it comes while the space bar is down', async () => {
+  const page = await open(await phone('her', { isMobile: false, hasTouch: false }), '/today');
+  let answer;
+  const answered = new Promise((done) => { answer = done; });
+  await page.route('**/api/water', async (route) => {
+    await answered;
+    await route.continue();
+  }, { times: 1 });
+  await page.getByRole('button', { name: 'Add a glass' }).focus();
+  await page.keyboard.press('Space');
+  await page.keyboard.down('Space');
+  const came = page.waitForResponse('**/api/water');
+  answer();
+  await came;
+  await page.waitForTimeout(300);
+  await page.keyboard.up('Space');
+  await expect(drunk(page)).toHaveText('0.5 of 3 litres');
+});
+
 test('a glass counts once, also if the answer got lost', async () => {
   const page = await open(await phone('his'), '/today');
   await page.route('**/api/water', async (route) => {
@@ -284,19 +316,19 @@ test('either of them can stop sharing, in the settings or where both are shown',
   const hers = await open(await phone('her'), '/today');
   await colour(hers).click();
   await isOn(colour(hers));
-  await expect((await elsewhere('his', '/together')).locator('.one.her')).toContainText('1 day coloured in');
+  await expect((await elsewhere('his', '/together')).locator('.each.her')).toContainText('1 day coloured in');
   await hers.goto('/settings');
   const share = (page) => page.getByRole('switch', { name: 'Share your progress with his180' });
   await expect(share(hers)).toBeChecked();
   await share(hers).click();
   await expect(share(hers)).not.toBeChecked();
-  await becomes(async () => (await elsewhere('his', '/together')).locator('.one.her .facts').count(), 0);
-  await expect((await elsewhere('his', '/together')).locator('.one.her')).toHaveText('her180 isn’t sharing at the moment.');
+  await becomes(async () => (await elsewhere('his', '/together')).locator('.each.her .facts').count(), 0);
+  await expect((await elsewhere('his', '/together')).locator('.each.her')).toHaveText('her180 isn’t sharing at the moment.');
   await hers.goto('/together');
   await share(hers).click();
   await expect(share(hers)).toBeChecked();
-  await becomes(async () => (await elsewhere('his', '/together')).locator('.one.her .facts').count(), 1);
-  await expect((await elsewhere('his', '/together')).locator('.one.her')).toContainText('1 day coloured in');
+  await becomes(async () => (await elsewhere('his', '/together')).locator('.each.her .facts').count(), 1);
+  await expect((await elsewhere('his', '/together')).locator('.each.her')).toContainText('1 day coloured in');
 });
 
 test('her cycle: a tap says that a period started, and another that it’s over', async () => {

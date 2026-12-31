@@ -30,7 +30,7 @@ async function open(cookie, path = '/together') {
   return html;
 }
 /** What the page says about one of them. */
-const about = (html, who) => textOf(`<body>${new RegExp(`<div class="one ${who}">([^]*?)</div>`).exec(html)?.[1] ?? ''}`);
+const about = (html, who) => textOf(`<body>${new RegExp(`<div class="each ${who}">([^]*?)</div>`).exec(html)?.[1] ?? ''}`);
 const switches = (html) => tagsOf(html).filter((t) => t.attrs['data-act'] === 'together').map((t) => t.attrs['aria-checked']);
 
 test('from the start each sees which days the other has coloured in, and what they drink today', async () => {

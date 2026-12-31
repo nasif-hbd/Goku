@@ -560,8 +560,8 @@ summary::-webkit-details-marker { display: none; }
 /* The two of them: one flower, and what there is to say about each half below it */
 .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem 1.6rem; }
 .pair .flower { grid-column: 1 / -1; justify-self: center; width: min(100%, 27rem); height: auto; }
-.one { min-width: 0; } .one.his { text-align: right; }
-.one h3 { font-size: 1.6rem; font-weight: 800; font-stretch: 125%; line-height: 1.2; }
+.each { min-width: 0; } .each.his { text-align: right; }
+.each h3 { font-size: 1.6rem; font-weight: 800; font-stretch: 125%; line-height: 1.2; }
 .facts { margin-top: .4rem; line-height: 1.45; }
 .facts b { font-size: 1.5rem; font-weight: 800; }
 .rows .same { max-width: none; text-align: center; }

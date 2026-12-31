@@ -27,11 +27,22 @@ let unanswered = 0;
 // would be missed then. So an answer waits until it's let go, for a second at most.
 let still = Promise.resolve();
 let letGo = () => {};
-addEventListener('pointerdown', () => {
+function pressed() {
   still = new Promise((done) => { letGo = done; });
   setTimeout(letGo, 1000);
-});
-for (const event of ['pointerup', 'pointercancel']) addEventListener(event, () => setTimeout(letGo, 100)); // the click comes first
+}
+const released = () => setTimeout(letGo, 100); // the click comes first
+addEventListener('pointerdown', pressed);
+for (const event of ['pointerup', 'pointercancel']) addEventListener(event, released);
+const isSpaceOn = ({ key, repeat, target }) => key === ' ' && !repeat && target.localName === 'button';
+addEventListener('keydown', (event) => { if (isSpaceOn(event)) pressed(); });
+addEventListener('keyup', (event) => { if (isSpaceOn(event)) released(); });
+
+/** Waits until nothing is being pressed. Meanwhile the next tap can have begun, and then for that one too. */
+async function untilLetGo() {
+  let one;
+  do await (one = still); while (one !== still);
+}
 
 /** Sends one request and returns its answer, with its status. Status 0 means that nothing came back within these seconds. */
 export async function post(path, body = {}, seconds = 15) {
@@ -52,7 +63,7 @@ export async function post(path, body = {}, seconds = 15) {
     return { status: 0 };
   } finally {
     clearTimeout(timer);
-    await still;
+    await untilLetGo();
     unanswered--;
   }
 }

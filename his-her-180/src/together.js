@@ -44,7 +44,7 @@ export async function togetherPage(look, context) {
   const all = Object.fromEntries(await Promise.all(BOTH.map(async (who) => [who, await progressOf(env, now, who, both[who])])));
   const isShown = (who) => who === me.who || all[who].shares;
   const picture = look.pictures(Object.fromEntries(BOTH.map((who) => [who, isShown(who) ? all[who] : null])));
-  const one = (who) => html`<div class="one ${who}">${isShown(who) ? html`<h3>${nameOf(who)}</h3>${picture[who]}
+  const one = (who) => html`<div class="each ${who}">${isShown(who) ? html`<h3>${nameOf(who)}</h3>${picture[who]}
 ${facts(all[who], who === me.who ? 'your' : who)}${!all[who].shares && html`
 <p class="small">Only you see this.</p>`}` : html`<p>${nameOf(who)} isn’t sharing at the moment.</p>`}</div>`;
   const same = [...all.his.done].filter((other) => all.her.done.has(other)).length;

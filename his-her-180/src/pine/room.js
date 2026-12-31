@@ -12,7 +12,7 @@ export const roomPage = (context, { title, line, look, passwords, sections }) =>
   title,
   look: `room ${look}`,
   passwords,
-  band: top({ who: context.me.who, kicker: typeof line === 'string' ? together(line) : line, title: accented(title), look: 'one', again: look === 'together' }),
+  band: top({ who: context.me.who, kicker: typeof line === 'string' ? together(line) : line, title: accented(title), look: 'in-line', again: look === 'together' }),
   body: sections.map(({ id, title: heading, body }) => html`<section class="card"${id && html` id="${id}"`}><h2>${heading}</h2>
 ${body}</section>
 `),

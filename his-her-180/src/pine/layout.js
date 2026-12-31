@@ -16,7 +16,7 @@ const PHOTO = { his: '#f5dc4b', her: '#f7a9c2' };
 /** A page that anyone can open. */
 export const outside = ({ title, look, passwords, body }) => page({
   title,
-  look: `night ${look}`,
+  look: `all-night ${look}`,
   passwords,
   body: (dark) => html`<header class="bar"><p class="brand" translate="no"><a href="/">his &amp; her <b>180</b></a></p>
 ${lookSwitch('pine', dark)}</header>
@@ -34,7 +34,7 @@ export const inside = (context, { title, look, passwords, isPhoto, isCover, band
   return page({
     title,
     who,
-    look: [!band && 'night', look, isPhoto && 'photo-day'].filter(Boolean).join(' '),
+    look: [!band && 'all-night', look, isPhoto && 'photo-day'].filter(Boolean).join(' '),
     passwords,
     top: isPhoto ? { light: PHOTO[who], dark: PHOTO[who] } : undefined,
     body: (dark) => html`<a class="skip" href="#main">Skip to the page</a>

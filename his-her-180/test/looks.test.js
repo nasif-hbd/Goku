@@ -8,6 +8,7 @@ import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { at, startApi } from './helpers.js';
+import { tagsOf } from './html.js';
 
 const LOOKS = new URL('./looks/', import.meta.url);
 
@@ -105,6 +106,16 @@ for (const [look, chosen] of Object.entries(CHOSEN)) {
   });
 }
 COPY.forEach((name, part) => asItWas(name, async () => (await (await api.post('/api/copy', { part }, { cookie: cookies.her })).json()).html));
+
+test('no part of a page has a class that means a whole page somewhere else, or it would be drawn like that part', () => {
+  for (const look of Object.keys(CHOSEN)) {
+    const pages = Object.keys(PAGES).map((name) => tagsOf(readFileSync(new URL(`${look}${name}.html`, LOOKS), 'utf8')).map(({ name, attrs }) => [name, (attrs.class ?? '').split(' ')]));
+    const whole = new Set(pages.flatMap((tags) => tags.find(([name]) => name === 'body')[1]));
+    const parts = new Set(pages.flatMap((tags) => tags.filter(([name]) => name !== 'body' && name !== 'html').flatMap(([, classes]) => classes)));
+    // Whose it is means the same on both: the colours of his180 or her180.
+    assert.deepEqual([...whole].filter((name) => parts.has(name) && !['', 'his', 'her'].includes(name)), [], look);
+  }
+});
 
 test('nothing is kept there that no test looks at', () => {
   const pages = Object.keys(CHOSEN).flatMap((look) => Object.keys(PAGES).map((name) => look + name));
