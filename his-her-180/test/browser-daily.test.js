@@ -19,7 +19,7 @@ test('one tap starts somebody’s 180 days, and the day is open', async () => {
   await expect(page.getByText('Day 1 is the day you start.')).toBeVisible();
   await expect(colour(page)).toHaveCount(0);
   await press(page, 'Start today');
-  await expect(colour(page)).toHaveText(/^Colour in Day.1\s*Coloured/);
+  await expect(colour(page)).toHaveText(/Colour in Day.1\s*Coloured/);
   await expect(page.getByText('Sunday 10').first()).toBeVisible();
   await colour(page).click();
   await isOn(colour(page));

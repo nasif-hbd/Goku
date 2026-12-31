@@ -11,7 +11,7 @@ import { answer, becomes, colour, expect, inSight, isOn, kept, linesOf, logIn, m
 // Also true of a link that nobody used: making a newer one ends it.
 const GONE = 'This link doesn’t work any more. A link works once, for 14 days, and only until a newer one is made.';
 
-test('set up, colour in a day, close and reopen: still coloured in', async () => {
+test('set up, start, colour in a day, close and reopen: still coloured in', async () => {
   const link = await site.link('her');
   const first = await phone();
   const page = await open(first, link);
@@ -21,11 +21,12 @@ test('set up, colour in a day, close and reopen: still coloured in', async () =>
   await page.waitForURL('/cover');
 
   await page.goto('/today');
+  await press(page, 'Start today');
   await isOn(colour(page), false);
   await colour(page).click();
   await expect(colour(page).getByText('Coloured in')).toBeVisible();
   await expect(page.locator('.here').first()).toHaveClass(/\bon\b/);
-  await becomes(async () => (await marksOf('her')).done, true);
+  await becomes(async () => (await marksOf('her', 1)).done, true);
 
   const left = await first.storageState();
   const days = (left.cookies.find(({ name }) => name === '__Host-hh180').expires - Date.now() / 1000) / 86_400;

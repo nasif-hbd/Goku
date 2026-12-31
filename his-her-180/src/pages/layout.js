@@ -1,4 +1,4 @@
-// What every page of the first look has: the bar at the top and, once someone is logged in, the menu and the foot.
+// What every page of Garden has: the bar at the top and, once someone is logged in, the menu and the foot.
 // And the parts that several pages share.
 
 import { DAYS, weekOf } from '../calendar.js';

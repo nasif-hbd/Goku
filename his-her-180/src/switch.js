@@ -1,4 +1,4 @@
-// The one switch for how the site looks: its three looks, and light or dark. Every page has it at the top, in every
+// The one switch for how the site looks: its four looks, and light or dark. Every page has it at the top, in every
 // look, and the settings have it as well. public/frame.js does what its buttons say, and each look has a style for it.
 
 import { html, raw } from './html.js';
@@ -10,8 +10,13 @@ const picture = (ground, inside) => raw(`<svg viewBox="0 0 60 40" aria-hidden="t
 const petals = (count, out, [width, length], [his, her]) => Array.from({ length: 2 * count }, (_, i) =>
   `<ellipse cx="30" cy="${20 - out}" rx="${width}" ry="${length}" fill="${i < count ? her : his}" transform="rotate(${(i + 0.5) * 180 / count} 30 20)"/>`).join('');
 
+/** A small flower of four petals on its stem, `x` from the left. */
+const bloom = (x, petals, heart) => `<path d="M${x - 0.9} 16h1.8v20h-1.8z" fill="#58a183"/><g fill="${petals}">${
+  [[-4, -4], [4, -4], [-4, 4], [4, 4]].map(([right, down]) => `<circle cx="${x + right}" cy="${15 + down}" r="4.7"/>`).join('')}</g><circle cx="${x}" cy="15" r="2.2" fill="${heart}"/>`;
+
 /** The looks, each with its name and a small picture in its own colours, light or dark. */
 const LOOKS = {
+  pine: ['Pine', picture('#0f3028', bloom(20, '#f5dc4b', '#f7a9c2') + bloom(40, '#f7a9c2', '#f5dc4b') + '<path d="M0 35q30-6 60 0v5H0z" fill="#eef2ee"/>')],
   garden: ['Garden', picture('#f7f7f3', '<path d="M28.6 20h2.8v20h-2.8z" fill="#a7b692"/><path d="M28.6 37C28 29.5 21.5 27.5 15.5 31c0 7 7.5 9.5 13.1 6zM31.4 37C32 29.5 38.5 27.5 44.5 31c0 7-7.5 9.5-13.1 6z" fill="#c5d0b5"/>'
     + '<g fill="#f3c6c5"><circle cx="24" cy="9.5" r="7"/><circle cx="36" cy="9.5" r="7"/><circle cx="24" cy="21.5" r="7"/><circle cx="36" cy="21.5" r="7"/></g>'
     + '<g fill="#b04f66"><circle cx="24" cy="9.5" r="1.7"/><circle cx="36" cy="9.5" r="1.7"/><circle cx="24" cy="21.5" r="1.7"/><circle cx="36" cy="21.5" r="1.7"/></g><circle cx="30" cy="15.5" r="2.6" fill="#e2b74e"/>')],

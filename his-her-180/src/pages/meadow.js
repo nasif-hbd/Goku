@@ -1,4 +1,4 @@
-// The meadow behind the login of the first look: hills, a sun that is the moon at night, and flowers in every colour.
+// The meadow behind the login of Garden: hills, a sun that is the moon at night, and flowers in every colour.
 // The two tall ones that belong to the books stand in front of it, see src/pages/login.js. public/app.css has the colours.
 
 import { html, raw } from '../html.js';

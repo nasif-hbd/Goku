@@ -1,4 +1,4 @@
-// The one switch for how the site looks, in a real browser: three looks, each light and dark, chosen at the top of every
+// The one switch for how the site looks, in a real browser: four looks, each light and dark, chosen at the top of every
 // page or in the settings.
 
 import assert from 'node:assert/strict';
@@ -6,6 +6,7 @@ import { becomes, box, chosen, expect, isOn, noteOf, open, PASSWORD, phone, save
 
 /** The looks: the name on the button, the style, and the colour of a page and of the phone's own bar, by day and at night. */
 const LOOKS = {
+  pine: { name: 'Pine', css: 'pine.css', light: ['rgb(238, 242, 238)', '#0f3028'], dark: ['rgb(11, 38, 31)', '#0f3028'] },
   garden: { name: 'Garden', css: 'app.css', light: ['rgb(247, 247, 243)', '#f7f7f3'], dark: ['rgb(30, 36, 33)', '#1e2421'] },
   dahlia: { name: 'Dahlia', css: 'dahlia.css', light: ['rgb(231, 241, 223)', '#004b3a'], dark: ['rgb(0, 56, 43)', '#004b3a'] },
   coffee: { name: 'Coffee', css: 'coffee.css', light: ['rgb(255, 255, 255)', '#e0cfb8'], dark: ['rgb(0, 0, 0)', '#3b2a1e'] },
@@ -29,7 +30,8 @@ test('two taps give a device another look on every page from then on, from each 
   const context = await phone('her', { look: 'garden' });
   const page = await open(context, '/');
   await isIn(page, 'garden');
-  for (const look of ['coffee', 'dahlia', 'garden', 'dahlia', 'coffee', 'garden']) {
+  // This way each look comes after each other one.
+  for (const look of ['coffee', 'dahlia', 'garden', 'pine', 'coffee', 'garden', 'dahlia', 'coffee', 'pine', 'dahlia', 'pine', 'garden']) {
     await choose(page, LOOKS[look].name);
     await isIn(page, look);
     await expect(page).toHaveURL('/');
@@ -49,7 +51,7 @@ test('two taps give a device another look on every page from then on, from each 
 test('light and dark: at once, in every look, and on every page from then on', async () => {
   for (const [look, { light, dark }] of Object.entries(LOOKS)) {
     const context = await phone('her', { look });
-    const page = await open(context, '/week/2');
+    const page = await open(context, '/notes'); // Pine's weeks are pages of the night in any case
     await areColours(page, light);
     await opener(page).click();
     await isOn(inPanel(page, 'Light'));
@@ -62,19 +64,19 @@ test('light and dark: at once, in every look, and on every page from then on', a
     // The next page is dark from the start, before any script has run.
     const next = await context.newPage();
     await next.route('**/*.js', (route) => route.abort());
-    await next.goto('/week/3');
+    await next.goto('/settings');
     assert.deepEqual(await colours(next), dark, look);
     await next.close();
 
     await inPanel(page, 'Light').click();
     await areColours(page, light);
-    assert.deepEqual(await colours(await open(context, '/week/3')), light, look);
+    assert.deepEqual(await colours(await open(context, '/settings')), light, look);
   }
 });
 
 test('the settings have the same switch, and what is chosen in one place is chosen in the other', async () => {
   const page = await open(await phone('his', { look: 'garden' }), '/settings');
-  for (const look of ['dahlia', 'coffee', 'garden']) {
+  for (const look of ['pine', 'dahlia', 'coffee', 'garden']) {
     const { name, light, dark } = LOOKS[look];
     await inSettings(page, name).click();
     await isIn(page, look);
@@ -111,8 +113,8 @@ test('it is remembered for a year, only as two words', async () => {
   // What a device begins with needs no word.
   await opener(page).click();
   await inPanel(page, 'Light').click();
-  await inPanel(page, 'Garden').click();
-  await isIn(page, 'garden');
+  await inPanel(page, 'Pine').click();
+  await isIn(page, 'pine');
   assert.deepEqual((await context.cookies()).filter(({ name }) => /^hh180-/.test(name)), []);
 });
 
@@ -160,7 +162,7 @@ test('it closes with Escape, with a tap beside it and when the keyboard goes on'
     await page.keyboard.press('Enter');
     await expect(panel(page), look).toBeVisible();
     await page.keyboard.press('Tab');
-    await expect(inPanel(page, 'Garden')).toBeFocused();
+    await expect(inPanel(page, 'Pine')).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(panel(page), look).toBeHidden();
     await expect(opener(page), `${look}: the keyboard goes on from where it was`).toBeFocused();
@@ -179,7 +181,7 @@ test('it closes with Escape, with a tap beside it and when the keyboard goes on'
 
     await opener(page).focus();
     await page.keyboard.press('Enter');
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 6; i++) {
       await page.keyboard.press('Tab');
       await expect(panel(page), look).toBeVisible();
     }
@@ -196,7 +198,7 @@ test('another look begins at the top of the page and stays there, also when it w
     addEventListener('scroll', () => window.places.push(scrollY));
   });
   const page = await open(context, '/settings');
-  for (const look of ['dahlia', 'coffee', 'garden', 'coffee', 'garden']) {
+  for (const look of ['pine', 'coffee', 'dahlia', 'garden', 'pine', 'garden']) {
     await inSettings(page, LOOKS[look].name).scrollIntoViewIfNeeded();
     assert.ok(await page.evaluate(() => scrollY) > 0);
     await inSettings(page, LOOKS[look].name).click();
@@ -212,7 +214,7 @@ test('another look begins at the top of the page and stays there, also when it w
 test('another look loses nothing that was just typed, also when it couldn’t be saved at once', async () => {
   const context = await phone('her', { look: 'garden' });
   const page = await open(context, '/today');
-  for (const look of ['dahlia', 'coffee', 'garden']) {
+  for (const look of ['pine', 'dahlia', 'coffee', 'garden']) {
     let tries = 0;
     await context.route('**/api/note', (route) => (tries++ ? route.continue() : route.abort()));
     await box(page).fill(`typed a moment before ${look}`);

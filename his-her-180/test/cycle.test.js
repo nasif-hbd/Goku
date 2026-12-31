@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { dateOf, dayOf } from '../src/calendar.js';
 import { stateOf } from '../src/cycle-days.js';
 import { change } from '../src/drawers.js';
-import { at, startApi } from './helpers.js';
+import { at, LOOKS, startApi } from './helpers.js';
 import { assertSound, linksOf, tagsOf, textOf } from './html.js';
 
 // Cloudflare has these, and Node doesn't yet.
@@ -15,7 +15,6 @@ Uint8Array.prototype.toBase64 ??= function toBase64() { return Buffer.from(this)
 let api;
 let his;
 let her;
-const LOOKS = { garden: '', dahlia: '; hh180-style=dahlia', coffee: '; hh180-style=coffee' };
 
 before(async () => { api = await startApi({ now: at('2027-02-10 12:00') }); }); // Day 41
 beforeEach(async () => {
@@ -193,7 +192,7 @@ test('it says that this is an estimate, and nothing about days on which one coul
   assert.doesNotMatch(await read(), /fertil|ovulat/i);
 });
 
-test('all three looks have it on its page, on every day, in the settings and at the foot or in the menu', async () => {
+test('all four looks have it on its page, on every day, in the settings and at the foot or in the menu', async () => {
   await say({ day: 39, start: true });
   for (const [name, look] of Object.entries(LOOKS)) {
     assert.match(await read('/cycle', her + look), /Day 3 of your period/, name);

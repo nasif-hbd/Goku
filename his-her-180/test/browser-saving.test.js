@@ -121,7 +121,7 @@ test('the switch puts a flower on the open page and takes it off again', async (
   await becomes(async () => JSON.stringify((await site.read('her')).open), '{"his":null,"her":[3]}');
   // The name of the drawing, or a line beside it that is only to be heard.
   const front = await open(context, '/');
-  await expect(front.getByRole('img', { name: 'her180, 1 day coloured in' }).or(front.locator('.whose .her, .person.her', { hasText: '1 day coloured in' }))).toBeVisible();
+  await expect(front.getByRole('img', { name: 'her180, 1 day coloured in' }).or(front.locator('.whose .her, .person.her, figure.her', { hasText: '1 day coloured in' }))).toBeVisible();
 
   await context.setOffline(true);
   await show.click();

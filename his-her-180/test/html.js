@@ -27,8 +27,8 @@ export function textOf(html) {
   return textIn(html.slice(html.indexOf('<body')));
 }
 
-/** What the switch for the three looks says, which every page has at its top. */
-export const SWITCH = 'Look Garden Dahlia Coffee Light Dark This device remembers it.';
+/** What the switch for the four looks says, which every page has at its top. */
+export const SWITCH = 'Look Pine Garden Dahlia Coffee Light Dark This device remembers it.';
 
 /** What a link in the page itself, not in its menu, is called by a screen reader: its label, or else what is written on it. */
 export function nameOf(html, href) {
@@ -58,8 +58,8 @@ export function assertSound(html, where) {
   assert.deepEqual(open, [], `${where}: tags left open`);
   assert.equal(html.replace(COMMENT, '').split('<').length - 2, count, `${where}: a < that is not a tag`);
   assert.match(html, /^<!doctype html>/);
-  // A screen reader jumps between these. A page of a book has a way past its menu first. In the first look the menu
-  // stands by itself, with a link that closes it; in the others it's in the header.
+  // A screen reader jumps between these. A page of a book has a way past what is on every page first. In Garden the menu
+  // stands by itself, with a link that closes it; in the others there is only what is in the header.
   assert.match(parts.join(' '), /^(?:header main|a nav a header main footer|a header main footer)$/, `${where}: the parts of the page`);
 
   const tags = tagsOf(html);
@@ -147,8 +147,9 @@ function blockTexts(block) {
   }
 }
 
-/** Everything a book says, page by page, in reading order: [path, texts]. In the later looks every page begins with its title. */
-export function bookTexts(book, { titlesFirst = false } = {}) {
+/** Everything a book says, page by page, in reading order: [path, texts]. In some looks
+ *  every page begins with its title. Pine's list of weeks is without their dates. */
+export function bookTexts(book, { titlesFirst = false, dated = true } = {}) {
   const top = (small, title) => (titlesFirst ? [...title, small] : [small, ...title]);
   return [
     ['/cover', [...top(book.cover.kicker, [...book.cover.title, ...book.cover.lines]), book.cover.foot]],
@@ -156,7 +157,7 @@ export function bookTexts(book, { titlesFirst = false } = {}) {
     ['/flower', book.flower.slice(0, 2)],
     ['/book', [...top(book.contents.kicker, book.contents.title), ...book.contents.items.map(([label]) => label),
       ...top(book.weekList.kicker, book.weekList.title),
-      ...book.weeks.flatMap((week, i) => [`Week ${i + 1} ${week.title.join(" ")}`, `Day ${i * 7 + 1}, ${week.dates}`])]],
+      ...book.weeks.flatMap((week, i) => (dated ? [`Week ${i + 1} ${week.title.join(' ')}`, `Day ${i * 7 + 1}, ${week.dates}`] : [`${i + 1}. ${week.title.join(' ')}`, `Day ${i * 7 + 1}`]))]],
     ...book.order.map((id) => [`/book/${id}`, [...top(book.pages[id].kicker, book.pages[id].title), ...book.pages[id].blocks.flatMap(blockTexts)]]),
     ...book.weeks.map((week, i) => [`/week/${i + 1}`, [`Week ${i + 1}`, week.dates, ...week.title, ...inline(week.intro), ...week.rows.flat(), ...week.ask]]),
     ...book.days.map((day, i) => [`/day/${i + 1}`, [...top(day.date, [`Day ${i + 1}`]), day.title, ...inline(day.body),

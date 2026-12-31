@@ -5,8 +5,10 @@ them logs in, reads today's page from their own book and colours the day in. The
 open page shows how far both have come. A water counter with reminders, a mood, one's own
 rituals, a notebook and a companion to ask are there too, each for its owner only.
 
-The site has three looks, and each draws the days in its own way: as the dots of two flowers,
-as the petals of one flower for both, or as the tiles of the number 180.
+Each person starts their 180 days when they want to, and can pause them.
+
+The site has four looks. They draw the days as the dots of two flowers, as the petals of one
+flower for both, or as the tiles of the number 180.
 
 To put it online in Cloudflare's dashboard, read [START-HERE.md](START-HERE.md). It
 can also be done [with commands](docs/with-commands.md).
@@ -28,12 +30,13 @@ they are missing. Putting the site online needs them.
   (`src/app.js`). There is no front-end framework. `public/record.js` saves what is tapped
   and typed, `public/daily.js` everything that isn't a day or a note, `public/account.js`
   handles passwords, and `public/frame.js` opens the menu and changes the look.
-- **There are three looks**, and every device chooses one (`src/looks.js`). Each has all
+- **There are four looks**, and every device chooses one (`src/looks.js`). Each has all
   pages and a style of its own:
 
   | Look | Pages | Style |
   |---|---|---|
-  | Garden, which the site begins with | `src/pages/` | `public/app.css` |
+  | Pine, which the site begins with | `src/pine/` | `public/pine.css` |
+  | Garden | `src/pages/` | `public/app.css` |
   | Dahlia | `src/dahlia/` | `public/dahlia.css` |
   | Coffee | `src/coffee/` | `public/coffee.css` |
 
@@ -41,12 +44,13 @@ they are missing. Putting the site online needs them.
   every page and in the settings. What was chosen is kept in two cookies on the device.
 - **The looks share everything that isn't drawing**: the scripts, the book's own parts
   (`src/blocks.js`), the forms (`src/forms.js`), the messages (`src/messages.js`) and the
-  notes of a month (`src/notebook.js`). Dahlia and Coffee also share the calendars
+  notes of a month (`src/notebook.js`). All but Garden also share the calendars
   (`src/months.js`) and the settings (`src/settings.js`).
 - **One D1 database** holds the two accounts, the coloured days and the notes
   (`migrations/`).
-- **Dates** follow Bangladesh time (UTC+6) and are decided by the server. Day 1 is
-  1 January 2027. Days still to come can be read and not recorded.
+- **Dates** follow Bangladesh time (UTC+6) and are decided by the server. Each person has a
+  Day 1 and pauses of their own (`src/course.js`, `src/pace.js`). The books are printed for a
+  Day 1 on 1 January 2027. Days still to come can be read and not recorded.
 - **Passwords** are stretched in the browser, because Cloudflare's free plan allows
   10 ms of processing per request. The server stores a hash of the result.
 - **Two accounts** are all there is. A site that was uploaded has both from its first
@@ -99,7 +103,11 @@ as that is the case.
 
 The reasons are in [docs/2026-12-25-design.md](docs/2026-12-25-design.md), and what was
 decided while building in [docs/2026-12-25-decisions.md](docs/2026-12-25-decisions.md). The
-reminders and what came with them are in [docs/2026-12-31-more.md](docs/2026-12-31-more.md).
+reminders and what came with them are in [docs/2026-12-31-more.md](docs/2026-12-31-more.md),
+signing up and what the two see of each other in
+[docs/2026-12-31-together.md](docs/2026-12-31-together.md), and everyone's own start, the
+pauses and the fourth look in
+[docs/2026-12-31-at-your-own-pace.md](docs/2026-12-31-at-your-own-pace.md).
 
 ## Commands
 
@@ -128,22 +136,23 @@ npx playwright install chromium webkit firefox
 
 They run in Chromium. For Safari's engine or Firefox, set `TEST_BROWSER` to `webkit`
 or `firefox`. Logging in, the first visits after an upload, and saving are tested in
-Garden, and so is everything about water, rituals, the notebook, the companion and the
-reminders. With `LOOK` set to `dahlia` or `coffee` the same tests run in that look. The other
+Pine, and so is everything about water, rituals, the notebook, the companion and the
+reminders. With `LOOK` set to `garden`, `dahlia` or `coffee` the same tests run in that look. The other
 files choose their look themselves:
 
 | File | What it tests |
 |---|---|
 | `test/browser-switch.test.js` | Changing between the looks, and between light and dark |
+| `test/browser-pine.test.js` | What only Pine has |
 | `test/browser-garden.test.js`, `test/browser-frame.test.js` | What only Garden has |
 | `test/browser-dahlia.test.js` | What only Dahlia has |
 | `test/browser-coffee.test.js` | What only Coffee has |
-| `test/browser-windows.test.js` | Every page of Dahlia and Coffee, in windows of every size |
+| `test/browser-windows.test.js` | Every page of Pine, Dahlia and Coffee, in windows of every size |
 
 All tests run the site as the commands put it online. With `EDITION` set to `upload`
 they run the file for the dashboard instead, which has to pass the same ones.
 
-`test/looks/` holds one page of every kind, in all three looks, as it was when somebody
+`test/looks/` holds one page of every kind, in all four looks, as it was when somebody
 last looked at it, and `test/looks.test.js` fails when one of them comes out differently.
 After a change that was meant, write them anew and read what `git diff` says:
 

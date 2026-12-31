@@ -1,4 +1,4 @@
-// All days by their date, as one calendar for each month. The first look has thirty days at a time instead, in src/pages/cards.js.
+// All days by their date, as one calendar for each month. Garden has thirty days at a time instead, in src/pages/cards.js.
 
 import { DAYS, dateOf, lookOf, saysOf } from './calendar.js';
 import { html } from './html.js';

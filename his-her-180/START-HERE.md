@@ -38,6 +38,9 @@ On the site, press **Log in**, choose your book and type its password. That is a
 either of you has to do. The first time, a page then offers to choose a password of your
 own. Do that, or press **Keep the one I have**.
 
+**Sign up**, beside it, does both at once: choose your book, type the password you were given
+and one of your own.
+
 After that the phone stays logged in for a year, in the browser where you logged in.
 Some apps, such as Messenger, open links in a small browser of their own. Its menu
 has a way to open the link in the phone's own browser. Use that before you log in.
@@ -50,10 +53,19 @@ An iPhone may ask for the password once more there. If the old app is still on t
 home screen, delete its icon. It opens the new site too, but can keep its old name
 and picture.
 
-Day 1 is Friday 1 January 2027. Until then the books can be read, and nothing can
-be coloured in yet.
+**Each of you starts when you want to.** Open **Today** and press **Start today**, and that
+day is your Day 1. You can also choose another day there. Whoever has recorded something in an
+earlier version of the site goes on from 1 January 2027.
 
-The site has three looks, with the same pages, days and notes in each: Garden, Dahlia and
+**You can pause for several days**, with **Pause for some days** on the day's page or in
+**Settings**. No day counts then and no reminders come. It goes on by itself, or when you press
+**Go on today**.
+
+**You see each other's progress** under **Together**: coloured days, days in a row and today's
+water. Each of you can switch that off there. Notes, mood and everything else stay private, and
+so does the period tracker unless she switches its dates on.
+
+The site has four looks, with the same pages, days and notes in each: Pine, Garden, Dahlia and
 Coffee. Press **Look** at the top of any page to change between them, and to choose
 **Light** or **Dark**. The same buttons are in **Settings**. Each phone or computer
 remembers its own choice.
@@ -101,6 +113,11 @@ Google, which is free. Without one, everything else works.
    and its value is the key.
 3. Do step 3 once more, with the same zip. A project only sees a new key from its next
    deployment on.
+
+If it doesn't answer, the page says why, with Google's own code. For the key, the model or the
+place, look at the same settings: `GEMINI_API_KEY` is the key, `GEMINI_MODEL` can be left out,
+and **Placement** set to **Smart** helps if Google doesn't answer in the place where Cloudflare
+asked it. Then do step 3 once more.
 
 What either of you asks goes to Google, which may use it to make its products better as long
 as the key is a free one. Your notes and your notebook are never sent.

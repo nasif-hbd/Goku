@@ -1,4 +1,4 @@
-// What stands around every page of the first look: the menu, the bar at the top, the foot, and light or dark.
+// What stands around every page of Garden: the menu, the bar at the top, the foot, and light or dark.
 
 import { after, before, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,7 +11,7 @@ let his;
 let her;
 const DAY_TEN = at('2027-01-10 12:00');
 
-before(async () => { api = await startApi({ now: DAY_TEN }); });
+before(async () => { api = await startApi({ now: DAY_TEN, look: 'garden' }); });
 beforeEach(async () => {
   await api.clear();
   await api.setNow(DAY_TEN);
@@ -35,7 +35,7 @@ const lookOf = async (path, cookie) => {
   return {
     dark: tagsOf(html).find((t) => t.name === 'html').attrs.class === 'dark',
     theme: tagsOf(html).find((t) => t.attrs.name === 'theme-color').attrs.content,
-    sets: response.headers.getSetCookie(),
+    sets: response.headers.getSetCookie().filter((set) => !set.startsWith('hh180-style=')), // which look it is: see test/same.test.js
   };
 };
 

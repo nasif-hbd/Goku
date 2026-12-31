@@ -26,8 +26,8 @@ export function guarded(response) {
   return response;
 }
 
-/** What a device can choose for itself: dark pages, and another look than the first. public/frame.js keeps these cookies there. */
-const CHOICES = { dark: 'hh180-look=dark', dahlia: 'hh180-style=dahlia', coffee: 'hh180-style=coffee' };
+/** What a device can choose for itself: dark pages, and another look than Pine. public/frame.js keeps these cookies there. */
+const CHOICES = { dark: 'hh180-look=dark', garden: 'hh180-style=garden', dahlia: 'hh180-style=dahlia', coffee: 'hh180-style=coffee' };
 
 /** The names of what this device has chosen. */
 export function chosen(request) {
@@ -35,8 +35,8 @@ export function chosen(request) {
   return Object.keys(CHOICES).filter((name) => cookies.includes(CHOICES[name]));
 }
 
-/** The look that this device has chosen: garden, dahlia or coffee. */
-export const lookName = (request) => chosen(request).find((name) => name !== 'dark') ?? 'garden';
+/** The look that this device has chosen: pine, garden, dahlia or coffee. */
+export const lookName = (request) => chosen(request).find((name) => name !== 'dark') ?? 'pine';
 
 /** A page, as light or dark as this device wants it. The browser keeps none, so the back button shows nothing after logging out. */
 export function show(request, env, page, status = 200) {

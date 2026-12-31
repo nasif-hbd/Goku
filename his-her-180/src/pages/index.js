@@ -1,4 +1,4 @@
-// The first look, Garden: every kind of page of the site. The other two have the same, in src/dahlia/ and src/coffee/.
+// Garden: every kind of page of the site. The other looks have the same, in src/pine/, src/dahlia/ and src/coffee/.
 
 export { bookPage, closingPage, contentsPage, coverPage } from './book.js';
 export { beforePage, dayPage } from './day.js';

@@ -37,7 +37,7 @@ test('every page of both books opens, and says all that the book says, in its or
 
     const pages = await crawl((path) => api.get(path, { cookie: cookies[who] }), '/flower');
     for (const [path, html] of pages) assertSound(html, `${who} ${path}`);
-    const texts = bookTexts(book);
+    const texts = bookTexts(book, { dated: false });
     assert.equal(texts.length, 4 + book.order.length + 26 + 180);
     for (const [path, said] of texts) {
       assert.ok(pages.has(path), `${who}: nothing leads to ${path}`);

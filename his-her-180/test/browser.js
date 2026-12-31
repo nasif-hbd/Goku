@@ -31,10 +31,10 @@ export const test = (name, body, engine = ENGINE) => run(name,
   { skip: playwright ? engine !== ENGINE && `Only in ${engine}` : 'Playwright isn’t installed' }, body);
 
 /**
- * The look in which the tests log in and save: with LOOK=dahlia or LOOK=coffee it's another one than Garden. What only
- * one of them has is tested in files of its own: browser-garden, browser-frame, browser-dahlia and browser-coffee.
+ * The look in which the tests log in and save: Pine, or with LOOK=garden, LOOK=dahlia or LOOK=coffee another one. What only
+ * one of them has is tested in files of its own: browser-pine, browser-garden and browser-frame, browser-dahlia, browser-coffee.
  */
-const LOOK = ['dahlia', 'coffee'].find((look) => look === process.env.LOOK) ?? 'garden';
+const LOOK = ['garden', 'dahlia', 'coffee'].find((look) => look === process.env.LOOK) ?? 'pine';
 
 /** The site's certificate is signed by nobody, and in Chromium a service worker needs the whole browser to accept that. */
 const CHROMIUM = { args: ['--ignore-certificate-errors'] };
@@ -103,7 +103,7 @@ export async function phone(who, { keepsPages = false, look = LOOK, start, ...op
     // reports a font that was still on its way when a page was left (2152398850 stands for "aborted").
     if (message.type() === 'error' && !/^Failed to load resource|font: download failed .* status=2152398850 /.test(message.text())) errors.push(message.text());
   });
-  if (look !== 'garden') await context.addCookies([chosen('hh180-style', look)]);
+  if (look !== 'pine') await context.addCookies([chosen('hh180-style', look)]);
   if (who) await context.addCookies([await site.login(who, start)]);
   phones.push(context);
   return context;

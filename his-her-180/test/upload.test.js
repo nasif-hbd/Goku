@@ -237,7 +237,7 @@ test('without a database of its own it says how to get one, and changes nothing'
   }
 });
 
-const STYLES = ['garden', 'dahlia', 'coffee'];
+const STYLES = ['pine', 'garden', 'dahlia', 'coffee'];
 
 test('signing up asks for the password one was given and for one of one’s own', async () => {
   const site = await start();
@@ -291,7 +291,7 @@ test('an account is made once, and then the page says so', async () => {
 test('from the first visit on both just log in, with the passwords that came with the site', async () => {
   const site = await start();
   const hasMore = /no password yet|set-up|\bzip\b/i;
-  for (const style of ['garden', 'dahlia', 'coffee']) {
+  for (const style of ['pine', 'garden', 'dahlia', 'coffee']) {
     const html = await (await site.get('/login', { cookie: `hh180-style=${style}` })).text();
     assertSound(html, `${style} /login`);
     const fields = tagsOf(html).filter((t) => t.name === 'input').map(({ attrs }) => [attrs.type, attrs.value, 'disabled' in attrs]);
@@ -302,7 +302,7 @@ test('from the first visit on both just log in, with the passwords that came wit
   for (const who of ['his', 'her']) {
     const cookie = await site.logIn(who);
     assert.match(await site.text('/today', { cookie }), new RegExp(`${who} title 10`));
-    for (const style of ['garden', 'dahlia', 'coffee']) assert.doesNotMatch(await site.text('/settings', { cookie: `${cookie}; hh180-style=${style}` }), hasMore, style);
+    for (const style of ['pine', 'garden', 'dahlia', 'coffee']) assert.doesNotMatch(await site.text('/settings', { cookie: `${cookie}; hh180-style=${style}` }), hasMore, style);
   }
 });
 
@@ -357,17 +357,17 @@ test('the settings say so for as long as somebody has the password they were giv
   const cookies = [await site.logIn('his'), await site.logIn('her')];
   const given = async (site) => {
     const said = [];
-    for (const style of ['garden', 'dahlia', 'coffee']) {
+    for (const style of ['pine', 'garden', 'dahlia', 'coffee']) {
       for (const cookie of cookies) said.push(/You still have the password you were given/.test(await site.text('/settings', { cookie: `${cookie}; hh180-style=${style}` })));
     }
     return said;
   };
-  assert.deepEqual(await given(site), [true, true, true, true, true, true]);
+  assert.deepEqual(await given(site), Array(8).fill(true));
   await site.changePassword(cookies[1], keys.her, 'three plain words');
-  assert.deepEqual(await given(site), [true, false, true, false, true, false]);
+  assert.deepEqual(await given(site), Array(4).fill([true, false]).flat());
   await site.stop();
   const next = await start({ saved, script: build(contentsOf({ books, keys }), WITH_CLOCK) });
-  assert.deepEqual(await given(next), [true, false, true, false, true, false], 'the next version knows it too');
+  assert.deepEqual(await given(next), Array(4).fill([true, false]).flat(), 'the next version knows it too');
 });
 
 /** Chooses a password on the page that comes after the first login, which doesn't ask for the one that was just typed. */
@@ -375,7 +375,7 @@ const choose = (site, cookie, password, salt = secret(16)) => site.post('/api/pa
 
 test('whoever logs in with the password they were given can choose their own right after, without typing it again', async () => {
   const site = await start();
-  for (const [who, style] of [['his', 'garden'], ['her', 'dahlia']]) {
+  for (const [who, style] of [['his', 'pine'], ['her', 'dahlia']]) {
     const response = await site.tryPassword(who, keys[who]);
     const cookie = `${cookieOf(response)}; hh180-style=${style}`;
     assert.deepEqual(await response.json(), { who, given: true });
@@ -673,11 +673,11 @@ test('it answers the same as the site that a command puts online', async () => {
         assert.equal((await site.post('/api/course', { start: '2027-01-01' }, { cookie: cookies.at(-1), site: SITE, origin: SITE })).status, 200);
       }
     }
-    const FILES = ['app.css', 'dahlia.css', 'coffee.css', 'frame.js', 'record.js', 'account.js', 'sw.js', 'manifest.json', 'robots.txt', 'licences.txt', 'fonts/dm-sans.woff2', 'fonts/lora-italic.woff2', 'fonts/anek-latin.woff2', 'fonts/albert-sans.woff2',
+    const FILES = ['pine.css', 'app.css', 'dahlia.css', 'coffee.css', 'frame.js', 'record.js', 'account.js', 'sw.js', 'manifest.json', 'robots.txt', 'licences.txt', 'fonts/dm-sans.woff2', 'fonts/lora-italic.woff2', 'fonts/anek-latin.woff2', 'fonts/albert-sans.woff2',
       'icons/his-her.svg', 'icons/his-her-180.png', 'icons/his-her-512.png'];
     const print = (path, name) => path.replace('PRINT', name);
     for (const path of ['/', '/login', '/start', '/today', '/day/5', '/day/181', '/week/2', '/flower', '/book', '/book/second', '/cover', '/closing', '/notes', '/settings', '/plan', '/nope',
-      ...FILES.map((name) => `/${name}`), '/files/PRINT/app.css', '/files/PRINT/dahlia.css', '/files/PRINT/coffee.css', '/files/PRINT/record.js', '/files/old/app.css', '/_headers', '/fonts', '/icons/']) {
+      ...FILES.map((name) => `/${name}`), '/files/PRINT/pine.css', '/files/PRINT/app.css', '/files/PRINT/dahlia.css', '/files/PRINT/coffee.css', '/files/PRINT/record.js', '/files/old/app.css', '/_headers', '/fonts', '/icons/']) {
       for (const [signedIn, chosen, methods] of [[false, undefined, ['GET', 'HEAD', 'POST']], [true, undefined, ['GET', 'HEAD', 'POST']], [true, 'hh180-style=dahlia', ['GET']], [true, 'hh180-style=coffee', ['GET']]]) {
         for (const method of methods) {
           const [mine, theirs] = await Promise.all([[upload, 0, contents.print], [other, 1, 'v1']].map(async ([site, i, name]) => {

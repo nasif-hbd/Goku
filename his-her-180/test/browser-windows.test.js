@@ -1,6 +1,6 @@
-// Every page of the second and the third look, in windows of every size, in a real browser: whether each word is whole and
-// free, whether everything can be tapped, and whether it works with the keyboard. (browser-garden.test.js does the same for
-// the first look, whose pages are built from cards.)
+// Every page of Pine, Dahlia and Coffee, in windows of every size, in a real browser: whether each word is whole and free,
+// whether everything can be tapped, and whether it works with the keyboard. (browser-garden.test.js does the same for
+// Garden, whose pages are built from cards.)
 
 import assert from 'node:assert/strict';
 import { ENGINE, expect, filled, open, PASSWORD, phone as anyPhone, saved, SCREENS, site, STILL, test, write } from './browser.js';
@@ -58,25 +58,27 @@ const flawsOf = (page) => page.evaluate(() => {
   const { left, right, top, bottom } = picture.getBoundingClientRect();
   words.push({ word: 'the picture beside Look', e: picture.parentElement, left, right, top: top + scrollY, bottom: bottom + scrollY });
 
-  const menu = document.querySelector('header nav');
-  const isAtTheFoot = menu && getComputedStyle(menu).position === 'fixed';
+  const menu = document.querySelector('header nav, .foot');
+  const isAtTheFoot = menu && /fixed|sticky/.test(getComputedStyle(menu).position);
   /** Whether it stands still while the page moves. */
   const stays = (e) => e !== document.body && (/fixed|sticky/.test(getComputedStyle(e).position) || stays(e.parentElement));
   for (const one of words) one.isStill = stays(one.e);
   // What stands still is looked at first, before the page has moved.
   const own = words.filter(({ e }) => !isAtTheFoot || !menu.contains(e)).sort((one, other) => other.isStill - one.isStill);
   const header = document.querySelector('.top');
-  const head = getComputedStyle(header).position === 'fixed' ? header.offsetHeight : 0;
-  const drawings = 'svg.half, .wheel, .flower, .tiles, .number, .cup';
+  const head = header && getComputedStyle(header).position === 'fixed' ? header.offsetHeight : 0;
+  const drawings = 'svg.half, .wheel, .flower, .plant, .tiles, .number, .cup';
   for (const { word, e, isStill, left, right, top, bottom } of own) {
     const y = (part) => top + (bottom - top) * part - scrollY;
     if (!isStill && (y(0) < head || y(1) > innerHeight - (isAtTheFoot ? 110 : 0))) scrollTo({ top: top - innerHeight / 3, behavior: 'instant' });
     for (const x of [left + 2, (left + right) / 2, right - 2]) {
       const over = document.elementFromPoint(x, y(.5));
-      if (!over || !(e.contains(over) || over.contains(e) || over.matches(drawings))) flaws.add(`“${word}” lies under ${over?.outerHTML.slice(0, 40)}`);
+      // Pine's line at the top is clear, and lies over the head of the cover.
+      if (!over || !(e.contains(over) || over.contains(e) || over.matches(`${drawings}, .bar`))) flaws.add(`“${word}” lies under ${over?.outerHTML.slice(0, 40)}`);
     }
     // What stands on a petal on purpose: the words of a button, and Dahlia's two on the first page, which begin and end at the flower.
-    if (e.closest('.petal, .tick') || (e.closest('.both h1') && document.querySelector('.flower'))) continue;
+    // In Pine a flower goes on below the ground, and what stands on the ground lies over that.
+    if (e.closest('.petal, .tick, .both figcaption, .caption') || (e.closest('.both h1') && document.querySelector('.flower'))) continue;
     const isDrawn = (under) => (under.closest(drawings) && !under.matches(drawings)) || (under.matches('.petal, .tick, .long') && !under.contains(e));
     for (let x = left + 1; x < right; x += 5) {
       if ([.3, .5, .7].some((part) => document.elementsFromPoint(x, y(part)).some(isDrawn))) {
@@ -96,7 +98,7 @@ const flawsOf = (page) => page.evaluate(() => {
 
 /** Which links, buttons and boxes of a page can't be tapped in their middle because something lies over them, and how many there are. */
 const coveredIn = (page) => page.evaluate(() => {
-  const all = [...document.querySelectorAll('a[href], button, input, textarea, summary')].filter((e) => !e.closest('.hide, .skip, header nav')
+  const all = [...document.querySelectorAll('a[href], button, input, select, textarea, summary')].filter((e) => !e.closest('.hide, .skip, header nav, .foot')
     && !e.disabled && e.type !== 'radio' && e.getClientRects().length > 0 && e.checkVisibility({ visibilityProperty: true }));
   const middle = (e) => {
     const boxes = (e.querySelector('text') ?? e).getClientRects();
@@ -104,7 +106,7 @@ const coveredIn = (page) => page.evaluate(() => {
     return [(left + right) / 2, (top + bottom) / 2];
   };
   const header = document.querySelector('.top');
-  const head = getComputedStyle(header).position === 'fixed' ? header.offsetHeight : 0;
+  const head = header && getComputedStyle(header).position === 'fixed' ? header.offsetHeight : 0;
   const covered = all.filter((e) => {
     const [, y] = middle(e);
     if (y < head + 2 || y > innerHeight - 110) scrollBy({ top: y - innerHeight / 3, behavior: 'instant' });
@@ -115,7 +117,7 @@ const coveredIn = (page) => page.evaluate(() => {
   return [covered.map((e) => e.outerHTML.slice(0, 70)), all.length];
 });
 
-for (const [look, name] of [['dahlia', 'Dahlia'], ['coffee', 'Coffee']]) {
+for (const [look, name] of [['pine', 'Pine'], ['dahlia', 'Dahlia'], ['coffee', 'Coffee']]) {
   const phone = (who, options) => anyPhone(who, { look, ...options });
 
   for (const [part, sizes] of [['a phone', WINDOWS.slice(0, 7)], ['a larger screen', WINDOWS.slice(7)]]) {
@@ -164,7 +166,7 @@ for (const [look, name] of [['dahlia', 'Dahlia'], ['coffee', 'Coffee']]) {
           for (const [width, height] of [[180, 422], [280, 653], [320, 454], [360, 640], [375, 548], [390, 664], [480, 800], [568, 270], [667, 331], [800, 290], [844, 340], [932, 380], [1024, 500]]) {
             await page.setViewportSize({ width, height });
             assert.deepEqual(await flawsOf(page), [], `${who}, ${moment} at ${width} × ${height}, flowers shown: ${shown}`);
-            const [button, main] = await page.evaluate(() => ['main > .button', 'main'].map((one) => document.querySelector(one).getBoundingClientRect().bottom));
+            const [button, main] = await page.evaluate(() => ['main .button', 'main'].map((one) => document.querySelector(one).getBoundingClientRect().bottom));
             assert.ok(button <= main, `${who}, ${moment} at ${width} × ${height}: the button ends ${button - main} px below the page`);
             // On every phone but the smallest, held upright, all of it is in view: both drawings, the day and the button.
             if (width >= 360 && height > width) assert.ok(button < height, `${who}, ${moment} at ${width} × ${height}: the button ends at ${button} px`);
@@ -251,30 +253,32 @@ for (const [look, name] of [['dahlia', 'Dahlia'], ['coffee', 'Coffee']]) {
       for (const path of paths) {
         await page.goto(path);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 320, path);
-        const small = await page.evaluate(() => [...document.querySelectorAll('input:not([type=radio], [type=checkbox], .hide), textarea')]
+        const small = await page.evaluate(() => [...document.querySelectorAll('input:not([type=radio], [type=checkbox], .hide), select, textarea')]
           .filter((e) => parseFloat(getComputedStyle(e).fontSize) < 16).length);
         assert.equal(small, 0, `${path}: iPhones zoom in on text boxes with letters under 16 px`);
-        const hardToTap = await page.evaluate(() => [...document.querySelectorAll('a, button, input:not(.hide), textarea, summary')]
+        const hardToTap = await page.evaluate(() => [...document.querySelectorAll('a, button, input:not(.hide), select, textarea, summary')]
           // A link in the middle of a sentence is as high as the sentence. A petal and a tile are as big as 180 of them can be.
-          .filter((e) => e instanceof HTMLElement && e.type !== 'radio' && e.getClientRects().length && (!e.matches('a') || e.parentElement.textContent.trim() === e.textContent.trim()))
+          .filter((e) => e instanceof HTMLElement && e.type !== 'radio' && e.getClientRects().length && e.checkVisibility() && (!e.matches('a') || e.parentElement.textContent.trim() === e.textContent.trim()))
           .filter((e) => { const { width, height } = e.getBoundingClientRect(); return Math.min(width, height) < 24; })
           .map((e) => e.outerHTML.slice(0, 60)));
         assert.deepEqual(hardToTap, [], `${path}: under 24 px`);
         const count = await page.evaluate(() => {
-          window.stops = [...document.querySelectorAll('a[href], button, input, textarea, summary')]
+          window.stops = [...document.querySelectorAll('a[href], button, input, select, textarea, summary')]
             .filter((e) => !e.disabled && e.tabIndex >= 0 && e.getClientRects().length && e.checkVisibility({ visibilityProperty: true }))
             // Radio buttons are one stop: the arrow keys move between them.
             .filter((e, i, all) => e.type !== 'radio' || all.find((other) => other.name === e.name) === e);
           return window.stops.length;
         });
         for (let i = 0; i < count; i++) {
-          await page.keyboard.press('Tab');
+          // A box for a date has several stops of its own: day, month, year and the calendar.
+          do await page.keyboard.press('Tab');
+          while (await page.evaluate((before) => document.activeElement.type === 'date' && window.stops.indexOf(document.activeElement) === before, i - 1));
           const [at, ring] = await page.evaluate(() => {
             const on = document.activeElement;
-            // The ring of a book to choose is around its name, that of the large number around its words, and that of a
-            // petal or a tile is its own edge.
+            // The ring of a book to choose is around its name or its picture, that of the large number around its words, and
+            // that of a petal, a tile or a dot is its own edge.
             const label = document.querySelector(`label[for="${on.id}"]`);
-            const drawn = [on, label, label?.querySelector('bdi'), on.querySelector('.label')].filter(Boolean).map((e) => getComputedStyle(e));
+            const drawn = [on, label, label?.querySelector('bdi'), on.matches('[type=radio]') && on.nextElementSibling, on.querySelector('.label')].filter(Boolean).map((e) => getComputedStyle(e));
             const edge = on.querySelector('circle:not(.lens), rect, use');
             return [window.stops.indexOf(on), drawn.some((s) => s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 2)
               || Boolean(edge) && on.matches('.dot') && getComputedStyle(edge).stroke !== 'none'];
@@ -283,7 +287,7 @@ for (const [look, name] of [['dahlia', 'Dahlia'], ['coffee', 'Coffee']]) {
           assert.ok(ring, `${path}: stop ${i + 1} doesn’t show that it has the focus`);
           // Safari goes to a text box a moment later, and only as far as the line with the cursor.
           await expect.poll(() => page.evaluate(() => {
-            const on = document.querySelector(`label[for="${document.activeElement.id}"].pick`) ?? document.activeElement;
+            const on = document.querySelector(`label[for="${document.activeElement.id}"].pick`) ?? document.activeElement.closest('.pick') ?? document.activeElement;
             const [{ x, y, width, height }] = (on.querySelector('text') ?? on).getClientRects();
             const over = document.elementFromPoint(x + width / 2, y + Math.min(height / 2, 24));
             return on.contains(over) || document.activeElement.contains(over);

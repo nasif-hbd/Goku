@@ -70,8 +70,8 @@ An iPhone may ask for the password once more there. If the old app is still on t
 home screen, delete its icon. It opens the new site too, but can keep its old name
 and picture.
 
-Day 1 is Friday 1 January 2027. Until then the books can be read, and nothing can
-be coloured in yet.
+Each of you starts when you want to: open **Today** and press **Start today**, and that day is
+your Day 1. Until then the books can be read, and nothing can be coloured in yet.
 
 Under **Water**, each of you can turn on reminders to drink, for each phone and computer. The
 site has its own clock for them, so there is nothing else to set up. On an iPhone they only

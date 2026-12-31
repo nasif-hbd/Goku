@@ -27,7 +27,7 @@ ${togetherSwitch(who, shares)}
 <div class="buttons"><a class="button quiet" href="/together">See both</a></div></section>
 ${book.cycle && html`<section><h2>Your cycle</h2>
 ${cycleSwitch(who, cycle)}
-<div class="buttons"><a class="button quiet" href="/cycle">Open it</a></div></section>
+<div class="buttons"><a class="button quiet" href="/cycle">Open the tracker</a></div></section>
 `}<section id="your-password"><h2>Your password</h2>
 ${passwordForm(who, salts[who], salts[who] === given[who])}</section>
 <section><h2>Water reminders</h2>

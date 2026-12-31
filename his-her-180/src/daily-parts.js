@@ -20,8 +20,9 @@ export const litres = (ml) => String(Math.round(ml / 10) / 100);
 export const inLitres = (ml) => `${litres(ml)} ${litres(ml) === '1' ? 'litre' : 'litres'}`;
 const amount = (ml) => (ml < 1000 ? `${ml} ml` : inLitres(ml));
 
-/** What a glass of water is in each look: a drop, a petal and a glass. All are 24 wide and 28 high. */
+/** What a glass of water is in each look: a drop with a leaf's tip, a drop, a petal and a glass. All are 24 wide and 28 high. */
 const VESSELS = {
+  pine: 'M12 1.5c5.6 5.8 9 10.3 9 15.3a9 9.2 0 0 1-18 0C3 11.8 6.4 7.3 12 1.5z',
   garden: 'M12 2.2c3.6 4.4 8.4 9.6 8.4 14.8a8.4 8.4 0 0 1-16.8 0C3.6 11.8 8.4 6.6 12 2.2z',
   dahlia: 'M12 1.5c5 5 8 10 8 15.5 0 5-3.5 9-8 9.5-4.5-.5-8-4.5-8-9.5C4 11.5 7 6.5 12 1.5z',
   coffee: 'M3.5 3h17l-2 22h-13z',

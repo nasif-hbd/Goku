@@ -1,4 +1,4 @@
-// Every screen of the first look, Garden, in a real browser: how it moves, and what narrow windows, large letters, high
+// Every screen of Garden in a real browser: how it moves, and what narrow windows, large letters, high
 // contrast and the keyboard make of it.
 
 import assert from 'node:assert/strict';
@@ -320,24 +320,26 @@ test('every screen works with the keyboard and has no sideways scroll at 320 px'
       await page.goto(path);
       const width = await page.evaluate(() => document.documentElement.scrollWidth);
       assert.ok(width <= 320, `${path} is ${width} px wide`);
-      const small = await page.evaluate(() => [...document.querySelectorAll('input:not([type=radio], [type=checkbox], .hide), textarea')]
+      const small = await page.evaluate(() => [...document.querySelectorAll('input:not([type=radio], [type=checkbox], .hide), select, textarea')]
         .filter((e) => parseFloat(getComputedStyle(e).fontSize) < 16).length);
       assert.equal(small, 0, `${path}: iPhones zoom in on text boxes with letters under 16 px`);
-      const hardToTap = await page.evaluate(() => [...document.querySelectorAll('a, button, input:not(.hide), textarea, summary')]
+      const hardToTap = await page.evaluate(() => [...document.querySelectorAll('a, button, input:not(.hide), select, textarea, summary')]
         // A link in the middle of a sentence is as high as the sentence. The flower's dots are as big as 180 of them can be.
         .filter((e) => e instanceof HTMLElement && e.getClientRects().length && e.checkVisibility() && (!e.matches('a') || e.parentElement.textContent.trim() === e.textContent.trim()))
         .filter((e) => { const { width, height } = e.getBoundingClientRect(); return Math.min(width, height) < 24; })
         .map((e) => e.outerHTML.slice(0, 60)));
       assert.deepEqual(hardToTap, [], `${path}: under 24 px`);
       const count = await page.evaluate(() => {
-        window.stops = [...document.querySelectorAll('a[href], button, input, textarea, summary')]
+        window.stops = [...document.querySelectorAll('a[href], button, input, select, textarea, summary')]
           .filter((e) => !e.disabled && e.tabIndex >= 0 && e.getClientRects().length && e.checkVisibility({ visibilityProperty: true }))
           // Radio buttons are one stop: the arrow keys move between them.
           .filter((e, i, all) => e.type !== 'radio' || all.find((other) => other.name === e.name) === e);
         return window.stops.length;
       });
       for (let i = 0; i < count; i++) {
-        await page.keyboard.press('Tab');
+        // A box for a date has several stops of its own: day, month, year and the calendar.
+        do await page.keyboard.press('Tab');
+        while (await page.evaluate((before) => document.activeElement.type === 'date' && window.stops.indexOf(document.activeElement) === before, i - 1));
         const [at, ring] = await page.evaluate(() => {
           const on = document.activeElement;
           const drawn = [on, on.nextElementSibling, on.querySelector('circle')].filter(Boolean).map((e) => getComputedStyle(e));

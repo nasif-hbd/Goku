@@ -42,7 +42,7 @@ ${togetherSwitch(who, shares)}
 ${book.cycle && html`<section class="card"><p class="caps">Only yours</p>
 <h2>Your cycle</h2>
 ${cycleSwitch(who, cycle)}
-<div class="buttons"><a class="button quiet" href="/cycle">${icon('moon')}Open it</a></div></section>
+<div class="buttons"><a class="button quiet" href="/cycle">${icon('moon')}Open the tracker</a></div></section>
 `}<section class="card"><p class="caps">Ten times a day, or as often as you like</p>
 <h2>Water reminders</h2>
 <p>A short message when it’s time to drink, on the phones and computers you choose.</p>

@@ -150,8 +150,8 @@ em { font-style: normal; }
 }
 .dark .look-panel { --sheet-of: #0a5140; --ink: #eaf4e2; --soft: #a9cdbb; --tap: #71ab93; }
 .his .look-panel { left: var(--left); right: auto; }
-.look-names { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; }
-.look-names button { display: grid; gap: .6rem; padding: .35rem .35rem .2rem; font-size: 1.06rem; font-weight: 500; line-height: 1.1; text-align: center; }
+.look-names { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; }
+.look-names button { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; padding: .35rem .1rem .2rem; font-size: 1rem; font-weight: 500; line-height: 1.1; text-align: center; }
 .look-names svg { width: 100%; height: auto; border-radius: 50%; }
 .look-names button:hover span { text-decoration: underline; text-underline-offset: .16em; }
 .look-names [aria-pressed=true] { font-weight: 800; }
@@ -900,8 +900,7 @@ form:has(#his:checked) .button { background: #ffb31f; } form:has(#her:checked) .
   .outside .look-switch summary { margin-block: -.6rem; }
   .inside .look-panel { position: static; width: auto; margin-top: .4rem; }
   .look-panel { max-height: none; padding: 1rem .8rem; border-radius: 1.4rem; }
-  .look-names { gap: .4rem; }
-  .look-names button { font-size: min(1rem, 5.2vw); }
+  .look-names { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .look-colours { grid-template-columns: minmax(0, 1fr); }
   .top nav .emblem { display: none; }
   .photo-day .top nav { --light: inherit; }
@@ -923,7 +922,8 @@ form:has(#his:checked) .button { background: #ffb31f; } form:has(#her:checked) .
   .thing > div, .thing > div:only-child { grid-area: auto; padding: 0 var(--right) 0 var(--left); }
   .tick { grid-area: auto; justify-self: var(--flower); width: var(--tail); margin-top: .6rem; }
   .thing .status { grid-area: auto; padding-inline: var(--left) var(--right); }
-  .switch { grid-template-columns: minmax(0, 1fr); }
+  .switch, .pair { grid-template-columns: minmax(0, 1fr); }
+  [role=switch] { justify-self: start; }
   .own li { flex-wrap: wrap; gap: 0; }
   .her .own .tick { margin: .4rem 0 0; }
   .his .own .tick { order: 1; }

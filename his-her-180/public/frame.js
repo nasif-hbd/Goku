@@ -40,14 +40,14 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden && dark !== root.classList.contains('dark')) paint(dark);
 });
 
-// Each of the three looks has pages of its own, so the site has to send this one again. See src/looks.js.
+// Each of the four looks has pages of its own, so the site has to send this one again. See src/looks.js.
 const looks = document.querySelectorAll('[data-style]');
 const own = document.querySelector('[data-style][aria-pressed=true]').dataset.style;
 
 for (const look of looks) {
   look.addEventListener('click', () => {
     const { style } = look.dataset;
-    keep(`hh180-style=${style}`, style !== 'garden'); // the first look is what a device has that has chosen nothing
+    keep(`hh180-style=${style}`, style !== 'pine'); // Pine is what a device has that has chosen nothing
     if (style === own) return;
     // It begins at the top. Left to itself, the browser would look for a part that was in view before.
     history.scrollRestoration = 'manual';
@@ -58,7 +58,7 @@ for (const look of looks) {
 addEventListener('pageshow', ({ persisted }) => {
   history.scrollRestoration = 'auto';
   // A page that the browser has kept comes back in the look it was left in.
-  const style = kept().find((cookie) => cookie.startsWith('hh180-style='))?.slice('hh180-style='.length) ?? 'garden';
+  const style = kept().find((cookie) => cookie.startsWith('hh180-style='))?.slice('hh180-style='.length) ?? 'pine';
   if (persisted && style !== own) location.reload();
 });
 

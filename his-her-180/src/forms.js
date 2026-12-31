@@ -117,7 +117,7 @@ ${passwordBox('new', { label: 'New password, at least 10 characters', isNew: tru
 <button class="button">Change password</button>
 </form>`;
 
-/** The box for the note of a day, below its label. `saved` is what is in it. The first look has a card for it. */
+/** The box for the note of a day, below its label. `saved` is what is in it. Garden has a card for it. */
 export const noteBox = (day, { text, rev, locked }) => html`${locked ? lockedNote : html`<textarea id="note" aria-describedby="hint" autocomplete="off" maxlength="${LONGEST_NOTE}" data-note="day-${day}" data-rev="${rev}">
 ${text}</textarea>`}
 <p class="hint" id="hint">Only shown to you</p>${!locked && html`

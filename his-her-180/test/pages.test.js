@@ -15,7 +15,7 @@ let his;
 let her;
 const DAY_TEN = at('2027-01-10 12:00');
 
-before(async () => { api = await startApi({ now: DAY_TEN }); });
+before(async () => { api = await startApi({ now: DAY_TEN, look: 'garden' }); });
 beforeEach(async () => {
   await api.clear();
   await api.setNow(DAY_TEN);
@@ -771,9 +771,9 @@ test('settings have a button for each thing the script can do, and the page of a
   const { html } = await open('/settings', her);
   const buttons = [...mainOf(html).matchAll(/<button\b[^>]*>([^]*?)<\/button>/g)].map(([tag, inside]) => [tagsOf(tag)[0].attrs, textOf(`<body>${inside}`)]);
   assert.deepEqual(buttons.map(([attrs, says]) => [attrs['data-act'], attrs.type, says]), [
-    ...['Garden', 'Dahlia', 'Coffee', 'Light', 'Dark'].map((name) => [undefined, 'button', name]), ['flower', 'button', ''], ['together', 'button', ''], ['cycle', 'button', ''], ['copy', 'button', 'Save a copy'],
+    ...['Pine', 'Garden', 'Dahlia', 'Coffee', 'Light', 'Dark'].map((name) => [undefined, 'button', name]), ['flower', 'button', ''], ['together', 'button', ''], ['cycle', 'button', ''], ['copy', 'button', 'Save a copy'],
     [undefined, undefined, 'Change password'], ['logout', 'button', 'Log out'], ['logout-others', 'button', 'Log out everywhere else']]);
-  for (const [{ role }] of buttons.slice(5, 8)) assert.equal(role, 'switch');
+  for (const [{ role }] of buttons.slice(6, 9)) assert.equal(role, 'switch');
   assert.deepEqual(having((await open('/start')).html, 'data-when').map(({ attrs }) => [attrs['data-when'], 'hidden' in attrs]),
     [['checking', false], ['none', true], ['gone', true], ['failed', true], ['ready', true]]);
 });

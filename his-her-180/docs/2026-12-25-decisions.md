@@ -256,6 +256,9 @@ The owner asked for a second, completely new look and left all of it to the buil
 
 ## A third look, and one switch (31 December)
 
+(There is a fourth now, which the site begins with: see
+[2026-12-31-at-your-own-pace.md](2026-12-31-at-your-own-pace.md).)
+
 The owner asked for a third look in black, white, beige and coffee, minimal and modern, and
 for one switch that has all three looks and light and dark.
 

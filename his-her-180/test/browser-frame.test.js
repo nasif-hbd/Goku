@@ -1,4 +1,4 @@
-// What stands around every page of the first look, in a real browser: the menu of small screens, and whether everything
+// What stands around every page of Garden, in a real browser: the menu of small screens, and whether everything
 // is saved.
 
 import assert from 'node:assert/strict';

@@ -15,8 +15,8 @@ export const DAY = 86_400_000;
 /** A moment in Bangladesh, as milliseconds: at('2027-01-01 09:00'). */
 export const at = (text) => Date.parse(`${text.replace(' ', 'T')}:00+06:00`);
 
-/** The cookie of each look, to come after others. */
-export const LOOKS = { garden: '', dahlia: '; hh180-style=dahlia', coffee: '; hh180-style=coffee' };
+/** The cookie of each look, to come after others. A device that has chosen nothing has Pine. */
+export const LOOKS = { pine: '', garden: '; hh180-style=garden', dahlia: '; hh180-style=dahlia', coffee: '; hh180-style=coffee' };
 
 export const secret = (bytes = 32) => randomBytes(bytes).toString('base64url');
 export const sha256 = (text) => createHash('sha256').update(text).digest('hex');
@@ -61,8 +61,8 @@ export const uploadRows = (noteKey) => [
     .map((row) => ['INSERT INTO keys (name, value) VALUES (?, ?)', ...row]),
 ];
 
-/** `outside` answers the requests that the site itself makes to others. */
-export async function startApi({ now = at('2027-01-10 12:00'), noteKey = secret(), entry = './entry.js', bindings = {}, outside } = {}) {
+/** `outside` answers the requests that the site itself makes to others. `look` is the one of every device that hasn't chosen another. */
+export async function startApi({ now = at('2027-01-10 12:00'), noteKey = secret(), entry = './entry.js', bindings = {}, outside, look } = {}) {
   const script = () => buildSync({ entryPoints: [path(entry)], bundle: true, write: false, format: 'esm', target: 'es2024' }).outputFiles[0].text;
   const mf = new Miniflare(convertV4MiniflareOptions({
     modules: true,
@@ -85,7 +85,7 @@ export async function startApi({ now = at('2027-01-10 12:00'), noteKey = secret(
       redirect: 'manual',
       headers: {
         'CF-Connecting-IP': ip,
-        ...(cookie && { Cookie: cookie }),
+        ...((cookie || look) && { Cookie: [look && !cookie?.includes('hh180-style=') && `hh180-style=${look}`, cookie].filter(Boolean).join('; ') }),
         ...(method === 'POST' && origin && { Origin: origin }),
         ...(body !== undefined && { 'Content-Type': 'application/json' }),
         ...headers,

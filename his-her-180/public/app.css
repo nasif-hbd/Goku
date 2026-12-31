@@ -162,10 +162,10 @@ h1:has(em), .title:has(em) { text-wrap-style: pretty; }
 .look-switch summary .icon { color: var(--link); }
 .look-panel { position: absolute; top: calc(100% + .6rem); right: 0; width: 20.5rem; max-height: calc(100vh - 5.5rem); overflow-y: auto; padding: 1.1rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--card); box-shadow: 0 1rem 2.75rem #3d302030; }
 .dark .look-panel { box-shadow: 0 1rem 2.75rem #000a; }
-.look-names { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; }
+.look-names { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .3rem; }
 .look-colours { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; margin-top: .9rem; }
 .look-names button, .look-colours button { border: 1px solid transparent; border-radius: .7rem; font-size: .875rem; font-weight: 600; line-height: 1.2; }
-.look-names button { display: grid; gap: .45rem; padding: .4rem .4rem .55rem; text-align: center; }
+.look-names button { display: grid; grid-template-columns: minmax(0, 1fr); gap: .45rem; padding: .35rem .15rem .5rem; font-size: min(.875rem, 4.2vw); text-align: center; }
 .look-names svg { display: block; width: 100%; height: auto; border-radius: .45rem; box-shadow: 0 0 0 1px var(--line); }
 .look-colours button { display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.75rem; border-color: var(--tap); border-radius: .55rem; }
 .look-names button:hover, .look-colours button:hover { border-color: var(--accent); }
@@ -1004,8 +1004,8 @@ pre { margin: .6rem 0; padding: .8rem 1rem; overflow-wrap: anywhere; white-space
 @media (max-width: 19.95rem) {
   .outside .bar { flex-wrap: wrap; padding-block: calc(.5rem + env(safe-area-inset-top)) .5rem; }
   .outside .brand { flex: 1 0 100%; }
-  .look-names { gap: .3rem; }
-  .look-names button { padding: .3rem .1rem .45rem; font-size: .75rem; }
+  .look-names { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .look-names button { font-size: .875rem; }
   .story { padding-top: calc(5.7rem + env(safe-area-inset-top)); } /* the bar has two rows now */
   .where, .a-week .panel .mini, .part, .crumbs .icon, .crumbs b:last-child { display: none; }
   .story .title { max-width: none; }

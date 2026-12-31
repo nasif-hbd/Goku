@@ -1,4 +1,4 @@
-// The flower both books are built around, as the first look has it. Its dots are the 180 days: the stem is
+// The flower both books are built around, as Pine and Garden have it. Its dots are the 180 days: the stem is
 // Days 1 to 30, the leaves 31 to 60, and each petal thirty more.
 // tools/flower.py reads these positions from a book.
 
