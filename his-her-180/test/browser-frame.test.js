@@ -116,9 +116,15 @@ test('the whole menu is in view in windows of any height, also with as many page
   }
 });
 
-test('in a very low window the menu shows the entry of this page', async () => {
-  const page = await open(await phone('her', { ...LAPTOP, viewport: { width: 1000, height: 320 } }), '/settings');
-  await expect(menuOf(page).getByRole('link', { name: 'Settings' })).toBeInViewport({ ratio: 1 });
+test('in a very low window the menu shows the entry of this page, also when its style or letters come late', async () => {
+  const context = await phone('her', { ...LAPTOP, viewport: { width: 1000, height: 320 } });
+  for (const late of [null, '**/*.css', '**/*.woff2']) {
+    const page = await context.newPage();
+    if (late) await page.route(late, async (route) => { await new Promise((done) => setTimeout(done, 700)); await route.continue(); });
+    await page.goto('/settings');
+    await expect(menuOf(page).getByRole('link', { name: 'Settings' }), late ?? 'at once').toBeInViewport({ ratio: 1 });
+    await page.close();
+  }
 });
 
 test('a dot at the very edge of the window opens its day with the first tap', async () => {

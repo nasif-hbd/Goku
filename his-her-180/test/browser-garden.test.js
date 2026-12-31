@@ -262,6 +262,26 @@ test('on a laptop the flowers beside the login stay in view, however long the pa
   }
 });
 
+test('no word beside the login lies on the sun, or on the moon, where a pale one could not be read', async () => {
+  await site.account('his', PASSWORD);
+  const page = await open(await phone(null, { isMobile: false, hasTouch: false, reducedMotion: 'reduce' }), '/login');
+  for (const width of [701, 820, 1024, 1121, 1366]) for (const height of [390, 561, 640, 703, 768, 1180]) {
+    await page.setViewportSize({ width, height });
+    assert.ok(!await page.evaluate(() => {
+      const { x, y, width } = document.querySelector('.sun').getBoundingClientRect();
+      const between = (from, value, to) => Math.max(from, Math.min(value, to));
+      return width && [...document.querySelectorAll('.story p')].flatMap((p) => {
+        const words = document.createRange();
+        words.selectNodeContents(p);
+        return [...words.getClientRects()];
+      }).some(({ left, right, top, bottom }) => {
+        const [middle, centre] = [x + width / 2, y + width / 2];
+        return Math.hypot(between(left, middle, right) - middle, between(top, centre, bottom) - centre) < width / 2;
+      });
+    }), `${width} × ${height}`);
+  }
+});
+
 test('on the first page no card has empty room above and below its flower', async () => {
   const page = await (await phone(null, { reducedMotion: 'reduce' })).newPage();
   await page.goto('/');

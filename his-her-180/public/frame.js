@@ -112,19 +112,26 @@ if (menu) {
   addEventListener('keydown', ({ key }) => { if (key === 'Escape') turn(false); });
   addEventListener('pageshow', () => turn(false)); // the browser may keep a page the way it was left
   matchMedia('(min-width: 43.76rem)').addEventListener('change', () => turn(false));
-  // In a low window the menu can be longer than the screen.
-  menu.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
+  // In a low window the menu can be longer than the screen. Safari may get here before the style of the page.
+  const show = () => menu.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
+  show();
+  if (document.readyState !== 'complete') addEventListener('load', show);
 }
 
-// Firefox scrolls to everything that gets the focus, except to parts of a drawing. (In Chromium a drawing that listens for
-// the focus takes it itself, so this is not on the flower.) Only for the keyboard: a tap gives the focus as well, and a dot
-// that moves between pressing and letting go doesn't open.
-document.addEventListener('focusin', ({ target }) => {
-  if (!target.matches('a.dot:focus-visible')) return;
-  const { top, bottom } = target.getBoundingClientRect();
+// Firefox scrolls to what gets the focus, but not to parts of a drawing, and not to a button that shows only in part. Only
+// for the keyboard: a tap gives the focus as well, and what moves between pressing and letting go doesn't open.
+function showWhole(one) {
+  const { top, bottom } = one.getBoundingClientRect();
   // A bar may lie over the page. How much room it needs is in the style.
   const style = getComputedStyle(root);
   const above = top - (parseFloat(style.scrollPaddingTop) || 16);
   const below = bottom + (parseFloat(style.scrollPaddingBottom) || 16) - innerHeight;
   if (above < 0 || below > 0) scrollBy({ top: above < 0 ? above : below, behavior: 'instant' });
+}
+document.addEventListener('focusin', ({ target }) => {
+  // In Chromium a drawing that listens for the focus takes it itself, so this is not on the flower. What is in the menu
+  // doesn't move with the page. This comes before the browser scrolls, which then has nothing left to do.
+  if (!target.matches(':is(main, .end) :is(a, button, summary):focus-visible')) return;
+  const { top, bottom } = target.getBoundingClientRect();
+  if (target.matches('.dot') || (top < innerHeight && bottom > 0)) showWhole(target);
 });
