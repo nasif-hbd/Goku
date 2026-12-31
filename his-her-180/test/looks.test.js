@@ -39,8 +39,13 @@ const PAGES = {
   notes: ['/notes', 'her'],
   'notes-filled-in': ['/notes/filled-in-pages', 'her'],
   settings: ['/settings', 'his'],
+  water: ['/water', 'her'],
+  notebook: ['/notebook', 'her'],
+  'notebook-new': ['/notebook/new', 'her'],
+  'companion-no-key': ['/companion', 'her'],
   'open-before': ['/', null, BEFORE],
   before: ['/today', 'her', BEFORE],
+  'water-before': ['/water', 'his', BEFORE],
   'open-after': ['/', null, AFTER],
   'flower-after': ['/flower', 'his', AFTER],
 };
@@ -65,12 +70,19 @@ before(async () => {
   await say('her', '/api/note', { page: 'day-8', text: 'Locked with a key that is gone', rev: 0 });
   await api.db.prepare("UPDATE notes SET sealed = 'AAAA' WHERE page = 'day-8'").run();
   await say('her', '/api/flower', { on: true });
+  await say('her', '/api/water', { id: 'glass-1', on: true });
+  await say('her', '/api/water', { id: 'glass-2', on: true, ml: 300 });
+  await say('her', '/api/mood', { day: 10, mood: 'good' });
+  await say('her', '/api/rituals', { day: 9, add: { id: 'ritual-1', title: 'Tea <first>', time: 'morning' } });
+  await say('her', '/api/answer', { day: 3, question: 'rain', answer: 0 });
+  await say('her', '/api/answer', { day: 10, question: 'rain', answer: 0 });
 });
 after(() => api.stop());
 
 function asItWas(name, read) {
   test(`${name} is as it was`, async () => {
-    const html = await read();
+    // Made at random: the site's own key for reminders, and the names of what somebody adds.
+    const html = (await read()).replace(/(data-key|data-id)="[\w-]{16,}"/g, '$1="…"');
     const file = new URL(`${name}.html`, LOOKS);
     if (process.env.LOOKS === 'new') writeFileSync(file, html);
     assert.equal(html, readFileSync(file, 'utf8'));

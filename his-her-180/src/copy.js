@@ -2,17 +2,26 @@
 // connection. All of it at once would take more processing than Cloudflare's free plan allows for
 // one request, so it is made in parts, and public/record.js puts them together.
 
+import { lockedNote } from './blocks.js';
 import { DAYS, dateOf, days, isoDate, today } from './calendar.js';
+import { listOf } from './companion.js';
+import { inLitres } from './daily-parts.js';
 import { wordmark } from './document.js';
+import { drawers, namesOf } from './drawers.js';
+import { entries, madeOn } from './entries.js';
 import { flower } from './flower.js';
 import { html, raw } from './html.js';
 import { reply } from './http.js';
 import { dayOf, inBookOrder, noteText, partOf } from './notebook.js';
 import { labelOf } from './parts.js';
+import { MOODS } from './plan.js';
 import { doneDays, marks, notes, written } from './records.js';
 
-// Part 0 is the top with the flower, part 1 the filled-in pages, then ten days each.
-export const COPY_PARTS = 2 + DAYS / 10;
+// Part 0 is the top with the flower, part 1 the filled-in pages, then ten days each. After those come the notebook, and
+// the conversations with the companion, five to a part.
+const NOTEBOOK = 2 + DAYS / 10;
+const CHATS = 5;
+export const COPY_PARTS = NOTEBOOK + 1 + 4;
 const partOfCopy = (name) => (dayOf(name) ? 2 + Math.floor((dayOf(name) - 1) / 10) : 1);
 
 const TICKS = { skin: 'skin', move: 'movement', mind: 'mind' };
@@ -79,16 +88,50 @@ const END = raw(`</main>
 </html>
 `);
 
-/** What is recorded on one page. `mine` is a day's { done, skin, move, mind }. */
-function entry(book, name, mine, text) {
+/** What else is kept of a day: { water, mood, done, answers }, a line for each. */
+function kept(book, { water, mood, done, answers }, rituals) {
+  const ml = water.reduce((sum, glass) => sum + glass.ml, 0);
+  const asked = book.questions?.list.filter(({ id }) => answers[id] !== undefined).map(({ id, ask, answers: some }) => `${ask} ${some[answers[id]]}`) ?? [];
+  const own = rituals.filter(({ id }) => done.includes(id)).map(({ title }) => title).join(', ');
+  return [ml > 0 && `Water: ${inLitres(ml)}`, mood && `Felt: ${MOODS[mood]}`, own && `Own rituals: ${own}`, ...asked]
+    .filter(Boolean).map((line) => html`<p>${line}</p>
+`);
+}
+
+/** What is recorded on one page. `mine` is a day's { done, skin, move, mind }, and `more` what else is kept of it. */
+function entry(book, name, mine, text, more) {
   const day = dayOf(name);
   const ticks = Object.keys(TICKS).filter((what) => mine?.[what]).map((what) => TICKS[what]).join(', ');
   const marked = [mine?.done && 'Coloured in', ticks && `Ticked: ${ticks}`].filter(Boolean).join('. ');
   return html`<article${day > 0 && raw(` class="day${mine?.done ? ' on' : ''}"`)}><h3>${day ? `Day ${day}` : labelOf(book, name)}</h3>
 ${day > 0 && html`<p class="quiet">${dateOf(day).long}</p>`}
 ${marked && html`<p>${marked}.</p>`}
-${text && noteText(name, text)}</article>
+${more}${text && noteText(name, text)}</article>
 `;
+}
+
+/** The notebook, all of it. */
+async function notebookPart({ env, me }) {
+  const { all, locked } = await entries(env, me.who);
+  return html`${(all.length > 0 || locked) && html`<h2>Notebook</h2>
+`}${locked && lockedNote}${all.map((page) => html`<article><h3>${page.title}</h3>
+<p class="quiet">${[page.topic, madeOn(page)].filter(Boolean).join(', ')}</p>${page.link && html`
+<p><a href="${page.link}">${page.link}</a></p>`}
+<p class="written">${page.text}</p></article>
+`)}`;
+}
+
+/** Five of the conversations with the companion. */
+async function chatsPart({ env, me }, number) {
+  const { value, locked } = await listOf(env, me.who);
+  const some = (value ?? []).slice(number * CHATS, (number + 1) * CHATS);
+  const all = await drawers(env, me.who, some.map(({ id }) => `chat-${id}`));
+  return html`${number === 0 && (some.length > 0 || locked) && html`<h2>Companion</h2>
+`}${number === 0 && locked && lockedNote}${some.map(({ at }, i) => html`<article><p class="quiet">${dateOf(today(at)).long}</p>
+${all[i].locked ? lockedNote : (all[i].value?.turns ?? []).map((turn) => html`<h3 class="written">${turn.ask}</h3>
+<p class="written">${turn.reply}</p>
+`)}</article>
+`)}`;
 }
 
 async function copy(context) {
@@ -98,22 +141,26 @@ async function copy(context) {
   const book = await bookOf(env, me.who);
   const answer = (...pieces) => reply(200, { name: `${me.who}180-${isoDate(now)}.html`, html: String(html`${pieces}`) });
 
-  const [all, withNote] = await Promise.all([marks(env, me.who), written(env, me.who)]);
+  if (number === NOTEBOOK) return answer(await notebookPart(context));
+  if (number > NOTEBOOK) return answer(await chatsPart(context, number - NOTEBOOK - 1), number === COPY_PARTS - 1 && END);
+  const [all, withNote, withMore] = await Promise.all([marks(env, me.who), written(env, me.who), namesOf(env, me.who, 'day')]);
   const marked = [...all].filter(([, mine]) => Object.values(mine).some(Boolean)).map(([day]) => `day-${day}`);
-  const recorded = inBookOrder(book, [...new Set([...withNote, ...marked])]);
+  const recorded = inBookOrder(book, [...new Set([...withNote, ...marked, ...withMore])]);
   if (number === 0) return answer(front(context, doneDays(all), !recorded.length));
 
   const here = recorded.filter((name) => partOfCopy(name) === number);
-  const texts = new Map((await notes(env, me.who, here)).map((note) => [note.page, note]));
+  const [found, [{ value: rituals }, ...drawn]] = await Promise.all([notes(env, me.who, here), drawers(env, me.who, ['rituals', ...here])]);
+  const texts = new Map(found.map((note) => [note.page, note]));
+  const more = new Map(drawn.map(({ name, value, locked }) => [name, locked ? lockedNote : value && kept(book, value, rituals ?? [])]));
   // A month's heading stands above the first day that is recorded in it, which can be in an earlier part.
   let last = recorded[recorded.indexOf(here[0]) - 1];
-  const entries = here.map((name) => {
+  const list = here.map((name) => {
     const heading = (!last || partOf(last) !== partOf(name)) && html`<h2>${partOf(name)}</h2>
 `;
     last = name;
-    return [heading, entry(book, name, all.get(dayOf(name)), texts.get(name))];
+    return [heading, entry(book, name, all.get(dayOf(name)), texts.get(name), more.get(name))];
   });
-  return answer(entries, number === COPY_PARTS - 1 && END);
+  return answer(list);
 }
 
 /** Requests that need a login; handlers get it as `me`. */

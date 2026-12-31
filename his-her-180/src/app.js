@@ -2,15 +2,22 @@
 
 import * as accounts from './accounts.js';
 import { DAYS, today } from './calendar.js';
+import * as companion from './companion.js';
 import * as copies from './copy.js';
+import * as daily from './daily.js';
+import * as entries from './entries.js';
 import { fileAt } from './files.js';
 import { goTo, guarded, reply, show } from './http.js';
 import { pagesFor } from './looks.js';
 import { broken, lost } from './messages.js';
 import * as records from './records.js';
+import * as reminders from './reminders.js';
+import * as water from './water.js';
 
 const OPEN = new Map(Object.entries(accounts.open));
-const MEMBERS = new Map(Object.entries({ ...accounts.members, ...records.members, ...copies.members }));
+const MEMBERS = new Map(Object.entries({
+  ...accounts.members, ...records.members, ...copies.members, ...daily.members, ...reminders.members, ...water.members, ...entries.members, ...companion.members,
+}));
 const LONGEST_REQUEST = 50_000; // bytes; the longest this site makes is a note of 4,000 letters
 
 /** Today's page: the book's opening pages until Day 1, then each day's page, then the last page. */
@@ -30,6 +37,11 @@ const PAGES = [
   [/^\/cover$/, (look, context) => look.coverPage(context)],
   [/^\/closing$/, (look, context) => look.closingPage(context)],
   [/^\/notes(?:\/([a-z-]+))?$/, (look, context, part) => look.notesPage(context, part)],
+  [/^\/water$/, water.waterPage],
+  [/^\/notebook$/, entries.notebookPage],
+  [/^\/notebook\/([\w-]{1,24})$/, entries.entryPage],
+  [/^\/companion$/, companion.companionPage],
+  [/^\/companion\/([\w-]{1,20})$/, companion.chatPage],
   [/^\/settings$/, (look, context) => look.settingsPage(context)],
 ];
 
@@ -66,8 +78,9 @@ function parsed(text) {
  * `onLink(env, token)` hears of every set-up link before it's looked up, and says whether it may be used.
  * `onLogin(env, who, key)` hears of every password that is tried. If the site came with passwords, `given` has the salt
  * of each, { his, her }: an account that still has the same one has never had another password.
+ * `site` is the site's address, for an edition that is woken up at the times in wrangler.jsonc.
  */
-export function createApp({ bookOf, now = Date.now, onLink = async () => true, onLogin = async () => {}, given = {} }) {
+export function createApp({ bookOf, now = Date.now, onLink = async () => true, onLogin = async () => {}, given = {}, site }) {
   async function api(request, env, url) {
     const handler = OPEN.get(url.pathname) ?? MEMBERS.get(url.pathname);
     if (!handler || request.method !== 'POST') return reply(404);
@@ -80,26 +93,25 @@ export function createApp({ bookOf, now = Date.now, onLink = async () => true, o
     const me = await accounts.session(request, env, time);
     // A page says whose it is. One left open by her can't save into his book once he has logged in.
     if (MEMBERS.has(url.pathname) && (!me || (body?.who ?? me.who) !== me.who)) return reply(401);
-    return handler({ request, env, now: time, body, me, bookOf, onLink, onLogin });
+    return handler({ request, env, now: time, body, me, bookOf, onLink, onLogin, given, origin: url.origin });
   }
 
   async function pages(request, env, url) {
     const path = url.pathname;
     const look = pagesFor(request);
     const make = memberPage(path);
-    if (!make && !['/', '/login', '/start'].includes(path)) return show(request, env, look.message(lost), 404);
+    if (!make && !['/', '/login', '/start', '/password'].includes(path)) return show(request, env, look.message(lost), 404);
     const time = now();
     const me = await accounts.session(request, env, time);
-    const context = { env, now: time, me, given };
+    const context = { env, now: time, me, given, origin: url.origin, query: url.searchParams };
+    const wanted = url.searchParams.get('to') ?? '';
+    const to = memberPage(wanted) ? wanted : '/today';
 
     if (path === '/') return show(request, env, await look.openPage(context));
     if (path === '/start') return show(request, env, look.startPage());
-    if (path === '/login') {
-      const wanted = url.searchParams.get('to') ?? '';
-      const to = memberPage(wanted) ? wanted : '/today';
-      return me ? goTo(to) : show(request, env, await look.loginPage(context, to));
-    }
+    if (path === '/login') return me ? goTo(to) : show(request, env, await look.loginPage(context, to));
     if (!me) return goTo(`/login?to=${encodeURIComponent(path)}`);
+    if (path === '/password') return await accounts.canChoose(context) ? show(request, env, look.passwordPage(context, to)) : goTo('/settings#your-password');
     const page = await make(look, { ...context, book: await bookOf(env, me.who) });
     return page ? show(request, env, page) : show(request, env, look.message(lost), 404);
   }
@@ -110,6 +122,7 @@ export function createApp({ bookOf, now = Date.now, onLink = async () => true, o
     if (url.protocol === 'http:') return goTo(url.href.replace('http:', 'https:'), 308);
     const isApi = url.pathname.startsWith('/api/');
     try {
+      if (url.pathname === '/clock') return await reminders.tick(env, url.origin, now());
       return await fileAt(env, url) ?? await (isApi ? api : pages)(request, env, url);
     } catch (error) {
       console.error(error);
@@ -119,5 +132,6 @@ export function createApp({ bookOf, now = Date.now, onLink = async () => true, o
 
   return {
     fetch: async (request, env) => guarded(await answer(request, env)),
+    ...(site && { scheduled: (event, env) => reminders.tick(env, site, now()) }),
   };
 }

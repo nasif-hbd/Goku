@@ -3,11 +3,11 @@
 
 import * as coffee from './coffee/index.js';
 import * as dahlia from './dahlia/index.js';
-import { chosen } from './http.js';
+import { lookName } from './http.js';
 import * as garden from './pages/index.js';
 
-/** The looks that can be chosen instead of the first, by their names in src/http.js. */
-const OTHERS = { dahlia, coffee };
+/** By their names in src/http.js. */
+const LOOKS = { garden, dahlia, coffee };
 
 /** The pages in the look that this device has chosen. */
-export const pagesFor = (request) => OTHERS[chosen(request).find((name) => name in OTHERS)] ?? garden;
+export const pagesFor = (request) => LOOKS[lookName(request)];

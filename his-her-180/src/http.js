@@ -32,6 +32,9 @@ export function chosen(request) {
   return Object.keys(CHOICES).filter((name) => cookies.includes(CHOICES[name]));
 }
 
+/** The look that this device has chosen: garden, dahlia or coffee. */
+export const lookName = (request) => chosen(request).find((name) => name !== 'dark') ?? 'garden';
+
 /** A page, as light or dark as this device wants it. The browser keeps none, so the back button shows nothing after logging out. */
 export function show(request, env, page, status = 200) {
   const names = chosen(request);

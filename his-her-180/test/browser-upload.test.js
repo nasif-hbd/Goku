@@ -37,6 +37,8 @@ test('once the zip is uploaded, both just log in', async () => {
     const page = await visit('/', kind);
     await page.getByRole('link', { name: 'Log in' }).click();
     await logIn(page, who, passwords[who]);
+    await page.waitForURL('/password?to=/today');
+    await page.getByRole('link', { name: 'Keep the one I have' }).click();
     await page.waitForURL('/today');
     await expect(page.locator('body')).toHaveAttribute('data-who', who);
     await page.goto('/cover');
@@ -47,6 +49,8 @@ test('once the zip is uploaded, both just log in', async () => {
 test('whoever changes the password they were given has one that nobody else knows', async () => {
   const page = await visit('/login?to=/settings');
   await logIn(page, 'her', passwords.her);
+  await page.waitForURL('/password?to=/settings');
+  await page.getByRole('link', { name: 'Keep the one I have' }).click();
   await page.waitForURL('/settings');
   const given = page.getByText('You still have the password you were given');
   await expect(given).toBeVisible();
@@ -63,5 +67,23 @@ test('whoever changes the password they were given has one that nobody else know
   await logIn(other, 'her', passwords.her);
   await says(other, 'That isn’t the password for her180.');
   await logIn(other, 'her', 'words of her own');
+  await other.waitForURL('/today');
+});
+
+test('right after the first login everyone can choose a password of their own', async () => {
+  const page = await visit('/login?to=/week/2');
+  await logIn(page, 'his', passwords.his);
+  await page.waitForURL('/password?to=/week/2');
+  await page.getByLabel('New password').fill('password123');
+  await press(page, 'Save password');
+  await says(page, 'That’s easy to guess.');
+  await page.getByLabel('New password').fill('words of his own');
+  await press(page, 'Save password');
+  await page.waitForURL('/week/2');
+
+  const other = await visit('/login');
+  await logIn(other, 'his', passwords.his);
+  await says(other, 'That isn’t the password for his180.');
+  await logIn(other, 'his', 'words of his own');
   await other.waitForURL('/today');
 });

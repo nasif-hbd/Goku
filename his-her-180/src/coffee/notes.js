@@ -36,6 +36,7 @@ ${day > 0 && html`<p class="quiet">${together(dateOf(day).long)}${done.has(day) 
 ${at >= 0 ? entries.map(entry)
     : html`<p class="lead">Nothing written here yet. There’s space for a note on every day’s page.</p>`}
 <p class="quiet">You don’t need the right words. Just your own.</p>
+<p>For everything that isn’t about a day, there’s your <a href="/notebook">notebook</a>.</p>
 ${names.length > 0 && html`<p><a class="apart" href="/settings#copy">Save everything as a file</a></p>`}</div>
 ${others && at >= 0 && ways(beside(names[at - 1]), beside(names[at + 1]))}`,
   });

@@ -9,7 +9,7 @@ export const CHAPTERS = ['The stem', 'The leaves', 'The first petal', 'The secon
   .map((name, i) => ({ name, first: i * 30 + 1, last: i * 30 + 30 }));
 
 const DAY_MS = 86_400_000;
-const BANGLADESH_MS = 6 * 3_600_000;
+export const BANGLADESH_MS = 6 * 3_600_000;
 const DAY_ONE = Date.UTC(2027, 0, 1);
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];

@@ -54,15 +54,17 @@ export const uploadRows = (noteKey) => [
     .map((row) => ['INSERT INTO keys (name, value) VALUES (?, ?)', ...row]),
 ];
 
-export async function startApi({ now = at('2027-01-10 12:00'), noteKey = secret(), entry = './entry.js' } = {}) {
+/** `outside` answers the requests that the site itself makes to others. */
+export async function startApi({ now = at('2027-01-10 12:00'), noteKey = secret(), entry = './entry.js', bindings = {}, outside } = {}) {
   const script = () => buildSync({ entryPoints: [path(entry)], bundle: true, write: false, format: 'esm', target: 'es2024' }).outputFiles[0].text;
   const mf = new Miniflare(convertV4MiniflareOptions({
     modules: true,
     compatibilityDate: '2026-12-01',
     d1Databases: ['DB', 'EMPTY'],
-    ...(UPLOAD ? { script: uploadFor({ entry, site: SITE }) } : {
+    outboundService: outside ?? (({ url }) => { throw new Error(`Nothing should be asked for at ${url}`); }),
+    ...(UPLOAD ? { script: uploadFor({ entry, site: SITE }), bindings } : {
       script: script(),
-      bindings: { FILES: 'v1', ...(noteKey && { NOTE_KEY: noteKey }) },
+      bindings: { FILES: 'v1', ...(noteKey && { NOTE_KEY: noteKey }), ...bindings },
       assets: { directory: path('../public'), binding: 'ASSETS', routerConfig: { has_user_worker: true } },
     }),
   }));
@@ -95,6 +97,8 @@ export async function startApi({ now = at('2027-01-10 12:00'), noteKey = secret(
     post: (to, body = {}, options = {}) => send('POST', to, { body, ...options }),
     get: (to, options = {}) => send('GET', to, options),
     async setNow(ms) { now = ms; await send('GET', `/__now?ms=${ms}`); },
+    /** What Cloudflare does at the times in wrangler.jsonc. */
+    wake: async () => (await mf.getWorker()).scheduled({ cron: '*/5 * * * *' }),
     /** The rows of the database that were { read, written } since the last time this was asked. */
     rows: async () => (await send('GET', '/__rows')).json(),
 
@@ -125,7 +129,7 @@ export async function startApi({ now = at('2027-01-10 12:00'), noteKey = secret(
     read: async (who, page = '') => (await send('GET', `/__read?who=${who}&page=${page}`)).json(),
 
     async clear() {
-      await db.batch(['notes', 'days', 'sessions', 'links', 'attempts', 'devices', 'accounts']
+      await db.batch(['drawers', 'pushes', 'notes', 'days', 'sessions', 'links', 'attempts', 'devices', 'accounts']
         .map((table) => db.prepare(`DELETE FROM ${table}`)));
     },
     /** A database without any tables. */

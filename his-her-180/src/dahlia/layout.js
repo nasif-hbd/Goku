@@ -26,15 +26,19 @@ ${body}
 </main>`,
 });
 
-function menu({ now }, at) {
-  const week = weekOf(Math.min(Math.max(today(now), 1), DAYS));
-  const way = (to, label) => {
+const weekNow = ({ now }) => weekOf(Math.min(Math.max(today(now), 1), DAYS));
+
+/** A small screen has no room for the ways that are `wide`. They are at the foot of every page too. */
+function menu(context, at) {
+  const week = weekNow(context);
+  const way = (to, label, wide) => {
     const current = to === at ? 'page' : to === '/book' && at.startsWith('/book/') && 'true';
-    return html`<li><a href="${to}"${current && html` aria-current="${current}"`}>${label}</a></li>
+    return html`<li${wide && html` class="wide"`}><a href="${to}"${current && html` aria-current="${current}"`}>${label}</a></li>
 `;
   };
   return html`<nav aria-label="Menu"><ul>
-${way('/today', 'Today')}${way(`/week/${week}`, 'Week')}${way('/flower', html`${emblem()}180 days`)}${way('/notes', 'Notes')}${way('/book', 'Book')}${way('/settings', 'Settings')}</ul></nav>`;
+${way('/today', 'Today')}${way(`/week/${week}`, 'Week', true)}${way('/water', 'Water')}${way('/flower', html`${emblem()}180 days`)}${way('/notes', 'Notes')}${
+  way('/companion', 'Companion', true)}${way('/book', 'Book')}${way('/settings', 'Settings')}</ul></nav>`;
 }
 
 /** A page for the person whose book it is. `at` is its address in the menu, and `top` the colour of its ground if it isn't green. */
@@ -52,7 +56,8 @@ ${lookSwitch('dahlia', dark)}</header>
 <main id="main" tabindex="-1">
 ${typeof body === 'function' ? body(dark) : body}
 </main>
-<footer class="end"><p><a class="home" href="/flower">${emblem(true)}My 180 days</a></p>
+<footer class="end"><nav class="more" aria-label="More"><ul><li><a href="/week/${weekNow(context)}">Week ${weekNow(context)}</a></li> <li><a href="/notebook">Notebook</a></li> <li><a href="/companion">Companion</a></li></ul></nav>
+<p><a class="home" href="/flower">${emblem(true)}My 180 days</a></p>
 <p>Only your login opens this book.</p>
 <p><a href="/">Both flowers</a></p></footer>`,
 });

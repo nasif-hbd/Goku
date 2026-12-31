@@ -702,7 +702,7 @@ const filesOf = (html) => tagsOf(html).map(({ name, attrs }) => (name === 'scrip
 
 test('the style and the scripts have an address that changes when they do, so a browser can keep them', async () => {
   const files = filesOf((await open('/settings', her)).html);
-  assert.deepEqual(files, ['/files/v1/app.css', '/files/v1/frame.js', '/files/v1/record.js', '/files/v1/account.js']);
+  assert.deepEqual(files, ['/files/v1/app.css', '/files/v1/frame.js', '/files/v1/record.js', '/files/v1/daily.js', '/files/v1/account.js']);
   for (const path of files) {
     const response = await api.get(path);
     assert.equal(response.status, 200, path);
@@ -769,7 +769,7 @@ test('settings have a button for each thing the script can do, and the page of a
   const buttons = [...mainOf(html).matchAll(/<button\b[^>]*>([^]*?)<\/button>/g)].map(([tag, inside]) => [tagsOf(tag)[0].attrs, textOf(`<body>${inside}`)]);
   assert.deepEqual(buttons.map(([attrs, says]) => [attrs['data-act'], attrs.type, says]), [
     ...['Garden', 'Dahlia', 'Coffee', 'Light', 'Dark'].map((name) => [undefined, 'button', name]), ['flower', 'button', ''], ['copy', 'button', 'Save a copy'],
-    ['logout', 'button', 'Log out'], ['logout-others', 'button', 'Log out everywhere else'], [undefined, undefined, 'Change password']]);
+    [undefined, undefined, 'Change password'], ['logout', 'button', 'Log out'], ['logout-others', 'button', 'Log out everywhere else']]);
   assert.equal(buttons[5][0].role, 'switch');
   assert.deepEqual(having((await open('/start')).html, 'data-when').map(({ attrs }) => [attrs['data-when'], 'hidden' in attrs]),
     [['checking', false], ['none', true], ['gone', true], ['failed', true], ['ready', true]]);
@@ -791,6 +791,7 @@ test('the head of a page has all that nobody sees', async () => {
 <link rel="stylesheet" href="/files/v1/app.css">
 <script type="module" src="/files/v1/frame.js"></script>
 <script type="module" src="/files/v1/record.js"></script>
+<script type="module" src="/files/v1/daily.js"></script>
 <script type="module" src="/files/v1/account.js"></script>
 <link rel="preload" href="/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
 </head>

@@ -10,5 +10,7 @@
   "observability": { "enabled": false },
   "send_metrics": false,
   "assets": { "directory": "public", "binding": "ASSETS" },
+  // The site's clock, for the water reminders. It ticks every five minutes.
+  "triggers": { "crons": ["*/5 * * * *"] },
   "d1_databases": [{ "binding": "DB", "database_name": "his-her-180" }]
 }

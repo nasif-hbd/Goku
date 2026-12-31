@@ -19,13 +19,16 @@ try {
 } catch {
   // Skipped below.
 }
-export const test = (name, body) => run(name, { skip: !playwright && 'Playwright isn’t installed' }, body);
 
 export const DAY_TEN = at('2027-01-10 20:00');
 export const PASSWORD = 'three plain words';
 
 /** chromium, webkit (Safari's) or firefox. */
 export const ENGINE = process.env.TEST_BROWSER || 'chromium';
+
+/** A test in the browser. With `engine` it's only for that one. */
+export const test = (name, body, engine = ENGINE) => run(name,
+  { skip: playwright ? engine !== ENGINE && `Only in ${engine}` : 'Playwright isn’t installed' }, body);
 
 /**
  * The look in which the tests log in and save: with LOOK=dahlia or LOOK=coffee it's another one than Garden. What only

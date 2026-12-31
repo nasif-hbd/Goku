@@ -314,13 +314,58 @@ test('the settings say so for as long as somebody has the password they were giv
   assert.deepEqual(await given(next), [true, false, true, false, true, false], 'the next version knows it too');
 });
 
+/** Chooses a password on the page that comes after the first login, which doesn't ask for the one that was just typed. */
+const choose = (site, cookie, password, salt = secret(16)) => site.post('/api/password', { salt, newKey: stretched(password, salt) }, { cookie });
+
+test('whoever logs in with the password they were given can choose their own right after, without typing it again', async () => {
+  const site = await start();
+  for (const [who, style] of [['his', 'garden'], ['her', 'dahlia']]) {
+    const response = await site.tryPassword(who, keys[who]);
+    const cookie = `${cookieOf(response)}; hh180-style=${style}`;
+    assert.deepEqual(await response.json(), { who, given: true });
+    const html = await (await site.get('/password?to=/week/2', { cookie })).text();
+    assertSound(html, '/password');
+    assert.match(textOf(html), /Choose your own password/);
+    assert.deepEqual(tagsOf(html).filter((t) => t.name === 'input' && t.attrs.type !== 'checkbox').map(({ attrs }) => [attrs.autocomplete, attrs.value]),
+      [['username', `${who}180`], ['new-password', undefined]], 'nothing else to type');
+    assert.equal(tagsOf(html).find((t) => t.name === 'form').attrs['data-to'], '/week/2');
+    assert.ok(linksOf(html).includes('/week/2'), 'or they go on with the one they have');
+
+    const salt = secret(16);
+    const elsewhere = await site.logIn(who);
+    for (let i = 0; i < 2; i++) assert.equal((await choose(site, cookie, `words of ${who} own`, salt)).status, 200, 'also when the answer got lost the first time');
+    assert.equal((await site.get('/today', { cookie })).status, 200, 'still logged in here');
+    assert.equal((await site.get('/today', { cookie: elsewhere })).status, 303, 'and nowhere else');
+    assert.equal((await site.tryPassword(who, keys[who])).status, 401);
+    const next = await site.tryPassword(who, `words of ${who} own`);
+    assert.deepEqual(await next.json(), { who, given: false });
+    for (const path of ['/password', '/password?to=/week/2']) {
+      const other = await site.get(path, { cookie: cookieOf(next) });
+      assert.deepEqual([other.status, other.headers.get('Location')], [303, '/settings#your-password'], 'it is only offered once');
+    }
+    assert.equal((await choose(site, cookieOf(next), 'words of a stranger')).status, 403, 'from then on it takes the password itself');
+  }
+});
+
+test('a login from a while ago isn’t enough to choose a password: the one before has to be typed', async () => {
+  const site = await start();
+  const cookie = await site.logIn('her');
+  await site.setNow(at('2027-01-10 12:16'));
+  assert.equal((await choose(site, cookie, 'words of a stranger')).status, 403);
+  const page = await site.get('/password', { cookie });
+  assert.deepEqual([page.status, page.headers.get('Location')], [303, '/settings#your-password']);
+  assert.equal(await site.logIn('her') !== null, true, 'nothing has changed');
+  assert.equal((await choose(site, undefined, 'words of a stranger')).status, 401);
+  assert.equal((await site.get('/password')).headers.get('Location'), '/login?to=%2Fpassword');
+});
+
 test('the file gives nothing away: no word of the books, no password and no key', async () => {
   const online = build(contents);
   const wordsIn = (value) => (typeof value === 'string' ? [value] : value && typeof value === 'object' ? Object.values(value).flatMap(wordsIn) : []);
   const words = wordsIn(books).filter((text) => text.length > 8);
   assert.ok(words.length > 1000);
   const ways = (text) => [text, JSON.stringify(text).slice(1, -1), text.replace(/[^\x20-\x7e]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`)];
-  const own = ['sans-serif']; // what the site itself says as well
+  const own = ['sans-serif', 'something.']; // what the site itself says as well
   for (const text of words) {
     if (/^\w+day \d+ \w+$/.test(text) || own.includes(text)) continue;
     for (const way of ways(text)) assert.ok(!online.includes(way), `the file says ${text}`);
@@ -634,7 +679,7 @@ test('when the database can’t be reached it says so, and comes back by itself'
   assert.equal((await site.get('/')).status, 200);
 
   // Somebody empties the database to begin anew.
-  await db.batch(['notes', 'days', 'sessions', 'links', 'attempts', 'devices', 'keys', 'accounts', 'd1_migrations'].map((table) => db.prepare(`DROP TABLE ${table}`)));
+  await db.batch(['drawers', 'pushes', 'notes', 'days', 'sessions', 'links', 'attempts', 'devices', 'keys', 'accounts', 'd1_migrations'].map((table) => db.prepare(`DROP TABLE ${table}`)));
   assert.equal((await site.get('/')).status, 500);
   assert.equal((await site.get('/')).status, 200);
   await site.logIn('his');

@@ -106,6 +106,11 @@ export async function startSite(request) {
     slow: (ms) => ask.get(`/__slow?ms=${ms}`),
     /** Whether /sw.js is the one from the app that was at this address before. */
     before: (on) => ask.get(`/__before?on=${Number(on)}`),
+    /**
+     * Nothing leaves the test from now on: push services take everything, and Google answers with `google`. Without it the
+     * site has no key for Google. Returns what the site has asked others for since the last time, [{ to, body }].
+     */
+    outside: async (google = null) => (await ask.post('/__outside', { data: JSON.stringify(google), headers: { 'Content-Type': 'application/json' } })).json(),
     /** What src/records.js reads for a person: { marks, notes, note, open }. */
     read: async (who, page = '') => (await ask.get(`/__read?who=${who}&page=${page}`)).json(),
     async clear() {

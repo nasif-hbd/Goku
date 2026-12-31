@@ -40,7 +40,8 @@ function menu({ now, me, book }, at) {
 <a class="round shut" href="#main" aria-label="Close the menu">${icon('close')}</a>
 <ul>
 ${way('/today', 'today', 'My day')}${way(`/week/${week}`, 'week', day < 1 || day > DAYS ? `Week ${week}` : 'This week')}${
-  way('/flower', 'days', 'My 180 days')}${way('/notes', 'notes', 'My notes')}</ul>
+  way('/flower', 'days', 'My 180 days')}${way('/water', 'water', 'Water')}${way('/notes', 'notes', 'My notes')}${
+  way('/notebook', 'notebook', 'Notebook')}${way('/companion', 'companion', 'Companion')}</ul>
 <p class="caps">Your book</p>
 <ul>
 ${sectionsOf(book).map(({ id, art, label }) => way(`/book/${id}`, art, label))}${way('/book', 'book', 'All pages')}</ul>

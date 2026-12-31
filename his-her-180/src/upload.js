@@ -107,7 +107,7 @@ export function createUpload({ site, print, files, books, accounts, migrations }
 
       const say = (message, status) => guarded(url.pathname.startsWith('/api/') ? reply(status)
         : show(request, mine, pagesFor(request).message(message), status));
-      if (url.host !== new URL(site).host && !['localhost', '127.0.0.1'].includes(url.hostname)) {
+      if (url.host !== new URL(site).host && !['localhost', '127.0.0.1'].includes(url.hostname) && url.pathname !== '/clock') {
         return say(elsewhere(site), url.pathname === '/' ? 200 : 404);
       }
       try {

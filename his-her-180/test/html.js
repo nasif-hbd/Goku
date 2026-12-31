@@ -89,7 +89,7 @@ function assertNamed(html, tags, ids, where) {
   for (const id of [...labels, ...names]) assert.ok(ids.includes(id), `${where}: nothing on the page is called “${id}”`);
 
   for (const { name, attrs } of tags) if (name === 'nav') assert.ok(attrs['aria-label'] ?? attrs['aria-labelledby'], `${where}: a list of links without a name`);
-  for (const [, inside] of html.matchAll(/<form\b[^>]*>([^]*?)<\/form>/g)) assert.match(inside, /<p class="status" role="alert"><\/p>/, `${where}: a form that can’t say what is wrong`);
+  for (const [, inside] of html.matchAll(/<form\b(?![^>]* role="search")[^>]*>([^]*?)<\/form>/g)) assert.match(inside, /<p class="status" role="alert"><\/p>/, `${where}: a form that can’t say what is wrong`);
 
   const inLabels = [...html.matchAll(/<label[^>]*>([^]*?)<\/label>/g)].filter(([, inside]) => textIn(inside)).flatMap(([, inside]) => tagsOf(inside));
   const hasName = ({ attrs }) => attrs['aria-hidden'] || attrs['aria-label'] || attrs['aria-labelledby'] || labels.includes(attrs.id);

@@ -34,7 +34,8 @@ ${day > 0 && html`<p class="hint">${long}${done.has(day) && html`<span class="hi
       kicker: 'Only shown to you',
       title: html`<h1>My notes</h1>`,
       under: 'You don’t need the right words. Just your own.',
-      beside: names.length > 0 && html`<a class="button quiet" href="/settings#copy">${icon('file')}Save everything as a file</a>`,
+      beside: html`<div class="pager"><a class="button quiet" href="/notebook">${icon('notebook')}Notebook</a>${
+        names.length > 0 && html`<a class="button quiet" href="/settings#copy">${icon('file')}Save everything as a file</a>`}</div>`,
     })}
 <div class="card">
 ${others && html`<nav class="tabs" aria-label="Your notes by month">${names.map((name) =>

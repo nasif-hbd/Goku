@@ -8,6 +8,7 @@ import { fits, reply } from './http.js';
 
 const MINUTE = 60_000;
 const YEAR = 365 * 86_400_000;
+const JUST_NOW = 15 * MINUTE;
 
 // Cookies
 const LOGIN = '__Host-hh180';
@@ -37,13 +38,13 @@ const tokenIn = (request, name) =>
 const cookie = (name, value, seconds) =>
   `${name}=${value}; Path=/; Max-Age=${seconds}; HttpOnly; Secure; SameSite=Lax`;
 
-/** The login a request carries: { who, digest }, or null. */
+/** The login a request carries, or null: { who, digest }, and `since`, when it began. */
 export async function session(request, env, now) {
   const token = tokenIn(request, LOGIN);
   if (!token) return null;
   const id = await digest(token);
-  const row = await env.DB.prepare('SELECT who FROM sessions WHERE digest = ? AND expires_at > ?').bind(id, now).first();
-  return row && { who: row.who, digest: id };
+  const row = await env.DB.prepare('SELECT who, expires_at FROM sessions WHERE digest = ? AND expires_at > ?').bind(id, now).first();
+  return row && { who: row.who, digest: id, since: row.expires_at - YEAR };
 }
 
 /**
@@ -141,7 +142,7 @@ export async function saltsOf(env) {
 }
 
 async function login(context) {
-  const { env, now, body, request, onLogin } = context;
+  const { env, now, body, request, onLogin, given } = context;
   if (!fits(body, { who: WHO, key: KEY })) return reply(400);
   const [made, device] = await Promise.all([newToken(), deviceOf(context)]);
   const limits = device.knows.includes(body.who) ? [byDevice(device)] : [byAddress(request), byAccount(body.who)];
@@ -161,30 +162,45 @@ async function login(context) {
     env.DB.prepare('INSERT OR REPLACE INTO devices (digest, who, expires_at) VALUES (?, ?, ?)').bind(device.id, row.who, now + YEAR),
     ...['sessions WHERE expires_at', 'devices WHERE expires_at', 'attempts WHERE resets_at']
       .map((old) => env.DB.prepare(`DELETE FROM ${old} <= ?`).bind(now)),
+    env.DB.prepare('DELETE FROM pushes WHERE session NOT IN (SELECT digest FROM sessions)'), // see src/reminders.js
   ]);
-  return reply(200, { who: row.who }, loggedIn(made, device));
+  return reply(200, { who: row.who, given: salt === given[row.who] }, loggedIn(made, device));
+}
+
+/** True for whoever has just logged in, and with the password that came with the site. Only they needn't type it again to choose another. */
+export const canChoose = async ({ env, now, me, given }) => now - me.since < JUST_NOW && await saltOf(env, me.who) === given[me.who];
+
+/** Another password for whoever `me` is, if `may` still holds for the account when it's written. True if it's the one they have now. */
+async function changeTo({ env, body, me }, may, value) {
+  const next = await verifier(body.salt, body.newKey);
+  const changed = 'SELECT 1 FROM accounts WHERE who = ?1 AND verifier = ?2';
+  const results = await env.DB.batch([
+    env.DB.prepare(`UPDATE accounts SET salt = ?, verifier = ? WHERE who = ? AND ${may} = ?`).bind(body.salt, next, me.who, value),
+    env.DB.prepare(`DELETE FROM sessions WHERE who = ?1 AND digest <> ?3 AND EXISTS (${changed})`).bind(me.who, next, me.digest),
+    // Also true when it was changed by the same request before, whose answer got lost.
+    env.DB.prepare(changed).bind(me.who, next),
+  ]);
+  return results.at(-1).results.length > 0;
+}
+
+/** A first password of their own, right after logging in with the one they were given. */
+async function choose(context) {
+  const { now, me, given } = context;
+  const isNow = now - me.since < JUST_NOW && given[me.who] !== undefined;
+  return reply(isNow && await changeTo(context, 'salt', given[me.who]) ? 200 : 403);
 }
 
 async function password(context) {
   const { env, body, me } = context;
-  if (!fits(body, { key: KEY, salt: SALT, newKey: KEY })) return reply(400);
+  if (!fits(body, { salt: SALT, newKey: KEY })) return reply(400);
+  if (body.key === undefined) return choose(context);
+  if (!fits(body, { key: KEY })) return reply(400);
   const limits = [byLogin(me)];
   const minutes = await countTry(context, limits);
   if (minutes) return reply(429, { minutes });
 
   const salt = await saltOf(env, me.who);
-  const old = await verifier(salt, body.key);
-  const next = await verifier(body.salt, body.newKey);
-  const changed = 'SELECT 1 FROM accounts WHERE who = ?1 AND verifier = ?2';
-  const results = await env.DB.batch([
-    env.DB.prepare('UPDATE accounts SET salt = ?, verifier = ? WHERE who = ? AND verifier = ?')
-      .bind(body.salt, next, me.who, old),
-    env.DB.prepare(`DELETE FROM sessions WHERE who = ?1 AND digest <> ?3 AND EXISTS (${changed})`)
-      .bind(me.who, next, me.digest),
-    // Also true when it was changed by the same request before, whose answer got lost.
-    env.DB.prepare(changed).bind(me.who, next),
-  ]);
-  if (!results.at(-1).results.length) return reply(403, { salt });
+  if (!await changeTo(context, 'verifier', await verifier(salt, body.key))) return reply(403, { salt });
   await forgetTries(context, limits).run();
   return reply(200);
 }

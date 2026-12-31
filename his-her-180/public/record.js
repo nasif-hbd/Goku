@@ -33,10 +33,10 @@ addEventListener('pointerdown', () => {
 });
 for (const event of ['pointerup', 'pointercancel']) addEventListener(event, () => setTimeout(letGo, 100)); // the click comes first
 
-/** Sends one request and returns its answer, with its status. Status 0 means that nothing came back. */
-export async function post(path, body = {}) {
+/** Sends one request and returns its answer, with its status. Status 0 means that nothing came back within these seconds. */
+export async function post(path, body = {}, seconds = 15) {
   const stop = new AbortController();
-  const timer = setTimeout(() => stop.abort(), 15_000);
+  const timer = setTimeout(() => stop.abort(), seconds * 1000);
   unanswered++;
   try {
     const response = await fetch(path, {
@@ -61,21 +61,21 @@ export async function post(path, body = {}) {
 let onItsWay = 0; // how many days, ticks and notes are being sent
 let recorded = false; // whether any were, since this page was opened
 const typing = new Set(); // the notes that will be sent in a moment
-const failed = new Set(); // the buttons whose last tap didn't arrive
+export const failed = new Set(); // the buttons whose last tap didn't arrive
 
 /** Sends something that is recorded. The bar at the top of the page says how that goes. */
-async function record(path, body) {
+export async function record(path, body, seconds) {
   onItsWay++;
   recorded = true;
   tellBar();
-  const answer = await post(path, body);
+  const answer = await post(path, body, seconds);
   onItsWay--;
   tellBar();
   return answer;
 }
 
 /** Says at the top whether everything is saved, also what other pages have left on this device. */
-function tellBar() {
+export function tellBar() {
   const line = document.querySelector('.saved');
   if (!line) return;
   const busy = onItsWay + typing.size > 0;
@@ -86,20 +86,20 @@ function tellBar() {
 }
 
 /** The line that says what became of something: the first one after it on the page. */
-const lineAfter = (element) => [...document.querySelectorAll('[role=status]')]
+export const lineAfter = (element) => [...document.querySelectorAll('[role=status]')]
   .find((line) => element.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING);
 
 /** Says why something that was tapped didn't work, where it can be seen. */
-function say(line, words) {
+export function say(line, words) {
   line.replaceChildren(...words);
   line.scrollIntoView({ block: 'nearest' });
 }
 
-const link = (href, text) => Object.assign(document.createElement('a'), { href, textContent: text });
+export const link = (href, text) => Object.assign(document.createElement('a'), { href, textContent: text });
 
 const loggedOut = () => ['You’re logged out. ', link(`/login?to=${encodeURIComponent(location.pathname)}`, 'Log in'), ' to save this.'];
 
-function notSaved(status) {
+export function notSaved(status) {
   if (status === 401) return loggedOut();
   return [status === 0 ? 'Not saved. Check your connection, then tap again.'
     : 'Not saved. Something went wrong on the site. Try again in a few minutes.'];
@@ -128,6 +128,9 @@ function paint(on) {
   count.dataset.count = days;
   count.textContent = days;
   count.nextElementSibling.textContent = days === 1 ? 'day' : 'days';
+  const row = document.querySelector('.run');
+  const long = Number(on ? row.dataset.with : row.dataset.without);
+  row.textContent = long > 1 ? `${long} days in a row` : '';
 }
 
 /** The button changes at once, and goes back if the site doesn't save it. One request at a time. */
@@ -171,6 +174,9 @@ for (const button of document.querySelectorAll('[data-mark]')) {
 }
 for (const button of document.querySelectorAll('[data-act=flower]')) {
   toggle(button, 'aria-checked', (on) => record('/api/flower', { on }));
+}
+for (const button of document.querySelectorAll('[data-act=share]')) {
+  toggle(button, 'aria-checked', (on) => record('/api/plan', { share: on }));
 }
 
 // Notes
@@ -418,6 +424,7 @@ action('logout', async (button) => {
     setTimeout(() => { sure = true; }, 800);
     return ['You have a note that isn’t saved yet. ', link(addressOf(unsaved), 'Open it'), ', or log out and lose it.'];
   }
+  await stopReminders();
   const { status } = await post('/api/logout');
   if (status !== 200) return ['You may still be logged in. Check your connection, then try again.'];
   for (const page of draftPages()) dropDraft(page);
@@ -468,8 +475,10 @@ function stillMine() {
 }
 
 /** Loads the page again for a new day and what was saved elsewhere, unless someone is busy on it. */
-async function refresh() {
-  const busy = () => unanswered > 0 || document.querySelector('form')
+export async function refresh() {
+  // A password is never loaded away, and neither is anything that somebody has begun to type.
+  const busy = () => unanswered > 0 || document.querySelector('[data-form], [data-busy]')
+    || [...document.querySelectorAll('[data-daily] [name]')].some((field) => 'defaultValue' in field && field.value !== field.defaultValue)
     || [...document.querySelectorAll('[data-note]')].some((field) => draftOf(field.dataset.note));
   // Asked for first, because reloading without a connection would leave an error page.
   if (!busy() && (await fetch(location.href).catch(() => null))?.ok && !busy()) location.reload();
@@ -500,10 +509,18 @@ if (who) {
   sendOtherDrafts().then((left) => { if (left.length < before && location.pathname.startsWith('/notes')) location.reload(); });
 }
 
-// The app that was at this address before left a worker that shows water reminders.
-navigator.serviceWorker?.getRegistrations().then(async (workers) => {
+// Reminders
+
+/** Removes what shows reminders in this browser, but for the script at the address `but`. */
+async function stopReminders(but) {
+  const workers = await navigator.serviceWorker?.getRegistrations().catch(() => []) ?? []; // a browser that keeps nothing for this site has none
   for (const worker of workers) {
+    const { scriptURL } = worker.active ?? worker.waiting ?? worker.installing ?? {};
+    if (but && scriptURL && new URL(scriptURL).pathname === but) continue;
     await worker.pushManager?.getSubscription().then((subscription) => subscription?.unsubscribe()).catch(() => {});
     await worker.unregister();
   }
-}).catch(() => {}); // a browser that keeps nothing for this site has none
+}
+
+// The app that was at this address before left one of its own. public/reminders.js is this site's.
+stopReminders('/reminders.js');

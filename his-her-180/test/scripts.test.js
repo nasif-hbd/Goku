@@ -3,7 +3,7 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -161,7 +161,7 @@ test('the settings for going online are this folder’s own, with the database�
 
 test('the files’ fingerprint changes when one of them does, and only then', () => {
   const folder = newFolder();
-  const names = ['app.css', 'dahlia.css', 'coffee.css', 'frame.js', 'record.js', 'account.js'];
+  const names = readdirSync(new URL('../public', import.meta.url)).filter((name) => /\.(css|js)$/.test(name) && !['sw.js', 'reminders.js'].includes(name)); // those two run by themselves
   const print = (changed) => {
     for (const name of names) writeFileSync(join(folder, name), name === changed ? `${name}, changed` : name);
     return fingerprint(folder);

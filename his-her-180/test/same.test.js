@@ -50,7 +50,7 @@ const says = (markup) => textOf(`<body>${markup}`);
 const having = (html, attribute) => tagsOf(html).filter((t) => attribute in t.attrs);
 const has = (tag, name) => (tag.attrs.class ?? '').split(' ').includes(name);
 
-const INSIDE = ['/today', '/day/3', '/day/30', '/day/99', '/week/2', '/week/5', '/flower', '/book', '/book/how', '/book/opening', '/cover', '/closing', '/notes', '/settings'];
+const INSIDE = ['/today', '/day/3', '/day/30', '/day/99', '/week/2', '/week/5', '/flower', '/book', '/book/how', '/book/opening', '/cover', '/closing', '/notes', '/settings', '/water', '/notebook', '/notebook/new', '/companion'];
 const FOR_ALL = ['/', '/login', '/start', '/nope'];
 
 // Which look a page has
@@ -124,7 +124,7 @@ test('one switch has all three looks, light and dark. It is the same on every pa
       // In the settings the same stands open.
       const rest = html.replace(part(html, 'header'), '');
       assert.deepEqual(offers(rest), path === '/settings' ? offered(look, isDark) : [], where);
-      assert.ok(!rest.includes('<details'), where);
+      assert.ok(!rest.includes('look-switch'), where);
     }
   }
   assert.equal(forms.size, 1, 'the same, letter for letter, but for what is chosen');
@@ -185,6 +185,7 @@ inEach('no page costs more than in the first look', async (look, chosen) => {
   for (const day of [1, 9]) await mark(her, day);
   await save(her, 'day-9', 'a thought');
   await save(her, 'opening', 'a\tb');
+  await open('/water', her); // the first time anybody opens it, the site makes its keys for reminders
   for (const path of [...FOR_ALL, ...INSIDE, '/day/9']) {
     const cookie = FOR_ALL.includes(path) ? undefined : her;
     await api.rows();
@@ -251,10 +252,11 @@ inEach('every page has the menu, the mark and the foot', async (look, chosen) =>
       const html = await open(path, cookie, chosen);
       const header = part(html, 'header');
       assert.equal(linksOf(html)[0], '#main', `${path}: past the menu first`);
-      assert.deepEqual(linksOf(header), ['/cover', '/today', '/week/2', '/flower', '/notes', '/book', '/settings'], path);
-      assert.equal(says(header), `${who}180 Today Week 180 days Notes Book Settings ${SWITCH}`, path);
+      assert.deepEqual(linksOf(header), ['/cover', '/today', '/week/2', '/water', '/flower', '/notes', '/companion', '/book', '/settings'], path);
+      assert.equal(says(header), `${who}180 Today Week Water 180 days Notes Companion Book Settings ${SWITCH}`, path);
       assert.match(says(part(html, 'footer')), /Only your login opens this book\./, path);
-      assert.ok(linksOf(part(html, 'footer')).includes('/'), `${path}: the way to the first page`);
+      // A small screen has no room in its menu for the first three of these.
+      for (const to of ['/week/2', '/notebook', '/companion', '/']) assert.ok(linksOf(part(html, 'footer')).includes(to), `${path}: the way to ${to}`);
       assert.equal(tagsOf(html).find((t) => t.name === 'body').attrs.class.split(' ')[0], who, 'whose it is, for the style');
     }
   }
@@ -262,7 +264,7 @@ inEach('every page has the menu, the mark and the foot', async (look, chosen) =>
 
 inEach('the menu marks the page that is open, and leads to the week that it is now', async (look, chosen) => {
   const marked = async (path) => tagsOf(part(await open(path, her, chosen), 'header')).filter((t) => t.attrs['aria-current']).map((t) => [t.attrs.href, t.attrs['aria-current']]);
-  for (const path of ['/today', '/flower', '/notes', '/book', '/settings', '/week/2']) assert.deepEqual(await marked(path), [[path, 'page']], path);
+  for (const path of ['/today', '/flower', '/notes', '/book', '/settings', '/week/2', '/water', '/companion']) assert.deepEqual(await marked(path), [[path, 'page']], path);
   assert.deepEqual(await marked('/day/10'), [['/today', 'page']], 'today at its own address');
   for (const path of ['/book/opening', '/book/how']) assert.deepEqual(await marked(path), [['/book', 'true']], path);
   for (const path of ['/day/9', '/week/3', '/cover', '/closing']) assert.deepEqual(await marked(path), [], path);
@@ -279,7 +281,7 @@ inEach('the number of coloured days stands where the script looks for it', async
     for (const day of days) await mark(his, day);
     const html = await open('/day/10', his, chosen);
     const [count] = /<p class="count">[^]*?<\/p>/.exec(html);
-    assert.equal(says(count), words);
+    assert.equal(says(count).replace(/ \d+ days in a row$/, ''), words);
     assert.match(count, /<b data-count="(\d+)">\1<\/b> <span>days?<\/span>/);
     assert.ok(says(await open('/flower', his, chosen)).includes(words));
   }

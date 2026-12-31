@@ -22,15 +22,19 @@ ${body}
 </main>`,
 });
 
-function menu({ now }, at) {
-  const week = weekOf(Math.min(Math.max(today(now), 1), DAYS));
-  const way = (to, label) => {
+const weekNow = ({ now }) => weekOf(Math.min(Math.max(today(now), 1), DAYS));
+
+/** A small screen has no room for the ways that are `wide`. They are at the foot of every page too. */
+function menu(context, at) {
+  const week = weekNow(context);
+  const way = (to, label, wide) => {
     const current = to === at ? 'page' : to === '/book' && at.startsWith('/book/') && 'true';
-    return html`<li><a href="${to}"${current && html` aria-current="${current}"`}>${label}</a></li>
+    return html`<li${wide && html` class="wide"`}><a href="${to}"${current && html` aria-current="${current}"`}>${label}</a></li>
 `;
   };
   return html`<nav aria-label="Menu"><ul>
-${way('/today', 'Today')}${way(`/week/${week}`, 'Week')}${way('/flower', '180 days')}${way('/notes', 'Notes')}${way('/book', 'Book')}${way('/settings', 'Settings')}</ul></nav>`;
+${way('/today', 'Today')}${way(`/week/${week}`, 'Week', true)}${way('/water', 'Water')}${way('/flower', '180 days')}${way('/notes', 'Notes')}${
+  way('/companion', 'Companion', true)}${way('/book', 'Book')}${way('/settings', 'Settings')}</ul></nav>`;
 }
 
 /**
@@ -54,7 +58,8 @@ ${typeof body === 'function' ? body(dark) : body}
 </div>${beside && html`
 ${beside}`}
 </main>
-<footer class="end"><p>Only your login opens this book.</p>
+<footer class="end"><nav class="more" aria-label="More"><ul><li><a href="/week/${weekNow(context)}">Week ${weekNow(context)}</a></li> <li><a href="/notebook">Notebook</a></li> <li><a href="/companion">Companion</a></li></ul></nav>
+<p>Only your login opens this book.</p>
 <p><a href="/"><bdi translate="no">his &amp; her 180</bdi></a></p></footer>`,
 });
 
@@ -63,7 +68,7 @@ export const when = (title, line) => html`<div class="when"><h1>${title}</h1>${l
 <p>${line}</p>`}</div>`;
 
 /** How many days are coloured in. On a day's page public/record.js counts along, and finds the number by `isLive`. */
-export const count = (done, word, isLive) => html`<p class="count"><b${isLive && html` data-count="${done}"`}>${done}</b> <span>${word}</span> <span>coloured in</span></p>`;
+export const count = (done, word, isLive, more) => html`<p class="count"><b${isLive && html` data-count="${done}"`}>${done}</b> <span>${word}</span> <span>coloured in</span>${more && html` ${more}`}</p>`;
 
 /** Links to the page before and after, each [address, label] or nothing. */
 export const ways = (before, after) => html`<nav class="ways" aria-label="Before and after">${

@@ -51,6 +51,18 @@ ${passwordBox('new', { label: 'New password', isNew: true })}
 </form>
 ${needsScript}`;
 
+/** Right after the first login, for whoever still has the password that came with the site. `to` is where they wanted to go. */
+export const ownForm = (who, to) => html`<form method="post" data-form="own" data-to="${to}">
+<p>You’re in. The password you just typed was given to you, so somebody else knows it too. Choose one that only you know. Use at least 10 characters. A few words in a row are easy to remember and hard to guess.</p>
+<input class="hide" name="username" autocomplete="username" value="${who}180" tabindex="-1" aria-hidden="true">
+${passwordBox('new', { label: 'New password', isNew: true })}
+<label class="reveal"><input type="checkbox" data-act="reveal"> Show password</label>
+<p class="status" role="alert"></p>
+<button class="button">Save password${icon('forward')}</button>
+</form>
+${needsScript}
+<p class="small"><a href="${to}">Keep the one I have</a>. You can change it in the settings whenever you like.</p>`;
+
 /** For whoever knows the password they have. `isGiven` is true as long as that is the one that came with the site. */
 export const passwordForm = (who, salt, isGiven) => html`<form method="post" data-form="password" data-salt="${salt}">
 ${isGiven && html`<p data-given>You still have the password you were given, so whoever gave it to you knows it too.</p>

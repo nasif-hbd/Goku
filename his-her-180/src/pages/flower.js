@@ -1,4 +1,5 @@
 import { CHAPTERS, DAYS, dateOf, days, today } from '../calendar.js';
+import { runsLine } from '../daily-parts.js';
 import { flower, partOfFlower } from '../flower.js';
 import { html, together } from '../html.js';
 import { icon } from '../icons.js';
@@ -32,7 +33,8 @@ ${dayGrid(chapter, calendar)}</section>
     })}
 <section class="panel whole"><div><h2>One dot for every day.</h2>
 <p>The stem is Days 1 to 30, the leaves are Days 31 to 60, and each petal is thirty more. A photo day has a ring around it${going && ', and today has a dark one'}.</p>
-<p class="big">${count} <small>${days(count)} coloured in</small></p></div>
+<p class="big">${count} <small>${days(count)} coloured in</small></p>
+${runsLine(calendar.done, day)}</div>
 ${flower({ who, ...calendar, link: true, numbers: true })}</section>
 <div class="chapters">${CHAPTERS.map(card)}</div>
 ${KEY}`,

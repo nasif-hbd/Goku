@@ -6,4 +6,4 @@ import { createApp } from './app.js';
 
 const books = { his, her };
 
-export default createApp({ bookOf: (env, who) => books[who] });
+export default createApp({ bookOf: (env, who) => books[who], site: 'https://180.ylarena.online' });

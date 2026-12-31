@@ -1,6 +1,6 @@
 import { saltsOf } from '../accounts.js';
 import { nameOf, wordmark } from '../document.js';
-import { firstPassword, forgotten, loginForm, radioFor, startForm } from '../forms.js';
+import { firstPassword, forgotten, loginForm, ownForm, radioFor, startForm } from '../forms.js';
 import { html } from '../html.js';
 import { outside } from './layout.js';
 import { saying } from './open.js';
@@ -8,6 +8,7 @@ import { saying } from './open.js';
 const door = ({ title, look = 'message', body }) => outside({ title, look: `door ${look}`, passwords: true, body });
 
 export const startPage = () => door({ title: 'Choose a password', body: saying('Choose a password', startForm) });
+export const passwordPage = ({ me }, to) => door({ title: 'Choose your own password', body: saying('Choose your own password', ownForm(me.who, to)) });
 
 /**
  * A square and a circle are the two books to choose from. The one that is chosen fills with coffee, which

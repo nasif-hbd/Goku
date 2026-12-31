@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Water, her180</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f7f7f3">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icons/his-her.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/his-her-180.png">
+<link rel="stylesheet" href="/files/v1/app.css">
+<script type="module" src="/files/v1/frame.js"></script>
+<script type="module" src="/files/v1/record.js"></script>
+<script type="module" src="/files/v1/daily.js"></script>
+<link rel="preload" href="/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+</head>
+<body class="her inside room water" data-who="her">
+<a class="skip" href="#main">Skip the menu</a>
+<nav class="menu" id="menu" aria-label="Menu">
+<p class="brand"><a href="/cover"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5a3 3 0 1 1 3 3m-3-3a3 3 0 1 0-3 3m3-3v1M9 8a3 3 0 1 0 3 3M9 8h1m5 0a3 3 0 1 1-3 3m3-3h-1m-2 3v-1"/><circle cx="12" cy="8" r="2"/><path d="M12 10v12"/><path d="M12 22c4.2 0 7-1.667 7-5-4.2 0-7 1.667-7 5"/><path d="M12 22c-4.2 0-7-1.667-7-5 4.2 0 7 1.667 7 5"/></svg><bdi translate="no">her<b>180</b></bdi></a></p>
+<p class="tag">her tag</p>
+<a class="round shut" href="#main" aria-label="Close the menu"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></a>
+<ul>
+<li><a href="/today"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>My day</a></li>
+<li><a href="/week/2"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M16 2v3"/><path d="M3 9h18"/><path d="M8 2v3"/><path d="M17 13h-6"/><path d="M13 17H7"/><path d="M7 13h.01"/><path d="M17 17h.01"/></svg>This week</a></li>
+<li><a href="/flower"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/></svg>My 180 days</a></li>
+<li><a href="/water" aria-current="page"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.116 4.104A1 1 0 0 1 6.11 3h11.78a1 1 0 0 1 .994 1.105L17.19 20.21A2 2 0 0 1 15.2 22H8.8a2 2 0 0 1-2-1.79z"/><path d="M6 12a5 5 0 0 1 6 0 5 5 0 0 0 6 0"/></svg>Water</a></li>
+<li><a href="/notes"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/></svg>My notes</a></li>
+<li><a href="/notebook"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/></svg>Notebook</a></li>
+<li><a href="/companion"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/></svg>Companion</a></li>
+</ul>
+<p class="caps">Your book</p>
+<ul>
+<li><a href="/book/opening"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></svg>her opening</a></li>
+<li><a href="/book/hers-only"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>her own page</a></li>
+<li><a href="/book"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>All pages</a></li>
+</ul>
+<div class="motto"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20a10 10 0 0 0 10-10 25.9 25.9 0 0 0-1.04-7.281 1 1 0 0 0-1.755-.325C15.833 5.5 13 5.5 9.8 6.1A7 7 0 0 0 11 20"/><path d="M2 21a5 5 0 0 1 2.911-4.544C7.613 15.212 8.351 15.24 11 13"/></svg><p>her kicker</p></div>
+<ul>
+<li><a href="/settings"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg>Settings</a></li>
+</ul>
+<p class="promise"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>her foot</p>
+</nav>
+<a class="shade" href="#main" tabindex="-1" aria-hidden="true"></a>
+<header class="bar"><a class="round to-menu" href="#menu" aria-label="Menu"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></a>
+<p class="crumbs"><a href="/today"><bdi translate="no">her180</bdi></a> <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg><b>Water</b></p>
+<p class="saved" hidden></p>
+<details class="look-switch"><summary><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/></svg><span>Look</span></summary>
+<div class="look-panel"><div class="look-names" role="group" aria-label="Look">
+<button type="button" data-style="garden" aria-pressed="true"><svg viewBox="0 0 60 40" aria-hidden="true"><rect width="60" height="40" fill="#f7f7f3"/><path d="M28.6 20h2.8v20h-2.8z" fill="#a7b692"/><path d="M28.6 37C28 29.5 21.5 27.5 15.5 31c0 7 7.5 9.5 13.1 6zM31.4 37C32 29.5 38.5 27.5 44.5 31c0 7-7.5 9.5-13.1 6z" fill="#c5d0b5"/><g fill="#f3c6c5"><circle cx="24" cy="9.5" r="7"/><circle cx="36" cy="9.5" r="7"/><circle cx="24" cy="21.5" r="7"/><circle cx="36" cy="21.5" r="7"/></g><g fill="#b04f66"><circle cx="24" cy="9.5" r="1.7"/><circle cx="36" cy="9.5" r="1.7"/><circle cx="24" cy="21.5" r="1.7"/><circle cx="36" cy="21.5" r="1.7"/></g><circle cx="30" cy="15.5" r="2.6" fill="#e2b74e"/></svg><span>Garden</span></button>
+<button type="button" data-style="dahlia" aria-pressed="false"><svg viewBox="0 0 60 40" aria-hidden="true"><rect width="60" height="40" fill="#004b3a"/><ellipse cx="30" cy="8" rx="3.4" ry="6.6" fill="#ff8ab4" transform="rotate(15 30 20)"/><ellipse cx="30" cy="8" rx="3.4" ry="6.6" fill="#ff8ab4" transform="rotate(45 30 20)"/><ellipse cx="30" cy="8" rx="3.4" ry="6.6" fill="#ff8ab4" transform="rotate(75 30 20)"/><ellipse cx="30" cy="8" rx="3.4" ry="6.6" fill="#ff8ab4" transform="rotate(105 30 20)"/><ellipse cx="30" cy="8" rx="3.4" ry="6.6" fill="#ff8ab4" transform="rotate(135 30 20)"/><ellipse cx="30" cy="8" rx="3.4" ry="6.6" fill="#ff8ab4" transform="rotate(165 30 20)"/><ellipse cx="30" cy="8" rx="3.4" ry="6.6" fill="#ffb31f" transform="rotate(195 30 20)"/><ellipse cx="30" cy="8" rx="3.4" ry="6.6" fill="#ffb31f" transform="rotate(225 30 20)"/><ellipse cx="30" cy="8" rx="3.4" ry="6.6" fill="#ffb31f" transform="rotate(255 30 20)"/><ellipse cx="30" cy="8" rx="3.4" ry="6.6" fill="#ffb31f" transform="rotate(285 30 20)"/><ellipse cx="30" cy="8" rx="3.4" ry="6.6" fill="#ffb31f" transform="rotate(315 30 20)"/><ellipse cx="30" cy="8" rx="3.4" ry="6.6" fill="#ffb31f" transform="rotate(345 30 20)"/><ellipse cx="30" cy="13.8" rx="2.9" ry="5.2" fill="#cf1a5e" transform="rotate(22.5 30 20)"/><ellipse cx="30" cy="13.8" rx="2.9" ry="5.2" fill="#cf1a5e" transform="rotate(67.5 30 20)"/><ellipse cx="30" cy="13.8" rx="2.9" ry="5.2" fill="#cf1a5e" transform="rotate(112.5 30 20)"/><ellipse cx="30" cy="13.8" rx="2.9" ry="5.2" fill="#cf1a5e" transform="rotate(157.5 30 20)"/><ellipse cx="30" cy="13.8" rx="2.9" ry="5.2" fill="#f26a00" transform="rotate(202.5 30 20)"/><ellipse cx="30" cy="13.8" rx="2.9" ry="5.2" fill="#f26a00" transform="rotate(247.5 30 20)"/><ellipse cx="30" cy="13.8" rx="2.9" ry="5.2" fill="#f26a00" transform="rotate(292.5 30 20)"/><ellipse cx="30" cy="13.8" rx="2.9" ry="5.2" fill="#f26a00" transform="rotate(337.5 30 20)"/></svg><span>Dahlia</span></button>
+<button type="button" data-style="coffee" aria-pressed="false"><svg viewBox="0 0 60 40" aria-hidden="true"><rect width="60" height="40" fill="#e0cfb8"/><g transform="translate(13.75 6) scale(1.75)"><path d="M2 0h2v16H2V2.83l-2 2V2zM5 0h6v16H5zm2 2v5h2V2zm0 7v5h2V9zM12 0h6v16h-6zm2 2v12h2V2z" fill="#fff" fill-rule="evenodd"/><path d="M2 6h2v10H2zM5 6h2v1h2V6h2v10H5zm2 3v5h2V9zM12 6h2v8h2V6h2v10h-6z" fill="#7b5238" fill-rule="evenodd"/></g></svg><span>Coffee</span></button></div>
+<div class="look-colours" role="group" aria-label="Light or dark">
+<button type="button" data-dark="false" aria-pressed="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><span>Light</span></button>
+<button type="button" data-dark="true" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg><span>Dark</span></button></div>
+<p>This device remembers it.</p></div></details>
+<a class="me" href="/settings" aria-label="her, settings" translate="no">her</a></header>
+<main id="main" tabindex="-1">
+<div class="head"><div><p class="kicker"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></svg><span>Day 10, Sunday 10 January</span></p>
+<h1>Water</h1></div></div>
+<div class="columns even"><div>
+<section class="card"><p class="caps">So far</p>
+<h2>Today</h2>
+<div data-part="water" data-day="10" data-large="true"><p class="drunk"><b>0.55</b> of 3 litres</p>
+<svg class="glasses" viewBox="0 0 336 32" aria-hidden="true"><defs><linearGradient id="rest" x1="0" y1="1" x2="0" y2="0"><stop class="in" offset="0.20"/><stop class="over" offset="0.20"/></linearGradient></defs><path class="full" transform="translate(2 1)" d="M12 2.2c3.6 4.4 8.4 9.6 8.4 14.8a8.4 8.4 0 0 1-16.8 0C3.6 11.8 8.4 6.6 12 2.2z"/><path class="full" transform="translate(30 1)" d="M12 2.2c3.6 4.4 8.4 9.6 8.4 14.8a8.4 8.4 0 0 1-16.8 0C3.6 11.8 8.4 6.6 12 2.2z"/><path class="part" transform="translate(58 1)" d="M12 2.2c3.6 4.4 8.4 9.6 8.4 14.8a8.4 8.4 0 0 1-16.8 0C3.6 11.8 8.4 6.6 12 2.2z" fill="url(#rest)"/><path class="none" transform="translate(86 1)" d="M12 2.2c3.6 4.4 8.4 9.6 8.4 14.8a8.4 8.4 0 0 1-16.8 0C3.6 11.8 8.4 6.6 12 2.2z"/><path class="none" transform="translate(114 1)" d="M12 2.2c3.6 4.4 8.4 9.6 8.4 14.8a8.4 8.4 0 0 1-16.8 0C3.6 11.8 8.4 6.6 12 2.2z"/><path class="none" transform="translate(142 1)" d="M12 2.2c3.6 4.4 8.4 9.6 8.4 14.8a8.4 8.4 0 0 1-16.8 0C3.6 11.8 8.4 6.6 12 2.2z"/><path class="none" transform="translate(170 1)" d="M12 2.2c3.6 4.4 8.4 9.6 8.4 14.8a8.4 8.4 0 0 1-16.8 0C3.6 11.8 8.4 6.6 12 2.2z"/><path class="none" transform="translate(198 1)" d="M12 2.2c3.6 4.4 8.4 9.6 8.4 14.8a8.4 8.4 0 0 1-16.8 0C3.6 11.8 8.4 6.6 12 2.2z"/><path class="none" transform="translate(226 1)" d="M12 2.2c3.6 4.4 8.4 9.6 8.4 14.8a8.4 8.4 0 0 1-16.8 0C3.6 11.8 8.4 6.6 12 2.2z"/><path class="none" transform="translate(254 1)" d="M12 2.2c3.6 4.4 8.4 9.6 8.4 14.8a8.4 8.4 0 0 1-16.8 0C3.6 11.8 8.4 6.6 12 2.2z"/><path class="none" transform="translate(282 1)" d="M12 2.2c3.6 4.4 8.4 9.6 8.4 14.8a8.4 8.4 0 0 1-16.8 0C3.6 11.8 8.4 6.6 12 2.2z"/><path class="none" transform="translate(310 1)" d="M12 2.2c3.6 4.4 8.4 9.6 8.4 14.8a8.4 8.4 0 0 1-16.8 0C3.6 11.8 8.4 6.6 12 2.2z"/></svg>
+<p class="small">2 glasses of 250 ml and 50 ml</p>
+<div class="buttons"><button type="button" class="button" data-do="drink"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Add a glass</button>
+<button type="button" class="button quiet" data-do="undrink" data-id="glass-2">Undo</button></div>
+<ol class="log"><li><span>12:00</span> <b>300 ml</b> <button type="button" class="take" data-do="undrink" data-id="glass-2" aria-label="Take back 300 ml, 12:00"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></li>
+<li><span>12:00</span> <b>250 ml</b> <button type="button" class="take" data-do="undrink" data-id="glass-1" aria-label="Take back 250 ml, 12:00"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></li>
+</ol></div>
+<p class="status" role="status"></p>
+<form data-daily="drink"><label for="ml">Another amount, in ml</label>
+<div class="line"><input id="ml" name="ml" type="number" inputmode="numeric" min="1" max="1500" step="1" required> <button class="button quiet">Add</button></div>
+<p class="status" role="alert"></p></form></section>
+</div><div>
+<section class="card" id="reminders"><p class="caps">On this device</p>
+<h2>Reminders</h2>
+<div data-part="times"><p class="often"><b>10 times a day</b>, from 8:00 to 21:30</p>
+<ol class="times"><li>8:00</li> <li>9:30</li> <li>11:00</li> <li>12:30</li> <li>14:00</li> <li>15:30</li> <li>17:00</li> <li>18:30</li> <li>20:00</li> <li>21:30</li> </ol></div>
+<div class="buttons"><button type="button" class="button" data-do="remind" data-key="…" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg><span>Turn on for this device</span></button></div>
+<p class="status" role="status"></p>
+<p class="small" data-when="home" hidden>On an iPhone or iPad, reminders only work from the Home Screen. Tap <b>Share</b>, then <b>Add to Home Screen</b>. Open the site from there, log in, and come back to this page.</p>
+<p class="small" data-when="blocked" hidden>This browser blocks notifications from this site. Allow them in the browser’s settings for the site, then load this page again.</p>
+<p class="small" data-when="never" hidden>This browser can’t show reminders. Try another one, such as Chrome, Edge, Firefox or Samsung Internet.</p>
+<p class="small">Each phone and computer is turned on by itself. A reminder only says that it’s time to drink, and nothing about you.</p>
+<div class="stands"><p><b>Nothing makes the site’s clock tick yet.</b> Until something does, you can turn reminders on, but none will come at its time.</p>
+<details class="how"><summary>How to make it tick</summary>
+<p>This is for whoever put the site online. It takes a few minutes, once.</p>
+<ol class="points">
+<li>In the Cloudflare dashboard, open <b>Workers &amp; Pages</b> and create a new <b>Worker</b>. The one that says Hello World is right. Deploy it.</li>
+<li>Choose <b>Edit code</b>, replace everything there with these lines, and deploy it again.
+<pre translate="no" tabindex="0"><code>export default {
+  async scheduled() {
+    await fetch('https://site.test/clock');
+  },
+};</code></pre></li>
+<li>In that Worker’s <b>Settings</b>, under <b>Trigger Events</b> or <b>Triggers</b>, add a <b>Cron Trigger</b> with this schedule: <code translate="no">*/5 * * * *</code></li>
+</ol>
+<p>It can take a quarter of an hour until it ticks for the first time. Any other service that opens <span class="word" translate="no">https://site.test/clock</span> every five minutes does the same.</p></details></div>
+<details class="adding"><summary><span>Change the times</span></summary>
+<form data-daily="times"><div class="fields">
+<div><label for="first">First</label>
+<input id="first" name="first" type="time" value="08:00" required></div>
+<div><label for="last">Last</label>
+<input id="last" name="last" type="time" value="21:30" required></div>
+<div><label for="times">How many a day</label>
+<input id="times" name="times" type="number" inputmode="numeric" min="1" max="20" step="1" value="10" required></div></div>
+<p class="small">They follow the time in Bangladesh, spread evenly. If the last is earlier than the first, they go on after midnight.</p>
+<p class="status" role="alert"></p>
+<button class="button">Save</button></form></details></section>
+<section class="card"><p class="caps">Only yours</p>
+<h2>Your glass and your goal</h2>
+<p>The goal is a number to aim at, not a rule. Thirst counts more.</p>
+<form data-daily="amounts"><div class="fields">
+<div><label for="glass">Your glass, in ml</label>
+<input id="glass" name="glass" type="number" inputmode="numeric" min="50" max="1500" step="1" value="250" required></div>
+<div><label for="goal">Your goal for a day, in ml</label>
+<input id="goal" name="goal" type="number" inputmode="numeric" min="500" max="5000" step="1" value="3000" required></div></div>
+<p class="status" role="alert"></p>
+<button class="button">Save</button></form></section>
+</div></div>
+</main>
+<footer class="end"><p><a href="/flower" aria-label="My 180 days"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5a3 3 0 1 1 3 3m-3-3a3 3 0 1 0-3 3m3-3v1M9 8a3 3 0 1 0 3 3M9 8h1m5 0a3 3 0 1 1-3 3m3-3h-1m-2 3v-1"/><circle cx="12" cy="8" r="2"/><path d="M12 10v12"/><path d="M12 22c4.2 0 7-1.667 7-5-4.2 0-7 1.667-7 5"/><path d="M12 22c-4.2 0-7-1.667-7-5 4.2 0 7 1.667 7 5"/></svg></a>Only your login opens this book.</p>
+<p class="caps"><a href="/">Both flowers</a></p></footer>
+</body>
+</html>

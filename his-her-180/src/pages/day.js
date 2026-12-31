@@ -4,6 +4,8 @@ import { whole } from '../document.js';
 import { miniFlower } from '../flower.js';
 import { html, together } from '../html.js';
 import { icon } from '../icons.js';
+import { runLine } from '../daily-parts.js';
+import { daySections } from '../day-sections.js';
 import { labelOf } from '../parts.js';
 import { coloured, doneDays, LONGEST_NOTE, marks, note, UNMARKED } from '../records.js';
 import { askCard, cell, chapterOf, monthCard, sectionCards } from './cards.js';
@@ -35,9 +37,9 @@ ${text}</textarea>`}
 <p class="status" role="status"></p>`}</section>`;
 }
 
-const stat = (title, art, big, small) => html`<section class="card stat"><h2>${title}</h2><span class="square">${icon(art)}</span>
+const stat = (title, art, big, small, more) => html`<section class="card stat"><h2>${title}</h2><span class="square">${icon(art)}</span>
 <p class="big">${big}</p>
-<p class="small">${small}</p></section>`;
+<p class="small">${small}</p>${more}</section>`;
 
 export async function dayPage(context, day) {
   if (day > DAYS) return null;
@@ -48,7 +50,7 @@ export async function dayPage(context, day) {
   const current = today(now);
   const open = day <= current;
   const photo = PHOTO_DAYS.includes(day);
-  const [all, saved] = await Promise.all([marks(env, who), note(env, who, `day-${day}`)]);
+  const [all, saved, own] = await Promise.all([marks(env, who), note(env, who, `day-${day}`), open ? daySections(context, day, 'garden', 'card') : {}]);
   const mine = all.get(day) ?? UNMARKED;
   const done = doneDays(all);
   const calendar = { today: current, done, here: day };
@@ -80,9 +82,11 @@ ${flowerOf(who, done, day)}</section>
 <section class="card stat"><h2>Week ${week}</h2><span class="square">${icon('week')}</span>
 <p class="says"><a href="/week/${week}">${weekTitle.join(' ')}</a></p>
 <ol class="seven">${weekDays(week).map((other) => cell(other, calendar, dateOf(other).short[0]))}</ol></section>
-${stat('Coloured in', 'flower', html`<span data-count="${done.size}">${done.size}</span> <small>${days(done.size)}</small>`, 'Each one is a dot in your flower.')}
+${stat('Coloured in', 'flower', html`<span data-count="${done.size}">${done.size}</span> <small>${days(done.size)}</small>`, 'Each one is a dot in your flower.', runLine(done, current, day))}
 ${stat(nextPhoto === day ? 'Photo day' : 'Next photo day', 'camera', `Day ${nextPhoto}`, together(dateOf(nextPhoto).long))}
-</div>
+</div>${open && html`
+<div class="daily">${own.water}
+${own.mood}</div>`}
 <div class="columns"><div>
 <section class="card things"><p class="caps">Skin, movement and mind</p>
 <h2>Three things for ${day === current ? 'today' : `Day ${day}`}</h2>
@@ -92,7 +96,9 @@ ${step({ ...thing, what: 'move', on: mine.move, name: 'Movement', art: 'footprin
     says: html`<p>${inline(move.text)}${move.to && html` <a href="/book/${move.to}">${labelOf(book, move.to)}</a>`}</p>` })}
 ${step({ ...thing, what: 'mind', on: mine.mind, name: 'Mind', art: 'brain', title: mind.head, says: html`<p>${inline(mind.text)}</p>` })}
 ${open && html`<p class="footnote">${icon('heart')}Ticks are only for you. Nothing adds them up.</p>`}</section>
+${own.rituals}
 ${open && noteCard(day, saved)}
+${own.answers}
 </div><div>
 ${monthCard(calendar)}
 ${askCard(ask)}

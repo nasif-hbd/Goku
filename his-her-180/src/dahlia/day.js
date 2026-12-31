@@ -4,6 +4,8 @@ import { whole } from '../document.js';
 import { noteBox } from '../forms.js';
 import { html, together } from '../html.js';
 import { icon } from '../icons.js';
+import { runLine } from '../daily-parts.js';
+import { daySections } from '../day-sections.js';
 import { labelOf } from '../parts.js';
 import { coloured, doneDays, marks, note, UNMARKED } from '../records.js';
 import { inside, ways, when } from './layout.js';
@@ -35,7 +37,7 @@ export async function dayPage(context, day) {
   const open = day <= current;
   const photo = PHOTO_DAYS.includes(day);
   const nextPhoto = PHOTO_DAYS.find((other) => other >= day);
-  const [all, saved] = await Promise.all([marks(env, who), note(env, who, `day-${day}`)]);
+  const [all, saved, own] = await Promise.all([marks(env, who), note(env, who, `day-${day}`), open ? daySections(context, day, 'dahlia') : {}]);
   const mine = all.get(day) ?? UNMARKED;
   const done = doneDays(all);
   const from = dateOf(day);
@@ -52,7 +54,7 @@ ${open ? html`<button type="button" class="petal" data-mark="done" data-day="${d
 <p class="status" role="status"></p>`
     : html`<p class="petal closed"><span>Colour it in from <span class="word">${together(`${from.date} ${from.month}`)}</span></span></p>`}
 ${bloom(who, day, { today: current, done })}
-<p class="count"><b data-count="${done.size}">${done.size}</b> <span>${days(done.size)}</span> <span>coloured in</span></p>
+<p class="count"><b data-count="${done.size}">${done.size}</b> <span>${days(done.size)}</span> <span>coloured in</span> ${runLine(done, current, day)}</p>
 <div class="words"><h2>${whole(title)}</h2>
 <p>${inline(body)}</p></div></section>
 <div class="under">
@@ -63,10 +65,14 @@ ${thing({ ...step, what: 'move', on: mine.move, title: move.head,
     says: html`<p>${inline(move.text)}${move.to && html` <a href="/book/${move.to}">${labelOf(book, move.to)}</a>`}</p>` })}
 ${thing({ ...step, what: 'mind', on: mine.mind, title: mind.head, says: html`<p>${inline(mind.text)}</p>` })}
 ${open && html`<p class="small">Ticks are only for you. Nothing adds them up.</p>`}</section>
+${own.rituals}
 <div class="beside">
+${own.water}
+${own.mood}
 <section class="note">${open ? html`<h2><label for="note">Your note</label></h2>
 ${noteBox(day, saved)}` : html`<h2>Your note</h2>
 <p>You can write one here from ${together(from.long)}.</p>`}</section>
+${own.answers}
 ${weekOfDay(book, weekOf(day), nextPhoto === day ? (day === current ? 'Today is a photo day.' : together(`Day ${day} is a photo day.`))
     : html`The next photo day is <a href="/day/${nextPhoto}">${together(`Day ${nextPhoto}`)}</a>, ${together(dateOf(nextPhoto).long)}.`)}
 ${ways(day > 1 && [`/day/${day - 1}`, `Day ${day - 1}`], day < DAYS ? [`/day/${day + 1}`, `Day ${day + 1}`] : ['/closing', 'The last page'])}</div></div>`,

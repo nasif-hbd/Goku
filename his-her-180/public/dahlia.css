@@ -13,7 +13,7 @@
   --page: #e7f1df; --paper: #fbfef7; --ink: #052a20; --soft: #3d5f52; --line: #052a202e; --tap: #64887a; /* and the pale leaf below it */
   --blank: #fbfef7; --blank-fold: #dfeedd; --on-blank: #052a20; /* a petal that is still to be coloured in */
   --off: #1c7a5d; --off-fold: #15664d; --later: #0b5d46; --later-fold: #08513d; --none: #07523f; --none-fold: #064d3b; /* and one that isn't */
-  --tick: #c5dfba;
+  --tick: #c5dfba; --water: #1b7f8c;
   --field: #fbfef7; --in-field: #052a20;
   --ring: var(--ink);
   --font: 'Anek Latin', 'Hind Siliguri', system-ui, sans-serif;
@@ -26,7 +26,7 @@
 }
 .dark {
   --page: #00382b; --paper: #0a5140; --ink: #eaf4e2; --soft: #a9cdbb; --line: #eaf4e233; --tap: #71ab93;
-  --tick: #0f6a4f; --field: #0a5140; --in-field: #eaf4e2;
+  --tick: #0f6a4f; --water: #7fd3dc; --field: #0a5140; --in-field: #eaf4e2;
   color-scheme: dark;
 }
 .dark .outside { --ground: #00382b; } /* a deeper green for the pages that have nothing else */
@@ -126,6 +126,7 @@ em { font-style: normal; }
 .top nav a:hover { text-decoration: underline; }
 .top nav [aria-current] { background: var(--on); color: var(--ink-on); font-weight: 700; }
 .top nav .emblem { width: 3em; margin: -3.3em 0 .3em; }
+.top nav .wide { display: none; }
 /* A small tab on top of it says that what was just tapped or typed is saved, and stays if it isn't. */
 .saved { position: fixed; z-index: 5; bottom: calc(var(--bar) + env(safe-area-inset-bottom)); padding: .55rem 1.1rem .3rem; border-radius: 1.1rem 1.1rem 0 0; background: var(--ground); color: var(--light); font-size: .97rem; font-weight: 600; line-height: 1; }
 .his .saved { left: env(safe-area-inset-left); border-top-left-radius: 0; }
@@ -476,6 +477,104 @@ form input:focus-visible { outline-offset: .15rem; border-radius: 2.4rem / 50%; 
 form .button { margin-top: 1rem; }
 form .status:not(:empty) { margin-top: 1rem; padding: .9rem 1.4rem; border-radius: 1.4rem; background: var(--blank); color: var(--on-blank); }
 
+/* What somebody keeps about their day besides the book: water, how they feel, their own rituals */
+.day-water, .day-mood, .day-answers { padding-inline: var(--left) var(--right); }
+[class^=day-] { margin-top: 2.8rem; }
+[class^=day-] > h2 + * { margin-top: .5rem; }
+.run { display: block; font-weight: 700; }
+.count .run { margin-top: .35rem; }
+.run:empty { display: none; }
+.drunk b { font-size: 2.3rem; font-weight: 800; font-stretch: 112%; line-height: 1; }
+.glasses { width: 100%; max-width: 27rem; height: auto; margin: .9rem 0 .7rem; fill: var(--tick); }
+.glasses .full { fill: var(--water); }
+.glasses .in { stop-color: var(--water); }
+.glasses .over { stop-color: var(--tick); }
+.onward { display: inline-block; margin-top: .5rem; padding-block: .35rem; font-weight: 600; }
+.moods { display: grid; grid-template-columns: repeat(auto-fit, minmax(3.2rem, 1fr)); gap: .2rem; max-width: 27rem; margin-inline: -.3rem; }
+.moods button { display: grid; justify-items: center; gap: .3rem; padding: .9rem 0 1rem; border-radius: 50%; font-size: clamp(.84rem, 3.9vw, 1rem); font-weight: 500; line-height: 1.1; }
+.moods .icon { width: 2.2rem; height: 2.2rem; stroke-width: 1.5; }
+.moods button:hover { background: var(--tick); }
+.moods [aria-pressed=true], .moods [aria-pressed=true]:hover { background: var(--on); color: var(--ink-on); font-weight: 700; }
+.moods button:focus-visible { border-radius: 50%; }
+/* A ritual has a petal at the edge too, a smaller one. */
+.day-rituals > *, .day-rituals [data-part] > :not(ul) { padding-inline: var(--left) var(--right); }
+.day-rituals > [data-part] { padding: 0; }
+.day-rituals h3 { margin-top: 1.1rem; color: var(--soft); font-size: 1rem; font-weight: 600; }
+.own li { display: flex; align-items: center; gap: .4rem; margin-top: .6rem; }
+.own li > span { order: 2; flex: 1; min-width: 0; font-weight: 600; line-height: 1.3; }
+.own .tick { flex: none; width: calc(var(--tail) * .8); min-height: 3.2rem; padding-inline: 1.1rem; }
+.own .take { order: 3; }
+.his .own li { padding-left: var(--left); } .her .own li { padding-right: calc(var(--right) - .7rem); }
+.his .own .tick { order: 4; } .her .own .tick { order: 1; margin-right: .7rem; }
+.own .tick .icon { width: 1.4rem; height: 1.4rem; }
+.take { flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; color: var(--soft); }
+.take:hover { background: var(--tick); color: var(--ink); }
+.take:focus-visible { border-radius: 50%; }
+.take .icon { width: 1.1rem; height: 1.1rem; }
+.adding { margin-top: .8rem; }
+.adding summary, .how summary, .day-answers summary { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; list-style: none; cursor: pointer; }
+.adding summary, .how summary { width: fit-content; font-weight: 700; }
+summary::-webkit-details-marker { display: none; }
+.adding summary .icon { width: 1.3rem; height: 1.3rem; }
+.adding summary:hover span, .how summary:hover, .day-answers summary:hover h2 { text-decoration: underline; text-underline-offset: .16em; text-decoration-thickness: .08em; }
+/* An arrow that turns when it is open */
+.how summary::after, .day-answers summary::after, .adding summary span:first-child::after { content: ''; display: inline-block; width: .5rem; height: .5rem; margin: -.25rem .2rem 0 .5rem; border: solid; border-width: 0 .17rem .17rem 0; transform: rotate(45deg); }
+.how[open] summary::after, .day-answers [open] summary::after, .adding[open] summary span:first-child::after { margin-top: .3rem; transform: rotate(225deg); }
+.day-answers summary { margin-block: -.4rem; }
+.day-answers summary ~ p { margin-top: .5rem; }
+.timer { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 1.2rem; margin-top: 1rem; }
+.timer b { font-size: 2.3rem; font-weight: 800; font-stretch: 112%; font-variant-numeric: tabular-nums; line-height: 1; }
+.timer p { grid-column: 1 / -1; margin-top: .6rem; }
+.timer p:empty { margin: 0; }
+.asked { margin-top: 1.3rem; }
+.choices { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
+.choices button { min-height: 2.9rem; padding: .4rem 1.4rem; border-radius: 2rem / 50%; background: var(--tick); font-weight: 600; line-height: 1.2; }
+.choices button:hover { box-shadow: inset 0 0 0 .11rem var(--tap); }
+.choices button:focus-visible { border-radius: 2rem / 50%; }
+.choices [aria-pressed=true], .choices [aria-pressed=true]:hover { background: var(--on); color: var(--ink-on); box-shadow: none; font-weight: 700; }
+.asked .small { margin-top: .5rem; }
+
+/* Water, the notebook and the companion */
+.rows > section > * + * { margin-top: 1rem; }
+.rows > section > h2 + *, .rows > section > .status:empty { margin-top: .5rem; }
+.log { margin-top: 1.4rem; }
+.log li { display: flex; align-items: center; gap: 1rem; min-height: 2.9rem; border-top: .06rem solid var(--line); }
+.log span { min-width: 3.4rem; color: var(--soft); font-variant-numeric: tabular-nums; }
+.log .take { margin-left: auto; }
+.times { display: flex; flex-wrap: wrap; gap: .1rem 1.1rem; color: var(--soft); font-weight: 500; font-variant-numeric: tabular-nums; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 0 1.2rem; }
+form .small { margin-top: .8rem; }
+form select, form textarea { display: block; width: 100%; margin-top: .4rem; border: .11rem solid var(--tap); background: var(--field); color: var(--in-field); font: inherit; }
+form select { min-height: 3.5rem; padding: .5rem 1.5rem; border-radius: 2.4rem / 50%; }
+form textarea { min-height: 10rem; padding: 1.2rem 1.5rem; border-radius: 2rem; line-height: 1.5; resize: none; field-sizing: content; }
+form textarea:focus-visible { outline-offset: .15rem; border-radius: 2rem; }
+form select:focus-visible { outline-offset: .15rem; border-radius: 2.4rem / 50%; }
+.line { display: flex; gap: .6rem; margin-top: .4rem; }
+form .line input { flex: 1; min-width: 0; margin: 0; }
+form .line .button { margin: 0; }
+.stands { padding: 1.4rem 1.5rem 1.2rem; border-radius: 2rem; background: var(--paper); }
+.how > * + * { margin-top: .7rem; }
+.how li, .how p { font-size: 1rem; overflow-wrap: anywhere; }
+pre { margin-top: .6rem; padding: 1rem 1.2rem; overflow-x: auto; border-radius: 1.2rem; background: var(--tick); font-size: .9rem; line-height: 1.6; tab-size: 2; }
+.titles li { padding-block: 1.1rem; border-top: .06rem solid var(--line); }
+.titles h3 { font-size: 1.4rem; font-weight: 800; font-stretch: 112%; }
+.titles h3 a { display: inline-block; padding-block: .1rem; text-decoration: none; }
+.titles h3 a:hover { text-decoration: underline; text-decoration-thickness: .07em; }
+.titles .small b { margin-right: .6rem; color: var(--ink); }
+.start { margin-top: .3rem; }
+.away { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem 1rem; margin-top: 2rem; }
+.question { width: fit-content; max-width: 90%; margin-left: auto; padding: 1rem 1.6rem; border-radius: 2rem; background: var(--paper); font-weight: 600; white-space: pre-wrap; }
+.rows > section > h2 + .turn { margin-top: 1.4rem; }
+.rows > section > .turn + .turn { margin-top: 2.2rem; }
+.turn .written { margin-top: 1.1rem; }
+.turn .written:focus { outline: 0; }
+.offers { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.1rem; }
+.taken { display: flex; align-items: center; gap: .5rem; min-height: 3.1rem; font-weight: 700; }
+.taken .icon { width: 1.5rem; height: 1.5rem; }
+.companion [data-daily=ask] textarea { min-height: 7rem; }
+.more ul { display: flex; flex-wrap: wrap; justify-content: center; gap: .1rem 1.4rem; margin-bottom: 1rem; }
+.more a { display: inline-block; padding-block: .3rem; }
+
 /* The cover, with the flower as it will be. */
 .cover .stage { --r: min(59vw, 21rem); display: grid; grid-template-columns: minmax(0, 1fr); padding-top: calc(var(--head) + .5rem + env(safe-area-inset-top)); }
 .cover .stage > .when { grid-row: 1; padding: 0 var(--right) 0 var(--left); text-align: var(--words); }
@@ -557,7 +656,7 @@ form:has(#his:checked) .button { background: #ffb31f; } form:has(#her:checked) .
   .his .look-panel { left: 0; } .her .look-panel { right: 0; }
   .mark { font-size: 1.75rem; }
   .top nav { position: static; padding: 0; background: none; }
-  .top nav ul { align-items: center; gap: .1rem; height: auto; padding: 0; }
+  .top nav ul { align-items: center; gap: .1rem; max-width: none; height: auto; padding: 0; }
   .top nav a { display: block; padding: .6rem .85rem; font-size: 1.06rem; }
   .top nav .emblem { display: none; }
   .photo-day .top nav { --light: inherit; }
@@ -587,8 +686,16 @@ form:has(#his:checked) .button { background: #ffb31f; } form:has(#her:checked) .
   .words p { max-width: 38rem; }
 
   .under { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 4rem; padding-top: 4.2rem; }
+  .under { grid-template-rows: auto 1fr; }
   .things { grid-area: 1 / var(--at-flower); }
-  .beside { grid-area: 1 / var(--at-words); }
+  .day-rituals { grid-area: 2 / var(--at-flower); }
+  .beside { grid-area: 1 / var(--at-words) / span 2; }
+  .beside > :first-child { margin-top: 0; }
+  .his .day-rituals > *, .his .day-rituals [data-part] > :not(ul) { padding-inline: 0 var(--right); } .her .day-rituals > *, .her .day-rituals [data-part] > :not(ul) { padding-inline: calc(var(--tail) + 1.8rem) 0; }
+  .his .day-rituals > [data-part], .her .day-rituals > [data-part] { padding: 0; }
+  .his .own li, .her .own li { gap: .6rem; padding: 0; }
+  .own .tick { width: var(--tail); min-height: 3.9rem; padding-inline: 1.5rem; }
+  .her .own .tick { margin-right: 1.2rem; }
   .things > h2, .things > .small, .beside > *, .note > h2, .note > p, .note > .choice { padding-inline: 0; }
   .his .beside { padding-left: var(--left); } .her .beside { padding-right: var(--right); }
   .his .things > h2, .his .things > .small { padding-right: var(--right); }
@@ -597,7 +704,6 @@ form:has(#his:checked) .button { background: #ffb31f; } form:has(#her:checked) .
   .her .thing .status { padding-left: calc(var(--tail) + 1.8rem); }
   .thing { gap: 0 1.8rem; margin-top: 1.7rem; }
   .tick { min-height: 4.9rem; padding-inline: 1.7rem; }
-  .note { margin-top: 0; }
   .his .note textarea, .her .note textarea { width: 100%; border: .11rem solid var(--tap); border-radius: 2.4rem; }
   .note textarea:focus-visible { border-radius: 2.4rem; }
 
@@ -625,8 +731,8 @@ form:has(#his:checked) .button { background: #ffb31f; } form:has(#her:checked) .
   .low .when h1 { font-size: clamp(3rem, 5.2vw, 4.4rem); }
   .low .when p { margin-top: .7rem; font-size: 1.15rem; }
   .low .when a { display: inline-block; margin-left: .9rem; }
-  .a-page main, .all-notes main, .settings main { display: grid; grid-template-columns: var(--reading); align-content: start; }
-  .a-page .low, .all-notes .low, .settings .low, .a-page .ways, .all-notes .ways { grid-column: 1 / -1; }
+  .a-page main, .all-notes main, .settings main, .room main { display: grid; grid-template-columns: var(--reading); align-content: start; }
+  .a-page .low, .all-notes .low, .settings .low, .room .low, .a-page .ways, .all-notes .ways { grid-column: 1 / -1; }
   .read, .written-down, .rows { grid-area: 2 / var(--at-words); min-width: 0; padding-top: 3.2rem; }
   .his .read, .his .rows { padding-right: 0; } .her .read, .her .rows { padding-left: 0; }
   .written-down { grid-column: 1 / -1; }
@@ -688,6 +794,12 @@ form:has(#his:checked) .button { background: #ffb31f; } form:has(#her:checked) .
 @media (min-width: 60rem) and (max-height: 36rem), (min-width: 40rem) and (max-height: 30rem) {
   .both main { --most: calc(var(--w) * .85); }
   .whose { grid-area: 2 / 1 / 4 / 4; align-self: center; grid-template-columns: minmax(0, 1fr) max(var(--w), 15rem) minmax(0, 1fr); padding: 0; }
+}
+
+/* With room for every way in the menu */
+@media (min-width: 80rem) {
+  .top nav .wide { display: block; }
+  .top nav a { padding-inline: clamp(.5rem, .62vw, .85rem); font-size: clamp(.95rem, 1.13vw, 1.06rem); }
 }
 
 /* A very large screen is looked at from further away. */
@@ -785,14 +897,14 @@ form:has(#his:checked) .button { background: #ffb31f; } form:has(#her:checked) .
   .night::before, ul.points li::before, .written-down article::before, [role=switch]::before, [role=switch]::after { forced-color-adjust: none; }
   .outside .mark b { color: CanvasText; }
   .top nav { border-top: 1px solid; }
-  .saved, .button.quiet, .tip, .say, .written-down article, .choice blockquote, .look-panel, .look-colours button { border: 1px solid; }
-  .top nav [aria-current], .parts [aria-current], .cell.now, .weeks .now, .look-names [aria-pressed=true] { outline: 2px solid Highlight; }
+  .saved, .button.quiet, .tip, .say, .written-down article, .choice blockquote, .look-panel, .look-colours button, .choices button, .stands, .question { border: 1px solid; }
+  .moods [aria-pressed=true], .choices [aria-pressed=true], .top nav [aria-current], .parts [aria-current], .cell.now, .weeks .now, .look-names [aria-pressed=true] { outline: 2px solid Highlight; }
   .pick bdi { border-color: Canvas; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
-  .button, .cell, .long, .top nav a, .dot circle, use, .dot, [role=switch]::before, [role=switch]::after { transition: .2s ease; transition-property: color, background-color, fill, stroke, transform; }
+  .button, .cell, .long, .moods button, .choices button, .top nav a, .dot circle, use, .dot, [role=switch]::before, [role=switch]::after { transition: .2s ease; transition-property: color, background-color, fill, stroke, transform; }
   .petal::before, .tick::before { transition: clip-path .55s cubic-bezier(.3, .7, .3, 1); }
   .petal, .tick { transition: color .25s ease; }
   .petal[aria-pressed=true], .tick[aria-pressed=true] { transition: color .25s ease, background-color 0s .55s, box-shadow 0s .55s; } /* when the colour has run in */
@@ -819,7 +931,7 @@ form:has(#his:checked) .button { background: #ffb31f; } form:has(#her:checked) .
   }
   .dot.later .lens { fill: #fff; }
   body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .skip, .top nav, .look-switch, .look-open, .saved, .end, .ways, .near, .status, .buttons, .button, .switch, .petal small, .petal .undone, .petal.closed span, .petal[href] { display: none !important; }
+  .skip, .top nav, .look-switch, .look-open, .saved, .end, .ways, .near, .status, .buttons, .button, .switch, .take, .adding, .timer, .onward, .stands, .away, form[data-daily]:not([data-daily=page]), .petal small, .petal .undone, .petal.closed span, .petal[href] { display: none !important; }
   .petal, .tip, .say, .written-down article { box-shadow: inset 0 0 0 1px #0006; }
   .thing, .tip, .say, .long, .month, .weeks li, tr, .written-down article { break-inside: avoid; }
 }

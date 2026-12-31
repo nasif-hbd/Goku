@@ -36,6 +36,7 @@ export function withBackDoors(make) {
   let ms = 0;
   let slow = 0;
   let before = false;
+  let outside = null;
   const app = make({ now: () => ms });
 
   async function fetch(request, env) {
@@ -67,13 +68,25 @@ export function withBackDoors(make) {
     }
     if (url.pathname === '/__clear') {
       // All of it at once, as a save from the test before may still be on its way.
-      const tables = ['notes', 'days', 'sessions', 'links', 'attempts', 'devices', 'accounts'];
+      const tables = ['drawers', 'pushes', 'notes', 'days', 'sessions', 'links', 'attempts', 'devices', 'accounts'];
       await env.DB.batch(tables.map((table) => env.DB.prepare(`DELETE FROM ${table}`)));
       return new Response('ok');
     }
     if (url.pathname === '/__slow') {
       slow = Number(url.searchParams.get('ms'));
       return new Response('ok');
+    }
+    if (url.pathname === '/__outside') {
+      // From now on nothing that the site asks others for leaves the test. Returns what it was since the last time.
+      const asked = outside?.asked ?? [];
+      outside = { asked: [], google: await request.json() };
+      globalThis.fetch = async (to, { body }) => {
+        const isGoogle = new URL(to).hostname === 'generativelanguage.googleapis.com';
+        outside.asked.push({ to: String(to), body: isGoogle ? JSON.parse(body) : [...new Uint8Array(await new Response(body).arrayBuffer())] });
+        if (!isGoogle) return new Response(null, { status: 201 });
+        return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(outside.google) }] } }] });
+      };
+      return Response.json(asked);
     }
     if (url.pathname === '/__before') {
       before = url.searchParams.get('on') === '1';
@@ -83,11 +96,11 @@ export function withBackDoors(make) {
       if (before) return new Response(SW_BEFORE, { headers: { 'Content-Type': 'text/javascript' } });
       if (env.FILES) return env.ASSETS.fetch(request); // The upload has its files inside.
     }
-    const response = await app.fetch(request, { ...env, DB: counting(env.DB, rows) });
+    const response = await app.fetch(request, { ...env, ...(outside?.google && { GEMINI_API_KEY: 'a key' }), DB: counting(env.DB, rows) });
     if (slow && url.pathname.startsWith('/api/')) await new Promise((next) => setTimeout(next, slow));
     return response;
   }
-  return { fetch };
+  return { fetch, scheduled: app.scheduled };
 }
 
-export const testWorker = (books) => withBackDoors(({ now }) => createApp({ bookOf: (env, who) => books[who], now }));
+export const testWorker = (books) => withBackDoors(({ now }) => createApp({ bookOf: (env, who) => books[who], now, site: 'https://180.ylarena.online' }));

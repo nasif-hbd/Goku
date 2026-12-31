@@ -1,6 +1,6 @@
 import { saltsOf } from '../accounts.js';
 import { nameOf, wordmark } from '../document.js';
-import { firstPassword, forgotten, loginForm, radioFor, startForm } from '../forms.js';
+import { firstPassword, forgotten, loginForm, ownForm, radioFor, startForm } from '../forms.js';
 import { html } from '../html.js';
 import { outside } from './layout.js';
 import { dahlia } from './petals.js';
@@ -12,6 +12,7 @@ ${body}</div>
 ${dahlia()}`;
 
 export const startPage = () => door({ title: 'Choose a password', body: asked('Choose a password', startForm) });
+export const passwordPage = ({ me }, to) => door({ title: 'Choose your own password', body: asked('Choose your own password', ownForm(me.who, to)) });
 
 /**
  * Each half of the flower is a book to choose. The other half turns green then, which public/dahlia.css can only do

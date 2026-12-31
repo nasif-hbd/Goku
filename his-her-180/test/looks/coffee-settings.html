@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="/files/v1/coffee.css">
 <script type="module" src="/files/v1/frame.js"></script>
 <script type="module" src="/files/v1/record.js"></script>
+<script type="module" src="/files/v1/daily.js"></script>
 <script type="module" src="/files/v1/account.js"></script>
 <link rel="preload" href="/fonts/albert-sans.woff2" as="font" type="font/woff2" crossorigin>
 </head>
@@ -21,9 +22,11 @@
 <p class="saved" hidden></p>
 <nav aria-label="Menu"><ul>
 <li><a href="/today">Today</a></li>
-<li><a href="/week/2">Week</a></li>
+<li class="wide"><a href="/week/2">Week</a></li>
+<li><a href="/water">Water</a></li>
 <li><a href="/flower">180 days</a></li>
 <li><a href="/notes">Notes</a></li>
+<li class="wide"><a href="/companion">Companion</a></li>
 <li><a href="/book">Book</a></li>
 <li><a href="/settings" aria-current="page">Settings</a></li>
 </ul></nav>
@@ -56,16 +59,7 @@
 <button type="button" role="switch" data-act="flower" aria-checked="false" aria-labelledby="show" aria-describedby="shows"></button>
 <p class="status" role="status"></p>
 </div></section>
-<section id="copy"><h2>Save a copy</h2>
-<p>One file with your coloured days, your ticks and everything you’ve written. Anyone who has the file can read it, so keep it somewhere private.</p>
-<div class="buttons"><button type="button" class="button quiet" data-act="copy" data-parts="20">Save a copy</button></div>
-<p class="status" role="status"></p></section>
-<section><h2>Log out</h2>
-<p>This device stays logged in for a year. Log out if you lend it or give it away.</p>
-<div class="buttons"><button type="button" class="button quiet" data-act="logout">Log out</button>
-<button type="button" class="button quiet" data-act="logout-others">Log out everywhere else</button></div>
-<p class="status" role="status"></p></section>
-<section><h2>Change your password</h2>
+<section id="your-password"><h2>Your password</h2>
 <form method="post" data-form="password" data-salt="AAAAAAAAAAAAAAAAAAAAAA">
 <input class="hide" name="username" autocomplete="username" value="his180" tabindex="-1" aria-hidden="true">
 <label for="password">Current password</label>
@@ -75,10 +69,23 @@
 <label class="reveal"><input type="checkbox" data-act="reveal"> Show passwords</label>
 <p class="status" role="alert"></p>
 <button class="button">Change password</button>
-</form></section></div>
+</form></section>
+<section><h2>Water reminders</h2>
+<p>A short message when it’s time to drink, on the phones and computers you choose.</p>
+<div class="buttons"><a class="button quiet" href="/water#reminders">Set up reminders</a></div></section>
+<section id="copy"><h2>Save a copy</h2>
+<p>One file with your coloured days, your ticks and everything you’ve written. Anyone who has the file can read it, so keep it somewhere private.</p>
+<div class="buttons"><button type="button" class="button quiet" data-act="copy" data-parts="25">Save a copy</button></div>
+<p class="status" role="status"></p></section>
+<section><h2>Log out</h2>
+<p>This device stays logged in for a year. Log out if you lend it or give it away.</p>
+<div class="buttons"><button type="button" class="button quiet" data-act="logout">Log out</button>
+<button type="button" class="button quiet" data-act="logout-others">Log out everywhere else</button></div>
+<p class="status" role="status"></p></section></div>
 </div>
 </main>
-<footer class="end"><p>Only your login opens this book.</p>
+<footer class="end"><nav class="more" aria-label="More"><ul><li><a href="/week/2">Week 2</a></li> <li><a href="/notebook">Notebook</a></li> <li><a href="/companion">Companion</a></li></ul></nav>
+<p>Only your login opens this book.</p>
 <p><a href="/"><bdi translate="no">his &amp; her 180</bdi></a></p></footer>
 </body>
 </html>

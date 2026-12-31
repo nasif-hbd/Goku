@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="/files/v1/app.css">
 <script type="module" src="/files/v1/frame.js"></script>
 <script type="module" src="/files/v1/record.js"></script>
+<script type="module" src="/files/v1/daily.js"></script>
 <link rel="preload" href="/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body class="his inside a-day" data-who="his">
@@ -24,7 +25,10 @@
 <li><a href="/today" aria-current="page"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>My day</a></li>
 <li><a href="/week/2"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M16 2v3"/><path d="M3 9h18"/><path d="M8 2v3"/><path d="M17 13h-6"/><path d="M13 17H7"/><path d="M7 13h.01"/><path d="M17 17h.01"/></svg>This week</a></li>
 <li><a href="/flower"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/></svg>My 180 days</a></li>
+<li><a href="/water"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.116 4.104A1 1 0 0 1 6.11 3h11.78a1 1 0 0 1 .994 1.105L17.19 20.21A2 2 0 0 1 15.2 22H8.8a2 2 0 0 1-2-1.79z"/><path d="M6 12a5 5 0 0 1 6 0 5 5 0 0 0 6 0"/></svg>Water</a></li>
 <li><a href="/notes"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/></svg>My notes</a></li>
+<li><a href="/notebook"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/></svg>Notebook</a></li>
+<li><a href="/companion"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/></svg>Companion</a></li>
 </ul>
 <p class="caps">Your book</p>
 <ul>
@@ -74,11 +78,26 @@
 <ol class="seven"><li><a class="cell" href="/day/8" aria-label="Day 8">F</a></li><li><a class="cell on" href="/day/9" aria-label="Day 9, coloured in">S</a></li><li><a class="cell here now" href="/day/10" aria-label="Day 10, today">S</a></li><li><a class="cell later" href="/day/11" aria-label="Day 11">M</a></li><li><a class="cell later" href="/day/12" aria-label="Day 12">T</a></li><li><a class="cell later" href="/day/13" aria-label="Day 13">W</a></li><li><a class="cell later" href="/day/14" aria-label="Day 14">T</a></li></ol></section>
 <section class="card stat"><h2>Coloured in</h2><span class="square"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5a3 3 0 1 1 3 3m-3-3a3 3 0 1 0-3 3m3-3v1M9 8a3 3 0 1 0 3 3M9 8h1m5 0a3 3 0 1 1-3 3m3-3h-1m-2 3v-1"/><circle cx="12" cy="8" r="2"/><path d="M12 10v12"/><path d="M12 22c4.2 0 7-1.667 7-5-4.2 0-7 1.667-7 5"/><path d="M12 22c-4.2 0-7-1.667-7-5 4.2 0 7 1.667 7 5"/></svg></span>
 <p class="big"><span data-count="3">3</span> <small>days</small></p>
-<p class="small">Each one is a dot in your flower.</p></section>
+<p class="small">Each one is a dot in your flower.</p><span class="run" data-with="2" data-without="1"></span></section>
 <section class="card stat"><h2>Next photo day</h2><span class="square"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/></svg></span>
 <p class="big">Day 30</p>
 <p class="small">Saturday 30 January</p></section>
 </div>
+<div class="daily"><section class="card day-water"><h2>Water</h2>
+<div data-part="water" data-day="10"><p class="drunk"><b>0</b> of 3 litres</p>
+<svg class="glasses" viewBox="0 0 336 32" aria-hidden="true"><path class="none" transform="translate(2 1)" d="M12 2.2c3.6 4.4 8.4 9.6 8.4 14.8a8.4 8.4 0 0 1-16.8 0C3.6 11.8 8.4 6.6 12 2.2z"/><path class="none" transform="translate(30 1)" d="M12 2.2c3.6 4.4 8.4 9.6 8.4 14.8a8.4 8.4 0 0 1-16.8 0C3.6 11.8 8.4 6.6 12 2.2z"/><path class="none" transform="translate(58 1)" d="M12 2.2c3.6 4.4 8.4 9.6 8.4 14.8a8.4 8.4 0 0 1-16.8 0C3.6 11.8 8.4 6.6 12 2.2z"/><path class="none" transform="translate(86 1)" d="M12 2.2c3.6 4.4 8.4 9.6 8.4 14.8a8.4 8.4 0 0 1-16.8 0C3.6 11.8 8.4 6.6 12 2.2z"/><path class="none" transform="translate(114 1)" d="M12 2.2c3.6 4.4 8.4 9.6 8.4 14.8a8.4 8.4 0 0 1-16.8 0C3.6 11.8 8.4 6.6 12 2.2z"/><path class="none" transform="translate(142 1)" d="M12 2.2c3.6 4.4 8.4 9.6 8.4 14.8a8.4 8.4 0 0 1-16.8 0C3.6 11.8 8.4 6.6 12 2.2z"/><path class="none" transform="translate(170 1)" d="M12 2.2c3.6 4.4 8.4 9.6 8.4 14.8a8.4 8.4 0 0 1-16.8 0C3.6 11.8 8.4 6.6 12 2.2z"/><path class="none" transform="translate(198 1)" d="M12 2.2c3.6 4.4 8.4 9.6 8.4 14.8a8.4 8.4 0 0 1-16.8 0C3.6 11.8 8.4 6.6 12 2.2z"/><path class="none" transform="translate(226 1)" d="M12 2.2c3.6 4.4 8.4 9.6 8.4 14.8a8.4 8.4 0 0 1-16.8 0C3.6 11.8 8.4 6.6 12 2.2z"/><path class="none" transform="translate(254 1)" d="M12 2.2c3.6 4.4 8.4 9.6 8.4 14.8a8.4 8.4 0 0 1-16.8 0C3.6 11.8 8.4 6.6 12 2.2z"/><path class="none" transform="translate(282 1)" d="M12 2.2c3.6 4.4 8.4 9.6 8.4 14.8a8.4 8.4 0 0 1-16.8 0C3.6 11.8 8.4 6.6 12 2.2z"/><path class="none" transform="translate(310 1)" d="M12 2.2c3.6 4.4 8.4 9.6 8.4 14.8a8.4 8.4 0 0 1-16.8 0C3.6 11.8 8.4 6.6 12 2.2z"/></svg>
+<p class="small">A glass is 250 ml</p>
+<div class="buttons"><button type="button" class="button" data-do="drink"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Add a glass</button></div></div>
+<p class="status" role="status"></p>
+<p><a class="onward" href="/water">Reminders and other amounts</a></p></section>
+<section class="card day-mood"><h2>How do you feel?</h2>
+<div data-part="mood" data-day="10"><div class="moods" role="group" aria-label="How you feel">
+<button type="button" data-do="mood" data-mood="low" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8.7 9.7v.6M15.3 9.7v.6M8.3 16.3c1-1.5 2.3-2.2 3.7-2.2s2.7.7 3.7 2.2"/></svg><span>Low</span></button>
+<button type="button" data-do="mood" data-mood="quiet" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.5 10.2c.8.7 1.7.7 2.5 0M14 10.2c.8.7 1.7.7 2.5 0M10 15.3h4"/></svg><span>Quiet</span></button>
+<button type="button" data-do="mood" data-mood="okay" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8.7 9.7v.6M15.3 9.7v.6M8.5 15h7"/></svg><span>Okay</span></button>
+<button type="button" data-do="mood" data-mood="good" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8.7 9.7v.6M15.3 9.7v.6M8.3 14c1 1.5 2.3 2.2 3.7 2.2s2.7-.7 3.7-2.2"/></svg><span>Good</span></button>
+<button type="button" data-do="mood" data-mood="radiant" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.5 10.3c.8-.9 1.7-.9 2.5 0M14 10.3c.8-.9 1.7-.9 2.5 0M7.8 13.6h8.4c-.3 2.5-2 4-4.2 4s-3.9-1.5-4.2-4z"/></svg><span>Radiant</span></button></div></div>
+<p class="status" role="status"></p></section></div>
 <div class="columns"><div>
 <section class="card things"><p class="caps">Skin, movement and mind</p>
 <h2>Three things for today</h2>
@@ -104,12 +123,28 @@
 <p>Think 10</p></div>
 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 18V5"/><path d="M15 13a4.17 4.17 0 0 1-3-4 4.17 4.17 0 0 1-3 4"/><path d="M17.707 6.294A3 3 0 1 0 12 5a3 3 0 1 0-5.707 1.294"/><path d="M17.996 5.125a4 4 0 0 1 2.526 5.77"/><path d="M18 18a4 4 0 0 0 2-7.465"/><path d="M19.967 17.482a4 4 0 1 1-7.967.517 4 4 0 1 1-7.967-.517"/><path d="M6 18a4 4 0 0 1-2-7.465"/><path d="M6.004 5.125a4 4 0 0 0-2.526 5.77"/></svg></div>
 <p class="footnote"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></svg>Ticks are only for you. Nothing adds them up.</p></section>
+<section class="card day-rituals"><h2>Your own rituals</h2>
+<div data-part="rituals" data-day="10"><p class="small">Something you want to do every day, beside the book’s three? Add it here, and it’s on each day’s page from now on.</p></div>
+<p class="status" role="status"></p>
+<details class="adding"><summary><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span>Add a ritual</span></summary>
+<form data-daily="ritual">
+<label for="ritual">What do you want to do?</label>
+<input id="ritual" name="title" maxlength="120" autocomplete="off" required>
+<label for="ritual-time">When?</label>
+<select id="ritual-time" name="time"><option value="morning">Morning</option><option value="any" selected>Any time</option><option value="evening">Evening</option></select>
+<p class="status" role="alert"></p>
+<button class="button">Add</button>
+</form></details>
+<div class="timer"><button type="button" class="button quiet" data-do="timer" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></svg><span>Start a timer</span></button> <b role="timer" hidden></b>
+<p class="status" role="status"></p>
+<p class="small">It nudges you every five minutes, for as long as this page is open.</p></div></section>
 <section class="card note"><h2><label for="note">Your note</label></h2>
 <p class="pill" aria-hidden="true">10 Jan</p>
 <textarea id="note" aria-describedby="hint" autocomplete="off" maxlength="4000" data-note="day-10" data-rev="0">
 </textarea>
 <p class="hint" id="hint"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Only shown to you</p>
 <p class="status" role="status"></p></section>
+
 </div><div>
 <section class="card month"><div class="row"><h2>The stem</h2><a class="round" href="/flower" aria-label="My 180 days"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a></div>
 <p class="row small"><span class="caps">Days 1 to 30</span> <span>1 to 30 January</span></p>

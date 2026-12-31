@@ -121,8 +121,23 @@ test('a note that can’t be opened is mentioned in the file', async () => {
 
 test('parts that don’t exist are refused', async () => {
   const parts = await partsFor(her);
-  assert.equal(parts, 20, 'the flower, the filled-in pages and ten days at a time');
+  assert.equal(parts, 25, 'the flower, the filled-in pages, ten days at a time, the notebook and the conversations');
   for (const part of [-1, parts, 0.5, '0', null, undefined]) {
     assert.equal((await api.post('/api/copy', { part }, { cookie: her })).status, 400, String(part));
   }
+});
+
+test('the file also has water, mood, rituals, answers, the notebook and the conversations', async () => {
+  const send = (to, body) => api.post(`/api/${to}`, body, { cookie: her });
+  for (const [to, body] of [
+    ['water', { day: 9, id: 'a', on: true, ml: 750 }], ['water', { day: 9, id: 'b', on: true }], ['mood', { day: 12, mood: 'good' }],
+    ['rituals', { day: 9, add: { id: 'r', title: 'Stretch <slowly>', time: 'any' } }], ['ritual', { day: 9, id: 'r', on: true }],
+    ['rituals', { day: 9, remove: 'r' }], ['answer', { day: 9, question: 'much', answer: 1 }],
+    ['page', { id: 'p', rev: 0, title: 'A page', topic: 'Topic', link: 'https://example.com', text: 'of <my> own' }],
+  ]) assert.equal((await send(to, body)).status, 200, to);
+  await api.post('/api/mark', { day: 33, what: 'done', on: true }, { cookie: her });
+  const { html } = await copy(her);
+  assertSays(html, ['January', 'Day 9', 'Water: 1 litre', 'Own rituals: Stretch <slowly>', 'How much? A lot', 'Day 12', 'Felt: Good', 'February', 'Day 33',
+    'Notebook', 'A page', 'Topic', 'https://example.com', 'of <my> own'], 'the file');
+  assert.doesNotMatch(textOf((await copy(his)).html), /Water|Notebook|Felt/);
 });

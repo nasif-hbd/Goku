@@ -33,6 +33,20 @@ list of all pages has them anyway. `pictures` gives a page its icon, by its name
 `src/icons.js`; without one it gets a book. Where the file is missing, the menu has the
 first pages of the book's own contents.
 
+## Private questions
+
+The same file can give a book questions about a day, for its own reader. They are folded
+away on the day's page, and nobody else hears of them:
+
+```json
+{ "her": { "questions": { "title": "Weather notes", "line": "If you like.", "page": "page id", "list": [
+  { "id": "rain", "ask": "Did it start to rain?", "answers": ["Yes"], "since": "days after the one before" }
+] } } }
+```
+
+`page` is the page of the book that belongs to them. A question with `since` counts the days
+from the last time it was answered.
+
 ## Bangla
 
 The PDFs store Bangla in drawing order, so it can't be copied out. It is typed
@@ -50,6 +64,7 @@ by eye:
   cover: {brand, tag, kicker, title, lines, foot}, flower: [sentence], closing: {pdf, text},
   contents: {kicker, title, items: [[label, page id]]}, weekList: {kicker, title},
   sections?: [page id], pictures?: {page id: icon},
+  questions?: {title, line, page?: page id, list: [{id, ask, answers: [text], since?: words}]},
   weeks: 26 × {pdf, dates, title, intro: Inline, rows: [[label, text]], ask: [label, question]},
   days: 180 × {pdf, date, title, body: Inline, night: "full" | "ring" | "small",
                tonight: {head, chips: [[text, highlighted]]},

@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="/files/v1/coffee.css">
 <script type="module" src="/files/v1/frame.js"></script>
 <script type="module" src="/files/v1/record.js"></script>
+<script type="module" src="/files/v1/daily.js"></script>
 <link rel="preload" href="/fonts/albert-sans.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body class="his inside a-page" data-who="his">
@@ -20,9 +21,11 @@
 <p class="saved" hidden></p>
 <nav aria-label="Menu"><ul>
 <li><a href="/today">Today</a></li>
-<li><a href="/week/2">Week</a></li>
+<li class="wide"><a href="/week/2">Week</a></li>
+<li><a href="/water">Water</a></li>
 <li><a href="/flower">180 days</a></li>
 <li><a href="/notes">Notes</a></li>
+<li class="wide"><a href="/companion">Companion</a></li>
 <li><a href="/book" aria-current="true">Book</a></li>
 <li><a href="/settings">Settings</a></li>
 </ul></nav>
@@ -47,7 +50,8 @@
 <li><a href="/book/his-only" aria-current="page">Only here.</a></li>
 </ul></nav>
 </main>
-<footer class="end"><p>Only your login opens this book.</p>
+<footer class="end"><nav class="more" aria-label="More"><ul><li><a href="/week/2">Week 2</a></li> <li><a href="/notebook">Notebook</a></li> <li><a href="/companion">Companion</a></li></ul></nav>
+<p>Only your login opens this book.</p>
 <p><a href="/"><bdi translate="no">his &amp; her 180</bdi></a></p></footer>
 </body>
 </html>

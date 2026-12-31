@@ -57,6 +57,11 @@ function book(who) {
     weekList: { kicker: `${who} weeks`, title: ['Find', 'a stretch.'] },
     // Only one of the two says which parts the menu shows.
     ...(who === 'her' ? { sections: ['opening', own], pictures: { opening: 'sparkles', [own]: 'no such picture' } } : {}),
+    // Private questions about a day. Only one of the two has any.
+    ...(who === 'her' ? { questions: { title: 'Weather notes', line: 'If you like, for yourself.', page: 'second', list: [
+      { id: 'rain', ask: 'Did it start to rain?', answers: ['Yes'], since: 'days after the one before' },
+      { id: 'much', ask: 'How much?', answers: ['A little', 'A lot'] },
+    ] } } : {}),
     order: ['how', 'before', 'opening', 'second', own],
     pages: {
       how: { pdf: 2, kicker: `${who} start`, title: ['One', 'a day.'], blocks: [{ t: 'p', x: [`${who} how text`] }] },

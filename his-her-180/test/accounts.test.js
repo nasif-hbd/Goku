@@ -81,7 +81,7 @@ test('login needs the right key', async () => {
 
   const right = await api.post('/api/login', { who: 'his', key });
   assert.equal(right.status, 200);
-  assert.deepEqual(await right.json(), { who: 'his' });
+  assert.deepEqual(await right.json(), { who: 'his', given: false });
   assert.ok(await loggedIn(cookieOf(right)));
 });
 
@@ -428,7 +428,9 @@ test('malformed requests are refused and change nothing', async () => {
   ]) {
     for (const [name, value] of Object.entries(body)) {
       for (const odd of [`a${value}`, `${value}a`, `${value}\n`, `\n${value}`, '', null, undefined]) {
-        assert.equal((await api.post(to, { ...body, [name]: odd }, options)).status, 400, `${to}, ${name}: ${JSON.stringify(odd)}`);
+        // Without the password they have, only whoever has just logged in with the one they were given can choose another.
+        const status = to === '/api/password' && name === 'key' && odd === undefined ? 403 : 400;
+        assert.equal((await api.post(to, { ...body, [name]: odd }, options)).status, status, `${to}, ${name}: ${JSON.stringify(odd)}`);
       }
     }
   }

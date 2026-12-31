@@ -63,8 +63,19 @@ const FORMS = {
     }
     if (answer.status === 401) return `That isn’t the password for ${pick.value}180.`;
     if (answer.status !== 200) return whyNot(answer);
-    return await staysLoggedIn(dataset.to) ? location.replace(dataset.to)
+    return await staysLoggedIn(dataset.to) ? location.replace(answer.given ? `/password?to=${dataset.to}` : dataset.to)
       : 'Your password is right, but this browser keeps no cookies for this site. Allow them, then log in again.';
+  },
+
+  async own({ elements, dataset }) {
+    if (isEasy(elements.new.value)) return EASY;
+    const salt = dataset.newSalt ??= newSalt(); // see below
+    const answer = await post('/api/password', { salt, newKey: await keyFrom(elements.new.value, salt) });
+    if (answer.status === 200) return location.replace(dataset.to);
+    // It has been too long since the login, so the settings ask for the password from before.
+    if (answer.status === 403) return location.replace('/settings#your-password');
+    if (answer.status === 401) return location.reload();
+    return whyNot(answer);
   },
 
   async start({ elements }) {

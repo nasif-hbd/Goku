@@ -1,7 +1,7 @@
 import { saltsOf } from '../accounts.js';
 import { nameOf, wordmark } from '../document.js';
 import { garden, plant } from '../flower.js';
-import { firstPassword, forgotten, loginForm, radioFor, startForm } from '../forms.js';
+import { firstPassword, forgotten, loginForm, ownForm, radioFor, startForm } from '../forms.js';
 import { html } from '../html.js';
 import { outside } from './layout.js';
 
@@ -18,6 +18,9 @@ ${garden}</div>
 
 export const startPage = () => door({ title: 'Choose a password', body: html`<h1>Choose a password</h1>
 ${startForm}` });
+
+export const passwordPage = ({ me }, to) => door({ title: 'Choose your own password', body: html`<h1>Choose your own password</h1>
+${ownForm(me.who, to)}` });
 
 export async function loginPage({ env }, to) {
   const salts = await saltsOf(env);
