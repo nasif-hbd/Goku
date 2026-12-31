@@ -86,13 +86,13 @@ ${pager(day > 1 && [`/day/${day - 1}`, `Day ${day - 1}`], day < DAYS ? [`/day/${
 /** Today's page while no day is open. Until Day 1 it is the book's own page for that time. */
 export function beforePage(context) {
   const { me: { who }, course, book } = context;
-  const { title: here, big: [large, small], heading, says, act, day, before } = waiting(context);
-  const { kicker, title, blocks } = book.pages.before;
+  const { title: here, big: [large, small], heading, says, act, day, before, over } = waiting(context);
+  const { title, blocks } = book.pages.before;
   const next = book.days[day - 1];
   return inside(context, {
     title: before ? title.join(' ') : here,
     look: 'before',
-    band: top({ who, kicker: before ? together(kicker) : together(dateOf(course.real).long), title: before ? title : [together(`Day ${day}`), 'waits for you.'] }),
+    band: top({ who, kicker: before ? together(over) : together(dateOf(course.real).long), title: before ? title : [together(`Day ${day}`), 'waits for you.'] }),
     body: html`<section class="wait"><h2>${together(large)}${small && html` <em>${small}</em>`}</h2>
 <p>${before && html`${together(heading)} `}${says}</p>
 ${act}

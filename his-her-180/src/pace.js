@@ -45,10 +45,11 @@ const until = ({ to }) => (to === null ? 'Your plan goes on when you tell it to.
 const STILL = 'Until then no day counts, no reminders come, and your days in a row stay as they are.';
 
 /**
- * What today's page says before Day 1 and in a pause: { title, big, heading, says, act, day, before }. `big` are two
- * short pieces for large letters, and the second can be missing. `day` is the one that comes next.
+ * What today's page says before Day 1 and in a pause: { title, big, heading, says, act, day, before, over }. `big` are
+ * two short pieces for large letters, and the second can be missing. `day` is the one that comes next. `over` stands over
+ * the book's page for the time before Day 1. In the book that is a date, which only fits whoever starts on it.
  */
-export function waiting({ course, me: { who } }) {
+export function waiting({ course, book, me: { who } }) {
   const { start, reached, paused } = course;
   if (paused) {
     const { next } = paused;
@@ -61,7 +62,7 @@ export function waiting({ course, me: { who } }) {
   }
   if (start === null) {
     return {
-      title: 'Before Day 1', big: ['Ready', 'to start'], heading: 'Day 1 is the day you start.',
+      title: 'Before Day 1', over: 'Before Day 1', big: ['Ready', 'to start'], heading: 'Day 1 is the day you start.',
       says: html`From then on each day opens by itself. You and ${nameOf(who === 'his' ? 'her' : 'his')} can start on different days. Until then you can read any page, and nothing can be coloured in yet.`,
       act: html`${startToday}
 ${another(course)}`,
@@ -70,7 +71,7 @@ ${another(course)}`,
   }
   const left = 1 - reached;
   return {
-    title: 'Before Day 1', big: [`${left} ${days(left)}`, 'to go'], heading: `Day 1 opens here on ${course.dateOf(1).long}.`,
+    title: 'Before Day 1', over: start === 1 ? book.pages.before.kicker : 'Before Day 1', big: [`${left} ${days(left)}`, 'to go'], heading: `Day 1 opens here on ${course.dateOf(1).long}.`,
     says: 'Until then you can read any page. Nothing can be coloured in yet.',
     act: html`<p><a class="onward" href="/plan">Change the day</a></p>`,
     day: 1, before: true,

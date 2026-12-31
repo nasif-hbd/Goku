@@ -113,8 +113,8 @@ ${sectionCards(book)}`,
 /** Today's page while no day is open. Until Day 1 it has the book's own page for that time. */
 export async function beforePage(context) {
   const { env, me: { who }, course, book } = context;
-  const { title: here, big: [large, small], heading, says, act, day, before } = waiting(context);
-  const { kicker, title, blocks } = book.pages.before;
+  const { title: here, big: [large, small], heading, says, act, day, before, over } = waiting(context);
+  const { title, blocks } = book.pages.before;
   const { title: next, body } = book.days[day - 1];
   const done = await coloured(env, who);
   return inside(context, {
@@ -134,8 +134,8 @@ export async function beforePage(context) {
 <p><a class="onward" href="/day/1">Read Day 1</a></p>`}</div></div>
 ${flowerOf(who, done, day)}</section>
 <div class="columns"><div>
-${before ? html`<section class="card"><p class="caps">${kicker}</p>
-<h2>${title.join(' ')}</h2>
+${before ? html`<section class="card">${over !== here && html`<p class="caps">${over}</p>
+`}<h2>${title.join(' ')}</h2>
 ${blocksOf(blocks, { days: book.days, course, page: 'before' })}</section>` : html`<section class="card"><p class="caps">Day ${day}</p>
 <h2>${next}</h2>
 <p>${inline(body)}</p>

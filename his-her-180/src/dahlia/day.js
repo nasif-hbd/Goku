@@ -86,8 +86,8 @@ ${ways(day > 1 && [`/day/${day - 1}`, `Day ${day - 1}`], day < DAYS ? [`/day/${d
 /** Today's page while no day is open. Until Day 1 it has the book's own page for that time. */
 export async function beforePage(context) {
   const { env, me: { who }, course, book } = context;
-  const { title: here, big, heading, says, act, day, before } = waiting(context);
-  const { kicker, title, blocks } = book.pages.before;
+  const { title: here, big, heading, says, act, day, before, over } = waiting(context);
+  const { title, blocks } = book.pages.before;
   const { title: next, body } = book.days[day - 1];
   return inside(context, {
     title: before ? title.join(' ') : here,
@@ -102,7 +102,7 @@ ${bloom(who, day, { ...course, done: await coloured(env, who) })}
 ${act}</div></section>
 <div class="under">
 <section class="read">${before ? html`<h2>${title.join(' ')}</h2>
-<p class="quiet">${together(kicker)}</p>
+<p class="quiet">${together(over)}</p>
 ${blocksOf(blocks, { days: book.days, course, page: 'before' })}` : html`<h2>${next}</h2>
 <p>${inline(body)}</p>`}</section>
 <div class="beside">${weekOfDay(book, weekOf(day), PHOTO_DAYS.includes(day) && together(`Day ${day} is a photo day.`))}</div></div>`,

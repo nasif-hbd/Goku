@@ -222,6 +222,21 @@ test('the page about it says where somebody is in every state', async () => {
   await says(['The 180 days are over.'], 'over');
 });
 
+test('the page before Day 1 has the date in the book’s heading only for whoever starts on that date', async () => {
+  for (const [look, chosen] of Object.entries(LOOKS)) {
+    await api.setNow(noon('2027-01-10'));
+    const { html } = await open(her + chosen, '/today');
+    assertSound(html, look);
+    for (const text of ['Before Day 1', 'her few jobs.']) assertSays(html, [text], `${look}, not started`);
+    assert.doesNotMatch(textOf(html), /her before kicker/, look);
+  }
+  await course(her, { start: '2027-01-20' });
+  for (const [look, chosen] of Object.entries(LOOKS)) assert.doesNotMatch(textOf((await open(her + chosen, '/today')).html), /her before kicker/, `${look}, on another day`);
+  await course(her, { start: '2027-01-01' });
+  await api.setNow(noon('2026-12-30'));
+  for (const [look, chosen] of Object.entries(LOOKS)) assertSays((await open(her + chosen, '/today')).html, ['her before kicker'], `${look}, on 1 January`);
+});
+
 test('whoever recorded something before anybody could start by themselves goes on as before', async () => {
   // The change of the database itself, on what it had before.
   const { readFileSync } = await import('node:fs');
