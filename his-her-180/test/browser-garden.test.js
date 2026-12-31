@@ -2,7 +2,7 @@
 // contrast and the keyboard make of it.
 
 import assert from 'node:assert/strict';
-import { becomes, chosen, colour, ENGINE, expect, isOn, linesOf, marksOf, movingAfter, open, PASSWORD, phone as anyPhone, saved, SCREENS, site, test,
+import { becomes, chosen, colour, ENGINE, expect, filled, isOn, linesOf, marksOf, movingAfter, open, PASSWORD, phone as anyPhone, saved, SCREENS, site, test,
   write } from './browser.js';
 
 const phone = (who, options) => anyPhone(who, { look: 'garden', ...options });
@@ -43,9 +43,7 @@ test('from page to page only what is different changes, unless the phone asks fo
 
 test('with everything twice as large on a phone, words stay whole and nothing sticks out', async () => {
   await site.account('his', PASSWORD);
-  const note = await open(await phone('her'), '/today');
-  await write(note, 'something to find under /notes');
-  await saved(note);
+  await filled('her');
   for (const [who, paths] of SCREENS) {
     const page = await (await phone(who, { reducedMotion: 'reduce' })).newPage();
     // Half of 390 and of 360 px, the widths of most phones. The menu is a screen of its own.
@@ -53,6 +51,8 @@ test('with everything twice as large on a phone, words stay whole and nothing st
       await page.setViewportSize({ width, height: 422 });
       if (path === 'menu') await page.getByRole('link', { name: 'Menu', exact: true }).click();
       else await page.goto(path);
+      // What is folded away has words as well.
+      await page.evaluate(() => { for (const one of document.querySelectorAll('main details')) one.open = true; });
       const [out, broken] = await page.evaluate(() => {
         const visible = (e) => e instanceof HTMLElement && !e.closest('.hide') && e.getClientRects().length > 0 && e.checkVisibility({ visibilityProperty: true });
         const texts = [];

@@ -88,7 +88,7 @@ h1 { font-size: 2.6rem; line-height: 1; letter-spacing: -.012em; }
 h2 { font-size: 1.65rem; }
 h3 { font-size: 1.25rem; font-weight: 700; font-stretch: 100%; line-height: 1.2; }
 em { font-style: normal; }
-.word { display: inline-block; }
+.word { display: inline-block; max-width: 100%; }
 .lead { font-size: 1.25rem; line-height: 1.45; }
 .small, .hint, .quiet:not(.button) { color: var(--soft); font-size: 1rem; line-height: 1.45; }
 .status, [role=status] { font-size: 1rem; font-weight: 600; line-height: 1.4; }
@@ -545,7 +545,9 @@ summary::-webkit-details-marker { display: none; }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 0 1.2rem; }
 form .small { margin-top: .8rem; }
 form select, form textarea { display: block; width: 100%; margin-top: .4rem; border: .11rem solid var(--tap); background: var(--field); color: var(--in-field); font: inherit; }
-form select { min-height: 3.5rem; padding: .5rem 1.5rem; border-radius: 2.4rem / 50%; }
+/* An arrow of its own, because the browser's sits right at the edge. It's two lines, drawn as gradients. */
+form select { min-height: 3.5rem; padding: .5rem 3rem .5rem 1.5rem; border-radius: 2.4rem / 50%; appearance: none; background-image: linear-gradient(45deg, transparent 44%, currentColor 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, currentColor 44% 56%, transparent 56%);
+  background-size: .4rem .4rem; background-position: right calc(1.5rem + .4rem) center, right 1.5rem center; background-repeat: no-repeat; }
 form textarea { min-height: 10rem; padding: 1.2rem 1.5rem; border-radius: 2rem; line-height: 1.5; resize: none; field-sizing: content; }
 form textarea:focus-visible { outline-offset: .15rem; border-radius: 2rem; }
 form select:focus-visible { outline-offset: .15rem; border-radius: 2.4rem / 50%; }
@@ -555,10 +557,10 @@ form .line .button { margin: 0; }
 .stands { padding: 1.4rem 1.5rem 1.2rem; border-radius: 2rem; background: var(--paper); }
 .how > * + * { margin-top: .7rem; }
 .how li, .how p { font-size: 1rem; overflow-wrap: anywhere; }
-pre { margin-top: .6rem; padding: 1rem 1.2rem; overflow-x: auto; border-radius: 1.2rem; background: var(--tick); font-size: .9rem; line-height: 1.6; tab-size: 2; }
+pre { margin-top: .6rem; padding: 1rem 1.2rem; overflow-wrap: anywhere; white-space: pre-wrap; border-radius: 1.2rem; background: var(--tick); font-size: .9rem; line-height: 1.6; tab-size: 2; }
 .titles li { padding-block: 1.1rem; border-top: .06rem solid var(--line); }
-.titles h3 { font-size: 1.4rem; font-weight: 800; font-stretch: 112%; }
-.titles h3 a { display: inline-block; padding-block: .1rem; text-decoration: none; }
+.titles h3 { font-size: min(1.4rem, 10vw); font-weight: 800; font-stretch: 112%; }
+.titles h3 a { display: inline-block; max-width: 100%; padding-block: .1rem; text-decoration: none; }
 .titles h3 a:hover { text-decoration: underline; text-decoration-thickness: .07em; }
 .titles .small b { margin-right: .6rem; color: var(--ink); }
 .start { margin-top: .3rem; }
@@ -869,6 +871,17 @@ form:has(#his:checked) .button { background: #ffb31f; } form:has(#her:checked) .
   .tick { grid-area: auto; justify-self: var(--flower); width: var(--tail); margin-top: .6rem; }
   .thing .status { grid-area: auto; padding-inline: var(--left) var(--right); }
   .switch { grid-template-columns: minmax(0, 1fr); }
+  .own li { flex-wrap: wrap; gap: 0; }
+  .her .own .tick { margin: .4rem 0 0; }
+  .his .own .tick { order: 1; }
+  .his .own li, .her .own li { padding-inline: var(--left) var(--right); }
+  .his .own li > span, .her .own li > span { order: 0; flex: 1 0 100%; }
+  .line { flex-wrap: wrap; }
+  .stands { padding-inline: .8rem; }
+  .how .points li { padding-left: 1.2rem; }
+  .how pre { margin-inline: -1.2rem 0; padding-inline: .7rem; font-size: .8rem; }
+  form .line input { flex: 1 0 100%; }
+  .button { max-width: 100%; padding-inline: 1.2rem; }
   .weekdays, .cell { font-size: 5vw; }
   .petals li:nth-child(n) { width: 96%; }
   .his .long { padding-left: 1.4rem; } .her .long { padding-right: 1.4rem; }

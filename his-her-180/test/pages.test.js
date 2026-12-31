@@ -679,7 +679,7 @@ test('settings and the cover show whether the flower is on the open page', async
 test('settings are as true on a computer as on a phone, and for both books', async () => {
   for (const cookie of [his, her]) {
     // Only one of the books has something to fill in.
-    assertSays((await open('/settings', cookie)).html, ['One file with your coloured days, your ticks and everything you’ve written.',
+    assertSays((await open('/settings', cookie)).html, ['One file with everything you’ve recorded and written.',
       'This device stays logged in for a year.'], '/settings');
   }
 });

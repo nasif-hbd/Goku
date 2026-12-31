@@ -312,6 +312,28 @@ person chose their first password.
 - **A space at either end of a password doesn't count**, because one often comes along when a
   password is copied out of a message. Cost: none.
 
+## Water, rituals, notebook, companion and reminders
+
+- **Choosing a password is offered after the first login, not asked for.** The book opens
+  either way. Cost: somebody can keep the password that the other one may have seen, and the
+  settings say so.
+- **The day's page has what somebody does every day, and everything else has a page of its
+  own.** Cost: the day's page is longer than the book's.
+- **The questions of a book are folded away**, because a phone lies open on a table. Cost: one
+  more tap.
+- **A reminder says that it's time to drink and when the next one is, and nothing else.** A lock
+  screen is open to everyone. Cost: no friendly word with a name in it.
+- **A reminder that is more than half an hour late isn't sent any more.** Cost: a phone that was
+  off gets fewer than ten.
+- **The page about water says since when nothing has told the site the time.** Otherwise nobody
+  would find out why no reminder comes. Cost: whoever only wants to drink reads about it too, as
+  long as that lasts.
+- **The notebook is on eight shelves**, eight rows in the database, because opening one row with
+  200 pages takes longer than Cloudflare's free plan allows. Cost: a little more code.
+- **The companion only suggests.** What it wants to write down needs a tap. Cost: one more tap.
+- **It doesn't get the private questions or the notes**, whatever is switched on. Cost: it can't
+  help with what is in them unless somebody tells it.
+
 ## Code and tests
 
 - **The books' files hold more than planned**: contents, cover, closing page, week rows,

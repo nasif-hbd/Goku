@@ -69,7 +69,7 @@ h2 { font-size: 1.45rem; }
 h3 { font-size: 1.125rem; line-height: 1.35; letter-spacing: -.005em; }
 b { font-weight: 600; }
 em { font-style: normal; }
-.word { display: inline-block; }
+.word { display: inline-block; max-width: 100%; }
 .lead { font-size: 1.25rem; line-height: 1.5; }
 .small, .hint, .quiet:not(.button) { color: var(--soft); font-size: 1rem; line-height: 1.5; }
 .status, [role=status] { font-size: 1rem; font-weight: 600; line-height: 1.45; }
@@ -429,9 +429,12 @@ summary::-webkit-details-marker { display: none; }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 0 1.2rem; }
 form .small { margin-top: .8rem; }
 form select, form textarea { display: block; width: 100%; margin-top: .4rem; border: .1rem solid var(--tap); border-radius: var(--corners); background: var(--page); color: inherit; font: inherit; }
-form select { min-height: 3.5rem; padding: .5rem 1.1rem; }
+/* An arrow of its own, because the browser's sits right at the edge. It's two lines, drawn as gradients. */
+form select { min-height: 3.5rem; padding: .5rem 2.8rem .5rem 1.1rem; appearance: none; background-image: linear-gradient(45deg, transparent 44%, currentColor 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, currentColor 44% 56%, transparent 56%);
+  background-size: .4rem .4rem; background-position: right calc(1.4rem + .4rem) center, right 1.4rem center; background-repeat: no-repeat; }
 form textarea { min-height: 9.5rem; padding: 1rem 1.1rem; line-height: 1.55; resize: none; field-sizing: content; }
-.her form textarea, .her form select { padding-inline: 1.4rem; }
+.her form textarea { padding-inline: 1.4rem; }
+.her form select { padding-inline-start: 1.4rem; }
 form textarea:focus-visible, form select:focus-visible { outline-offset: .12rem; }
 .line { display: flex; gap: .6rem; margin-top: .4rem; }
 form .line input { flex: 1; min-width: 0; margin: 0; }
@@ -440,10 +443,10 @@ form .line .button { margin: 0; }
 .how { margin-top: .3rem; }
 .how > * + * { margin-top: .7rem; }
 .how li, .how p { font-size: 1rem; overflow-wrap: anywhere; }
-pre { margin-top: .6rem; padding: 1rem 1.1rem; overflow-x: auto; border-radius: var(--nook); background: var(--page); font-size: .9rem; line-height: 1.6; tab-size: 2; }
+pre { margin-top: .6rem; padding: 1rem 1.1rem; overflow-wrap: anywhere; white-space: pre-wrap; border-radius: var(--nook); background: var(--page); font-size: .9rem; line-height: 1.6; tab-size: 2; }
 .titles li { padding-block: 1.1rem; border-top: .06rem solid var(--ground); }
 .titles h3 { font-size: 1.35rem; line-height: 1.25; letter-spacing: -.01em; }
-.titles h3 a { display: inline-block; padding-block: .1rem; text-decoration: none; }
+.titles h3 a { display: inline-block; max-width: 100%; padding-block: .1rem; text-decoration: none; }
 .titles h3 a:hover { text-decoration: underline; text-underline-offset: .16em; text-decoration-thickness: .07em; }
 .titles .small b { margin-right: .6rem; color: var(--ink); }
 .start { margin-top: .3rem; }
@@ -549,7 +552,7 @@ h1 em[translate=no] { display: block; font-size: min(1em, 9.8vw); white-space: n
 @media (min-width: 60rem) {
   :root {
     --edge: clamp(2rem, 3.6vw, 3.75rem); --pad: clamp(2.2rem, 5.2vw, 6rem); --head: 5.2rem; --bar: 0rem;
-    --u: min(2.6rem, calc((50vw - 2 * var(--edge)) / 18), max(.9rem, calc((100vh - 21.5rem) / 16)));
+    --u: min(2.6rem, calc((50vw - 2 * var(--edge)) / 18), max(.9rem, calc((100vh - 23rem) / 16)));
   }
   html { scroll-padding: 6.5rem 0 2rem; }
   body { background: linear-gradient(90deg, var(--ground) 50%, var(--page) 50%); }
@@ -613,7 +616,7 @@ h1 em[translate=no] { display: block; font-size: min(1em, 9.8vw); white-space: n
 }
 @media (min-width: 60rem) and (max-height: 43.99rem) { .near { grid-area: 2 / 2; padding: 3rem var(--right) 0 var(--pad); } }
 /* A low window can't hold the whole table, which then goes away with the page. */
-@media (min-width: 60rem) and (max-height: 34rem) { .inside .stage { position: static; height: auto; min-height: 100vh; } }
+@media (min-width: 60rem) and (max-height: 37rem) { .inside .stage { position: static; height: auto; min-height: 100vh; } }
 
 /* With room for every way in the menu */
 @media (min-width: 82rem) {
@@ -644,6 +647,15 @@ h1 em[translate=no] { display: block; font-size: min(1em, 9.8vw); white-space: n
   .a-day .stage { display: block; }
   .all { display: block; margin-top: 1rem; }
   .thing, .switch { grid-template-columns: minmax(0, 1fr); }
+  .own li { flex-wrap: wrap; }
+  .own li > span { flex: 1 0 100%; }
+  .own .tick { order: 0; }
+  .line { flex-wrap: wrap; }
+  .stands { padding-inline: .8rem; }
+  .how .points li { padding-left: 1.2rem; }
+  .how pre { margin-inline: -1.2rem 0; padding-inline: .7rem; font-size: .8rem; }
+  form .line input { flex: 1 0 100%; }
+  .button { max-width: 100%; padding-inline: 1.2rem; }
   .tick { margin-top: .6rem; }
   .seven { --high: 22vw; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .seven .number { max-width: 100%; }

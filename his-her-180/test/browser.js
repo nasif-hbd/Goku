@@ -79,7 +79,7 @@ after(async () => {
 export const SCREENS = [
   [null, ['/', '/login', '/start', '/nothing-here']],
   ['her', ['/today', '/day/9', '/day/30', '/day/180', '/week/2', '/flower', '/book', '/book/how', '/book/opening', '/cover',
-    '/closing', '/notes', '/settings']],
+    '/closing', '/notes', '/water', '/notebook', '/notebook/new', '/companion', '/settings']],
 ];
 export const LAPTOP = { viewport: { width: 1366, height: 599 }, isMobile: false, hasTouch: false };
 export const STILL = { reducedMotion: 'reduce' };
@@ -127,6 +127,23 @@ export const box = (page) => page.getByLabel('Your note');
 export async function write(page, text) {
   await box(page).fill(text);
   await box(page).blur();
+}
+/** Records something of everything for today, so that no page is empty, and gives back a phone that is logged in. */
+export async function filled(who, options) {
+  const context = await phone(who, options);
+  const post = async (path, data) => {
+    const answer = await context.request.post(path, { data, headers: { Origin: site.url } });
+    assert.equal(answer.status(), 200, `${path}: ${await answer.text()}`);
+  };
+  await post('/api/note', { page: 'day-10', text: 'something to find under /notes', rev: 0 });
+  for (const [id, ml] of [['g1'], ['g2'], ['g3', 330]]) await post('/api/water', { id, on: true, ml });
+  await post('/api/mood', { mood: 'good' });
+  for (const [title, time] of [['A glass of warm water', 'morning'], ['Fill the bottle', 'morning'], ['Ten minutes outside', 'any'], ['Phone away at ten', 'evening']]) {
+    await post('/api/rituals', { add: { id: title.replaceAll(' ', ''), title, time } });
+  }
+  await post('/api/ritual', { id: 'Fillthebottle', on: true });
+  await post('/api/page', { id: 'p1', rev: 0, title: 'Questions for the dermatologist', topic: 'Kitchen', link: 'https://example.com/a/rather/long/address', text: 'Two carrots, one onion.' });
+  return context;
 }
 export const press = (page, name) => page.getByRole('button', { name, exact: true }).click();
 export async function logIn(page, who, password = PASSWORD) {

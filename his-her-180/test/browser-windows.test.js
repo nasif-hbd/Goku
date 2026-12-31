@@ -3,7 +3,7 @@
 // the first look, whose pages are built from cards.)
 
 import assert from 'node:assert/strict';
-import { ENGINE, expect, open, PASSWORD, phone as anyPhone, saved, SCREENS, site, STILL, test, write } from './browser.js';
+import { ENGINE, expect, filled, open, PASSWORD, phone as anyPhone, saved, SCREENS, site, STILL, test, write } from './browser.js';
 import { at } from './helpers.js';
 
 /** Every kind of page, and in both books, because each look draws his in another way than hers. */
@@ -121,17 +121,15 @@ for (const [look, name] of [['dahlia', 'Dahlia'], ['coffee', 'Coffee']]) {
   for (const [part, sizes] of [['a phone', WINDOWS.slice(0, 7)], ['a larger screen', WINDOWS.slice(7)]]) {
     test(`${name}: in every window of ${part}, each word is whole and on nothing else`, async () => {
       await site.account('his', PASSWORD);
-      await Promise.all(['his', 'her'].map(async (who) => {
-        const note = await open(await phone(who), '/today');
-        await write(note, 'something to find under /notes');
-        await saved(note);
-      }));
+      await Promise.all(['his', 'her'].map((who) => filled(who)));
       const flaws = [];
       await Promise.all(PAGES.map(async ([who, paths]) => {
         const page = await (await phone(who, STILL)).newPage();
         for (const path of paths) {
           await page.goto(path);
           await page.evaluate(() => document.fonts.ready);
+          // What is folded away has words as well.
+          await page.evaluate(() => { for (const one of document.querySelectorAll('main details')) one.open = true; });
           for (const [width, height] of sizes) {
             await page.setViewportSize({ width, height });
             for (const flaw of await flawsOf(page)) flaws.push(`${who} ${path} at ${width} × ${height}: ${flaw}`);

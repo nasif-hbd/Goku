@@ -32,7 +32,7 @@ ${flowerSwitch(isOn)}</section>
 <div class="buttons"><a class="button quiet" href="/water#reminders">${icon('bell')}Set up reminders</a></div></section>
 <section class="card" id="copy"><p class="caps">Your records</p>
 <h2>Save a copy</h2>
-<p>One file with your coloured days, your ticks and everything you’ve written. Anyone who has the file can read it, so keep it somewhere private.</p>
+<p>One file with everything you’ve recorded and written. Anyone who has the file can read it, so keep it somewhere private.</p>
 <div class="buttons"><button type="button" class="button quiet" data-act="copy" data-parts="${COPY_PARTS}">${icon('file')}Save a copy</button></div>
 <p class="status" role="status"></p></section>
 </div><div>

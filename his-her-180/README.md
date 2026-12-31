@@ -2,9 +2,11 @@
 
 A website for two people who each have a 180-day book, with one page a day. Each of
 them logs in, reads today's page from their own book and colours the day in. The
-open page shows how far both have come. The site has three looks, and each draws the days
-in its own way: as the dots of two flowers, as the petals of one flower for both, or as the
-tiles of the number 180.
+open page shows how far both have come. A water counter with reminders, a mood, one's own
+rituals, a notebook and a companion to ask are there too, each for its owner only.
+
+The site has three looks, and each draws the days in its own way: as the dots of two flowers,
+as the petals of one flower for both, or as the tiles of the number 180.
 
 To put it online in Cloudflare's dashboard, read [START-HERE.md](START-HERE.md). It
 can also be done [with commands](docs/with-commands.md).
@@ -24,8 +26,8 @@ they are missing. Putting the site online needs them.
 
 - **One Cloudflare Worker** renders every page and answers a small JSON API
   (`src/app.js`). There is no front-end framework. `public/record.js` saves what is tapped
-  and typed, `public/account.js` handles passwords, and `public/frame.js` opens the menu and
-  changes the look.
+  and typed, `public/daily.js` everything that isn't a day or a note, `public/account.js`
+  handles passwords, and `public/frame.js` opens the menu and changes the look.
 - **There are three looks**, and every device chooses one (`src/looks.js`). Each has all
   pages and a style of its own:
 
@@ -55,6 +57,14 @@ they are missing. Putting the site online needs them.
 - **Notes** are encrypted, each one for its person and page (`src/seal.js`). Each save
   carries the version it was typed on, so an older copy never replaces a newer one.
   Until the site has a note, it is kept in the browser.
+- **Everything else a person keeps** is in one table, `drawers`: water, mood, rituals, the
+  notebook, conversations and the hours of the reminders (`src/drawers.js`). Each is encrypted
+  like a note. The server makes the changed part of the page, and the browser puts it in place.
+- **Reminders** are Web Push, encrypted for each device (`src/push.js`, `public/reminders.js`).
+  Something has to open `/clock` every five minutes, and then the site sends what is due
+  (`src/reminders.js`).
+- **The companion** is Google's Gemini and needs `GEMINI_API_KEY` (`src/companion.js`). It gets
+  what is asked, and what somebody has recorded today only if they switch that on.
 - **Save a copy** in the settings makes one file with everything a person has recorded
   (`src/copy.js`).
 - **The style and the scripts** have an address that changes when they do, so browsers
@@ -72,6 +82,7 @@ they are missing. Putting the site online needs them.
 | Key for the notes | in the database | a secret of the Worker |
 | To log in the first time | a password for each, made with the zip | a set-up link for each, printed at the end |
 | New set-up link | a line for the database's console | `npm run link` |
+| The clock for the reminders | a second, tiny Worker | the Worker's own cron trigger |
 
 For the dashboard there is one zip. In it, `_worker.js` has everything: the code,
 `public/`, `migrations/` and the two books. A file that is uploaded in the dashboard is
@@ -87,7 +98,8 @@ only count for somebody who has never chosen another, and the settings say so fo
 as that is the case.
 
 The reasons are in [docs/2026-12-25-design.md](docs/2026-12-25-design.md), and what was
-decided while building in [docs/2026-12-25-decisions.md](docs/2026-12-25-decisions.md).
+decided while building in [docs/2026-12-25-decisions.md](docs/2026-12-25-decisions.md). The
+reminders and what came with them are in [docs/2026-12-31-more.md](docs/2026-12-31-more.md).
 
 ## Commands
 
@@ -116,7 +128,8 @@ npx playwright install chromium webkit firefox
 
 They run in Chromium. For Safari's engine or Firefox, set `TEST_BROWSER` to `webkit`
 or `firefox`. Logging in, the first visits after an upload, and saving are tested in
-Garden. With `LOOK` set to `dahlia` or `coffee` the same tests run in that look. The other
+Garden, and so is everything about water, rituals, the notebook, the companion and the
+reminders. With `LOOK` set to `dahlia` or `coffee` the same tests run in that look. The other
 files choose their look themselves:
 
 | File | What it tests |

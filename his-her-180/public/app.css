@@ -73,7 +73,7 @@ h3 { font-size: .9375rem; line-height: 1.45; letter-spacing: -.005em; }
 /* They stay in one piece where a line has room for them. Balancing a title around such a piece breaks it in odd places. */
 em { display: inline-block; max-width: 100%; color: var(--link); font-family: var(--serif); font-style: italic; font-weight: 500; letter-spacing: -.025em; text-wrap-style: balance; }
 h1:has(em), .title:has(em) { text-wrap-style: pretty; }
-.word { display: inline-block; }
+.word { display: inline-block; max-width: 100%; }
 .caps, .kicker, .tag, .label { color: var(--soft); font-size: .75rem; font-weight: 700; line-height: 1.5; letter-spacing: .085em; text-transform: uppercase; }
 .small, .hint, .meta { color: var(--soft); font-size: .8125rem; line-height: 1.5; }
 .lead { font-size: 1rem; line-height: 1.65; }
@@ -689,7 +689,9 @@ summary::-webkit-details-marker { display: none; }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: 0 1rem; }
 form .small { margin-top: .7rem; }
 form select, form textarea { display: block; width: 100%; margin-top: .4rem; border: 1px solid var(--tap); border-radius: .55rem; background: var(--ground); font: inherit; font-size: 1rem; color: inherit; }
-form select { min-height: 3rem; padding: .5rem .85rem; }
+/* An arrow of its own, because the browser's sits right at the edge. It's two lines, drawn as gradients. */
+form select { min-height: 3rem; padding: .5rem 2.4rem .5rem .85rem; appearance: none; background-image: linear-gradient(45deg, transparent 44%, currentColor 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, currentColor 44% 56%, transparent 56%);
+  background-size: .4rem .4rem; background-position: right calc(.95rem + .4rem) center, right .95rem center; background-repeat: no-repeat; }
 form textarea { min-height: 7rem; padding: .85rem 1rem; line-height: 1.7; resize: none; field-sizing: content; }
 form textarea:focus-visible, form select:focus-visible { outline-offset: 1px; border-radius: .55rem; }
 .line { display: flex; gap: .6rem; margin-top: .4rem; }
@@ -699,13 +701,13 @@ form .line .button { margin: 0; }
 .how > p, .how .points { margin-top: .6rem; font-size: .875rem; overflow-wrap: anywhere; }
 .how > p:last-child { margin-bottom: .6rem; }
 .how .points { font-size: .875rem; }
-pre { margin: .6rem 0; padding: .8rem 1rem; overflow-x: auto; border: 1px solid var(--line); border-radius: .55rem; background: var(--card); font-size: .8125rem; line-height: 1.6; tab-size: 2; }
+pre { margin: .6rem 0; padding: .8rem 1rem; overflow-wrap: anywhere; white-space: pre-wrap; border: 1px solid var(--line); border-radius: .55rem; background: var(--card); font-size: .8125rem; line-height: 1.6; tab-size: 2; }
 .card > .buttons + .status, .card > .buttons + .status + .small { margin-top: .8rem; }
 .search { margin-top: 1.1rem; }
 .titles { margin-top: 1rem; list-style: none; }
 .titles li { padding: 1rem 0 1.05rem; border-top: 1px solid var(--line); }
 .titles h3 { font-size: 1rem; }
-.titles h3 a { display: inline-block; margin: -.35rem 0; padding: .35rem 0; color: var(--text); text-decoration: none; }
+.titles h3 a { display: inline-block; max-width: 100%; margin: -.35rem 0; padding: .35rem 0; color: var(--text); text-decoration: none; }
 .titles h3 a:hover { color: var(--link); }
 .titles .small b { margin-right: .5rem; color: var(--link); }
 .start { max-width: 42rem; margin-top: .25rem; color: var(--muted); }
@@ -931,6 +933,13 @@ pre { margin: .6rem 0; padding: .8rem 1rem; overflow-x: auto; border: 1px solid 
   .along .more { grid-area: auto; }
   .row.small, .more-pages .row, .prices div, .head .pager { flex-wrap: wrap; }
   .switch { grid-template-columns: minmax(0, 1fr); }
+  .own li { gap: .4rem; font-size: .8125rem; }
+  .own .take { margin-inline: -.4rem -.8rem; }
+  .line { flex-wrap: wrap; }
+  .stands { padding-inline: .8rem; }
+  .how .points li { padding-left: 1.2rem; }
+  .how pre { margin-inline: -1.2rem 0; padding-inline: .7rem; font-size: .8rem; }
+  form .line input { flex: 1 0 100%; }
   .card { --pad: 1rem; }
   .hero, .cover .hero, .closing .hero, .panel, .footnote { padding-inline: 1rem; }
   .hero { column-gap: 0; }

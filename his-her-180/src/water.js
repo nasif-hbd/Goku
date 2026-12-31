@@ -43,7 +43,7 @@ const steps = (origin) => html`<details class="how"><summary>How to make it tick
     await fetch('${origin}/clock');
   },
 };</code></pre></li>
-<li>In that Worker’s <b>Settings</b>, under <b>Trigger Events</b> or <b>Triggers</b>, add a <b>Cron Trigger</b> with this schedule: <code translate="no">*/5 * * * *</code></li>
+<li>In that Worker’s <b>Settings</b>, under <b>Trigger Events</b> or <b>Triggers</b>, add a <b>Cron Trigger</b> with this schedule: <code class="word" translate="no">*/5 * * * *</code></li>
 </ol>
 <p>It can take a quarter of an hour until it ticks for the first time. Any other service that opens <span class="word" translate="no">${origin}/clock</span> every five minutes does the same.</p></details>`;
 

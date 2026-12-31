@@ -73,6 +73,17 @@ and picture.
 Day 1 is Friday 1 January 2027. Until then the books can be read, and nothing can
 be coloured in yet.
 
+Under **Water**, each of you can turn on reminders to drink, for each phone and computer. The
+site has its own clock for them, so there is nothing else to set up. On an iPhone they only
+work from the Home Screen.
+
+The companion needs a key from Google, which is free at
+https://aistudio.google.com/apikey. This command asks for it:
+
+```bash
+npx wrangler secret put GEMINI_API_KEY
+```
+
 ## Later
 
 **A forgotten password, or a link that is too old.** Open the black window in this
@@ -90,8 +101,8 @@ The new link replaces any older one and lets that person choose a new password.
 Their days and notes stay.
 
 **A copy of what you've recorded.** On the site, open **Settings** and press **Save a
-copy**. You get one file with your coloured days, your ticks and everything you've
-written. Each person can do that for their own book only.
+copy**. You get one file with everything you've recorded and written. Each person can do
+that for their own book only.
 
 **A newer version of the site.** Do steps 2 and 3 in its folder. Days, notes and
 passwords stay.

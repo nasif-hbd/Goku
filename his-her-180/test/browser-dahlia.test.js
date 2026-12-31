@@ -22,14 +22,14 @@ test('all of the menu is in view: at the foot of a phone however far one reads, 
         const [bar, ...links] = await page.evaluate((down) => {
           scrollTo(0, down);
           const nav = document.querySelector('header nav');
-          return [nav, ...nav.querySelectorAll('a')].map((e) => {
+          return [nav, ...nav.querySelectorAll('a')].filter((e) => e.getClientRects().length).map((e) => {
             const { left, right, top, bottom } = e.getBoundingClientRect();
             const [x, y] = [(left + right) / 2, bottom - 14];
             return { left, right, top, bottom, onTop: e.contains(document.elementFromPoint(x, y)) };
           });
         }, down);
         const where = `${who} at ${width} × ${height}, ${down}`;
-        assert.equal(links.length, 6);
+        assert.equal(links.length, width >= 1312 ? 8 : 6, `${where}: the week and the companion only where there is room`);
         assert.ok(isWide ? bar.bottom < 100 : Math.abs(bar.bottom - height) < 1, `${where}: the menu ends at ${bar.bottom}`);
         for (const [i, { left, right, bottom, onTop }] of links.entries()) {
           assert.ok(onTop && left >= 0 && right <= width && bottom <= height, `${where}: entry ${i + 1}`);

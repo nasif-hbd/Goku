@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { createDecipheriv, createECDH, createPublicKey, hkdfSync, randomBytes, verify } from 'node:crypto';
 import { dueAt, nextAfter, timesOf } from '../src/reminders.js';
 import { PLAN } from '../src/plan.js';
+import { convertV4MiniflareOptions, Miniflare } from 'miniflare';
 import { at, DAY, secret, SITE, startApi, UPLOAD } from './helpers.js';
 import { assertSound, tagsOf, textOf } from './html.js';
 
@@ -257,6 +258,29 @@ test('a person has at most ten devices, and the oldest makes room', async () => 
     phones.push(await turnOn(her));
   }
   assert.deepEqual((await tick('2027-01-10 14:00')).sort(), phones.slice(2).map(({ endpoint }) => endpoint).sort());
+});
+
+test('the clock that the guide and the page tell somebody to make opens the site’s address', async () => {
+  const guide = readFileSync(new URL('../START-HERE.md', import.meta.url), 'utf8');
+  const code = /```js\n([^]*?)```/.exec(guide)[1].replace(/^ {3}/gm, '').trim();
+  await api.db.prepare("DELETE FROM keys WHERE name = 'clock'").run();
+  const html = await (await api.get('/water', { cookie: his })).text();
+  assert.ok(html.replaceAll(SITE, 'https://180.ylarena.online').includes(`<code>${code}</code>`), 'both say the same');
+  assert.ok(guide.includes('`*/5 * * * *`'));
+
+  const opened = [];
+  const clock = new Miniflare(convertV4MiniflareOptions({ modules: true, script: code, compatibilityDate: '2026-12-01',
+    outboundService: async (request) => { opened.push([request.method, request.url]); return api.get(new URL(request.url).pathname); } }));
+  try {
+    const phone = await turnOn(her);
+    await api.setNow(at('2027-01-10 14:02'));
+    sent = [];
+    await (await clock.getWorker()).scheduled({ cron: '*/5 * * * *' });
+    assert.deepEqual(opened, [['GET', 'https://180.ylarena.online/clock']]);
+    assert.deepEqual(sent.map(({ url }) => url), [phone.endpoint]);
+  } finally {
+    await clock.dispose();
+  }
 });
 
 test('put online with a few commands, the site has a clock of its own', { skip: UPLOAD && 'an upload can’t have one' }, async () => {

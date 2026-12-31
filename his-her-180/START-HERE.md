@@ -4,7 +4,8 @@ Everything happens in Cloudflare's dashboard, in a browser. You need two things:
 Cloudflare login that has ylarena.online, and `his-her-180-site.zip`. The names in the
 dashboard can differ a little from the ones here.
 
-Is the site online already, and is this a newer zip? Then step 3 is all there is to do.
+Is the site online already, and is this a newer zip? Then step 3 is all there is to do, and
+step 5 once, if you want the water reminders.
 
 ## 1. Make a database
 
@@ -34,14 +35,15 @@ Each book has a password from the start, five words in a row. You get both of th
 the zip. Send the other person theirs privately.
 
 On the site, press **Log in**, choose your book and type its password. That is all that
-either of you has to do.
+either of you has to do. The first time, a page then offers to choose a password of your
+own. Do that, or press **Keep the one I have**.
 
 After that the phone stays logged in for a year, in the browser where you logged in.
 Some apps, such as Messenger, open links in a small browser of their own. Its menu
 has a way to open the link in the phone's own browser. Use that before you log in.
 
-Until you change them, whoever has seen both passwords can open both books. To have one
-that nobody else knows, open **Settings** and choose your own.
+Until you change them, whoever has seen both passwords can open both books. You can choose
+your own at any time later, in **Settings**.
 
 To open the site like an app, choose **Add to Home Screen** in the phone's browser.
 An iPhone may ask for the password once more there. If the old app is still on the
@@ -55,6 +57,53 @@ The site has three looks, with the same pages, days and notes in each: Garden, D
 Coffee. Press **Look** at the top of any page to change between them, and to choose
 **Light** or **Dark**. The same buttons are in **Settings**. Each phone or computer
 remembers its own choice.
+
+## 5. Let it remind you to drink water
+
+The site can send a reminder ten times a day, also while it is closed. For that, something
+has to tell it the time. A site that was uploaded can't do that by itself, so a second, tiny
+program does. You make it once, and never touch it again.
+
+1. In the dashboard, open **Workers & Pages** and create a new **Worker**, not a Pages
+   project. Take the one that says Hello World, name it `his-her-180-clock` and deploy it.
+2. Choose **Edit code**, replace everything there with these lines, and deploy it again:
+
+   ```js
+   export default {
+     async scheduled() {
+       await fetch('https://180.ylarena.online/clock');
+     },
+   };
+   ```
+
+3. In that Worker's **Settings**, under **Trigger Events** or **Triggers**, add a **Cron
+   Trigger**. Its schedule is `*/5 * * * *`.
+4. Wait a quarter of an hour, then open **Water** on the site. It says whether the clock is
+   ticking. If it still isn't, any service that opens `https://180.ylarena.online/clock`
+   every five minutes does the same.
+
+Then each of you opens **Water** on your own phone, logged in, and presses **Turn on for this
+device**. A first reminder comes at once. The hours, and how many a day, are under **Change the
+times** on the same page.
+
+On an iPhone it only works from the Home Screen: add the site there first, open it from
+there, log in and then turn the reminders on. It takes iOS 16.4 or newer.
+
+## 6. Switch the companion on, if you want it
+
+The site has a companion to ask things, which is Google's Gemini. It needs a key from
+Google, which is free. Without one, everything else works.
+
+1. Open https://aistudio.google.com/apikey, log in with a Google account and create an API
+   key. Never send it to anyone.
+2. In the dashboard, open the project that has 180.ylarena.online. Under **Settings**,
+   **Variables and Secrets**, add one of the type **Secret**. Its name is `GEMINI_API_KEY`,
+   and its value is the key.
+3. Do step 3 once more, with the same zip. A project only sees a new key from its next
+   deployment on.
+
+What either of you asks goes to Google, which may use it to make its products better as long
+as the key is a free one. Your notes and your notebook are never sent.
 
 ## Later
 
@@ -83,8 +132,8 @@ and notes stay. It only works once one of you has logged in. Until then, the pas
 that came with the zip are the way in.
 
 **A copy of what you've recorded.** On the site, open **Settings** and press **Save a
-copy**. You get one file with your coloured days, your ticks and everything you've
-written. Each person can do that for their own book only.
+copy**. You get one file with everything you've recorded and written. Each person can do
+that for their own book only.
 
 **A newer version of the site.** Upload its zip as in step 3, and keep that one instead
 of the zip before. Days, notes and passwords stay.
