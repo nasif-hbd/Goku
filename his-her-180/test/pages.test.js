@@ -7,7 +7,7 @@ import { fileAt, folderOf } from '../src/files.js';
 import { DOTS } from '../src/flower.js';
 import { page } from '../src/pages/layout.js';
 import { books } from './fixture.js';
-import { at, SITE, startApi } from './helpers.js';
+import { at, plain, SITE, startApi, WAYS_IN } from './helpers.js';
 import { assertSays, assertSound, bookTexts, crawl, linksOf, nameOf, SWITCH, tagsOf, textOf, typedCells, typedNote } from './html.js';
 
 let api;
@@ -57,7 +57,7 @@ test('the open page shows both flowers and nothing private', async () => {
     await mark(cookie, 4, 'mind');
     await save(cookie, 'day-3', 'a private thought');
   }
-  for (const path of ['/', '/login', '/start']) {
+  for (const path of ['/', ...WAYS_IN, '/start']) {
     const { status, html } = await open(path);
     assert.equal(status, 200);
     assertSound(html, path);
@@ -68,7 +68,7 @@ test('the open page shows both flowers and nothing private', async () => {
       if (said.trim().length < 8 || dates.includes(said)) continue;
       assert.ok(!text.includes(said), `${path} says ${said}`);
     }
-    for (const to of linksOf(html)) assert.ok(['/', '/login'].includes(to), `${path} links to ${to}`);
+    for (const to of linksOf(html)) assert.ok(['/', ...WAYS_IN].includes(plain(to)), `${path} links to ${to}`);
   }
   const { html } = await open('/');
   assert.equal(coloured(html), 2, 'Day 3 in each flower, and not the day that only has a tick');
@@ -232,7 +232,7 @@ test('each kind of page has its title, its look, its name in the bar and its hea
   const last = 'her closing words, after a half-year. Take a break.';
   for (const [now, path, cookie, ...expected] of [
     ['2027-01-10', '/', null, 'his & her 180', 'outside both', undefined, '', '', 'Day 10 Sunday 10 January', 'Sunday 10 January'],
-    ['2027-01-10', '/login', null, 'Log in, his & her 180', 'outside door', undefined, '', '', 'Log in', ''],
+    ['2027-01-10', '/login', null, 'Log in, his & her 180', 'outside door log-in', undefined, '', '', 'Log in', ''],
     ['2027-01-10', '/start', null, 'Choose a password, his & her 180', 'outside door', undefined, '', '', 'Choose a password', ''],
     ['2027-01-10', '/nope', his, 'Not found, his & her 180', 'outside message', undefined, '', '', 'There’s no page here', ''],
     ['2027-01-10', '/cover', his, 'his180', 'his inside cover', 'his', 'his180 The cover', '', 'his cover accent.', 'accent.'],
@@ -728,7 +728,7 @@ test('no file has the address of one from the app that was here before, because 
   const before = ['/app.css', '/app.js', '/theme.js', '/favicon.svg', '/icons/apple-touch-icon.png', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/badge-96.png'];
   const { icons, ...manifest } = JSON.parse(readFileSync(new URL('../public/manifest.json', import.meta.url), 'utf8'));
   const used = icons.map(({ src }) => src);
-  for (const [path, cookie] of [['/'], ['/login'], ['/start'], ['/today', her], ['/settings', his], ['/nope']]) {
+  for (const [path, cookie] of [['/'], ...WAYS_IN.map((path) => [path]), ['/start'], ['/today', her], ['/settings', his], ['/nope']]) {
     const { html } = await open(path, cookie);
     used.push(...tagsOf(html).filter(({ name }) => name === 'link' || name === 'script').map(({ attrs }) => attrs.href ?? attrs.src));
   }

@@ -141,6 +141,16 @@ export async function saltsOf(env) {
   return Object.fromEntries(results.map(({ who, salt }) => [who, salt]));
 }
 
+/**
+ * How far the two accounts are: { salts, missing, fresh }. The missing ones have no password yet, and the fresh ones
+ * still have the one that came with the site, so somebody can sign up for them.
+ */
+export async function accountsOf({ env, given }) {
+  const salts = await saltsOf(env);
+  const both = ['his', 'her'];
+  return { salts, missing: both.filter((who) => !salts[who]), fresh: both.filter((who) => salts[who] && salts[who] === given[who]) };
+}
+
 async function login(context) {
   const { env, now, body, request, onLogin, given } = context;
   if (!fits(body, { who: WHO, key: KEY })) return reply(400);

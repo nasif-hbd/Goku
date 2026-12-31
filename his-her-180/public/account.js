@@ -50,21 +50,44 @@ function show(when) {
 
 const token = location.hash.slice(1);
 
+const NO_COOKIES = 'Your password is right, but this browser keeps no cookies for this site. Allow them, then log in again.';
+
+/** Logs in to the book that is chosen in a form. Returns the answer, and `who` it is about. */
+async function enter({ who, password }) {
+  const pick = [...who].find((radio) => radio.checked);
+  const attempt = async () => post('/api/login', { who: pick.value, key: await keyFrom(password.value, pick.dataset.salt) });
+  let answer = await attempt();
+  if (answer.status === 401 && answer.salt !== pick.dataset.salt) {
+    // The password was changed after this page was opened.
+    pick.dataset.salt = answer.salt;
+    answer = await attempt();
+  }
+  return { ...answer, who: pick.value };
+}
+
 /** What each form does. Returns what to say, or nothing when it goes to another page. */
 const FORMS = {
   async login({ elements, dataset }) {
-    const pick = [...elements.who].find((radio) => radio.checked);
-    const attempt = async () => post('/api/login', { who: pick.value, key: await keyFrom(elements.password.value, pick.dataset.salt) });
-    let answer = await attempt();
-    if (answer.status === 401 && answer.salt !== pick.dataset.salt) {
-      // The password was changed after this page was opened.
-      pick.dataset.salt = answer.salt;
-      answer = await attempt();
-    }
-    if (answer.status === 401) return `That isn’t the password for ${pick.value}180.`;
+    const answer = await enter(elements);
+    if (answer.status === 401) return `That isn’t the password for ${answer.who}180.`;
     if (answer.status !== 200) return whyNot(answer);
-    return await staysLoggedIn(dataset.to) ? location.replace(answer.given ? `/password?to=${dataset.to}` : dataset.to)
-      : 'Your password is right, but this browser keeps no cookies for this site. Allow them, then log in again.';
+    return await staysLoggedIn(dataset.to) ? location.replace(answer.given ? `/password?to=${dataset.to}` : dataset.to) : NO_COOKIES;
+  },
+
+  /** Logs in with the password somebody was given, and then sets their own. */
+  async signup(form) {
+    const { elements, dataset } = form;
+    if (isEasy(elements.new.value)) return EASY;
+    if (elements.new.value.trim() === elements.password.value.trim()) return 'That’s the one you were given. Choose another.';
+    if (dataset.who !== elements.who.value) { // they aren't in yet, or have chosen the other book since
+      const answer = await enter(elements);
+      if (answer.status === 401) return `That isn’t the password that came with ${answer.who}180.`;
+      if (answer.status !== 200) return whyNot(answer);
+      if (!answer.given) return location.replace('/settings#your-password'); // somebody made this account a moment ago
+      if (!await staysLoggedIn(dataset.to)) return NO_COOKIES;
+      dataset.who = answer.who;
+    }
+    return FORMS.own(form);
   },
 
   async own({ elements, dataset }) {
@@ -139,7 +162,7 @@ for (const form of document.querySelectorAll('[data-form]')) {
 }
 
 // Password managers tell the two accounts apart by the hidden name.
-for (const form of document.querySelectorAll('[data-form=login]')) {
+for (const form of document.querySelectorAll('[data-form=login], [data-form=signup]')) {
   const { username, who } = form.elements;
   for (const radio of who) {
     radio.addEventListener('change', () => { username.value = `${radio.value}180`; });

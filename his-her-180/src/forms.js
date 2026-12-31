@@ -2,6 +2,7 @@
 // find their way through it.
 
 import { lockedNote } from './blocks.js';
+import { nameOf } from './document.js';
 import { html } from './html.js';
 import { icon } from './icons.js';
 import { LONGEST_NOTE } from './records.js';
@@ -17,8 +18,19 @@ export const firstPassword = (missing) => (missing.length === 2
   ? html`<p>Neither book has one yet. Each has its own set-up link. Open yours to choose a password.</p>`
   : html`<p>To choose one, open the set-up link you were sent.</p>`);
 
-/** The choice of one of the two books. It can't be chosen before it has a password, whose `salt` public/account.js needs. */
-export const radioFor = (who, salt, id) => html`<input type="radio" name="who" value="${who}"${id && html` id="${id}"`} required${salt ? html` data-salt="${salt}"` : html` disabled`}>`;
+/**
+ * The choice of one of the two books. It can't be chosen before it has a password, whose `salt` public/account.js needs.
+ * Where somebody signs up, `may` says whether they still can.
+ */
+export const radioFor = (who, salt, id, may = true) => html`<input type="radio" name="who" value="${who}"${id && html` id="${id}"`} required${salt && may ? html` data-salt="${salt}"` : html` disabled`}>`;
+
+/**
+ * The login and signing up, side by side. `at` is the one that is open, and `to` where they lead to in the end. A site
+ * that came without passwords has nothing to sign up with: there it's nothing.
+ */
+export const waysIn = ({ given }, at, to) => Boolean(given.his) && html`<nav class="ways-in" aria-label="Log in or sign up">${
+  [['/login', 'Log in'], ['/signup', 'Sign up']].map(([path, label]) => html`<a href="${path}${to !== '/today' && `?to=${to}`}"${at === path && html` aria-current="page"`}>${label}</a>`)}</nav>
+`;
 
 /** The login form, around the choice of a book. `to` is the page it leads to. */
 export const loginForm = (to, choice) => html`<form method="post" data-form="login" data-to="${to}">
@@ -30,6 +42,25 @@ ${passwordBox('password', { label: 'Password' })}
 <button class="button">Log in${icon('forward')}</button>
 </form>
 ${needsScript}`;
+
+/** The form for signing up, around the choice of a book. */
+const signupForm = (to, choice) => html`<form method="post" data-form="signup" data-to="${to}">
+${choice}
+<input class="hide" name="username" autocomplete="username" tabindex="-1" aria-hidden="true">
+${passwordBox('password', { label: 'The password you were given' })}
+${passwordBox('new', { label: 'Your own password, at least 10 characters', isNew: true })}
+<label class="reveal"><input type="checkbox" data-act="reveal"> Show passwords</label>
+<p class="status" role="alert"></p>
+<button class="button">Make my account${icon('forward')}</button>
+</form>
+${needsScript}`;
+
+/** What signing up says and asks. Each account is made once: `fresh` are the ones that somebody can still make. */
+export const signup = (fresh, to, choice) => (fresh.length === 0
+  ? html`<p>Both accounts are made. If one of them is yours, <a href="/login">log in</a>.</p>`
+  : html`${signupForm(to, choice)}
+${fresh.length === 1 && html`<p class="small">${nameOf(fresh[0] === 'his' ? 'her' : 'his')} has an account already. If it’s yours, <a href="/login">log in</a>.</p>`}
+<p class="small">A few words in a row are easy to remember and hard to guess. Only you know the password you choose here.</p>`);
 
 export const forgotten = html`<p class="small">Forgotten your password? Whoever put this site online can send you a link to choose a new one. Your days and notes stay.</p>`;
 

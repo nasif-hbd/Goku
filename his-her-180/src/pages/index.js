@@ -3,7 +3,7 @@
 export { bookPage, closingPage, contentsPage, coverPage } from './book.js';
 export { beforePage, dayPage } from './day.js';
 export { flowerPage } from './flower.js';
-export { loginPage, passwordPage, startPage } from './login.js';
+export { loginPage, passwordPage, signupPage, startPage } from './login.js';
 export { notesPage } from './notes.js';
 export { message, openPage } from './open.js';
 export { roomPage } from './room.js';

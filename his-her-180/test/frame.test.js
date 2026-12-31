@@ -3,7 +3,7 @@
 import { after, before, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { books } from './fixture.js';
-import { at, startApi } from './helpers.js';
+import { at, plain, startApi, WAYS_IN } from './helpers.js';
 import { assertSound, linksOf, tagsOf, textOf } from './html.js';
 
 let api;
@@ -25,7 +25,7 @@ const menuOf = (html) => /<nav class="menu"[^]*?<\/nav>/.exec(html)?.[0] ?? '';
 const says = (markup) => textOf(`<body>${markup}`);
 
 const INSIDE = ['/today', '/day/3', '/day/30', '/day/99', '/week/2', '/week/5', '/flower', '/book', '/book/how', '/book/opening', '/cover', '/closing', '/notes', '/settings'];
-const FOR_ALL = ['/', '/login', '/start', '/nope'];
+const FOR_ALL = ['/', ...WAYS_IN, '/start', '/nope'];
 
 // Light or dark
 
@@ -40,7 +40,7 @@ const lookOf = async (path, cookie) => {
 };
 
 test('pages are light until someone chooses dark on their device', async () => {
-  for (const [path, login] of [['/'], ['/login'], ['/start'], ['/nope'], ['/today', her], ['/settings', his], ['/book/nope', his]]) {
+  for (const [path, login] of [['/'], ...WAYS_IN.map((path) => [path]), ['/start'], ['/nope'], ['/today', her], ['/settings', his], ['/book/nope', his]]) {
     const cookie = (...more) => [login, ...more].filter(Boolean).join('; ');
     const light = { dark: false, theme: '#f7f7f3', sets: [] };
     assert.deepEqual(await lookOf(path, cookie()), light, path);
@@ -107,11 +107,11 @@ test('the menu names the parts that belong to the book: its own choice, or the f
 test('pages that anyone can open have no menu, and lead nowhere but to the first page and the login', async () => {
   for (const path of FOR_ALL) {
     for (const cookie of [undefined, her]) {
-      if (cookie && path === '/login') continue;
+      if (cookie && WAYS_IN.includes(path)) continue;
       const html = await open(path, cookie);
       assertSound(html, path);
       assert.equal(menuOf(html), '', path);
-      for (const to of linksOf(html)) assert.ok(['/', '/login', ...(cookie ? ['/today'] : [])].includes(to), `${path} links to ${to}`);
+      for (const to of linksOf(html)) assert.ok(['/', ...WAYS_IN, ...(cookie ? ['/today'] : [])].includes(plain(to)), `${path} links to ${to}`);
     }
   }
 });

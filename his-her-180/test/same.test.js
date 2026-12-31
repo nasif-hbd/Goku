@@ -12,7 +12,7 @@ import * as coffee from '../src/coffee/index.js';
 import * as dahlia from '../src/dahlia/index.js';
 import * as garden from '../src/pages/index.js';
 import { books } from './fixture.js';
-import { at, startApi } from './helpers.js';
+import { at, plain, startApi, WAYS_IN } from './helpers.js';
 import { assertSays, assertSound, bookTexts, crawl, linksOf, SWITCH, tagsOf, textOf } from './html.js';
 
 /** The looks that came after the first, each with its pages, its font and the cookie of a device that has chosen it. */
@@ -51,7 +51,7 @@ const having = (html, attribute) => tagsOf(html).filter((t) => attribute in t.at
 const has = (tag, name) => (tag.attrs.class ?? '').split(' ').includes(name);
 
 const INSIDE = ['/today', '/day/3', '/day/30', '/day/99', '/week/2', '/week/5', '/flower', '/book', '/book/how', '/book/opening', '/cover', '/closing', '/notes', '/settings', '/water', '/notebook', '/notebook/new', '/companion'];
-const FOR_ALL = ['/', '/login', '/start', '/nope'];
+const FOR_ALL = ['/', ...WAYS_IN, '/start', '/nope'];
 
 // Which look a page has
 
@@ -67,7 +67,7 @@ test('every look has every page of the site', () => {
 });
 
 test('every page has the first look until a device has chosen another', async () => {
-  for (const [path, login] of [['/'], ['/login'], ['/start'], ['/nope'], ['/today', her], ['/settings', his], ['/book/nope', his]]) {
+  for (const [path, login] of [['/'], ...WAYS_IN.map((path) => [path]), ['/start'], ['/nope'], ['/today', her], ['/settings', his], ['/book/nope', his]]) {
     assert.deepEqual(await lookOf(path, all('a=b', login)), ['app.css'], path);
     for (const other of ['hh180-style=', 'hh180-style=garden', 'hh180-style=dahlias', 'hh180-style=cof', 'xhh180-style=coffee', 'other=hh180-style=dahlia', 'hh180-look=coffee']) {
       assert.deepEqual(await lookOf(path, all(login, other)), ['app.css'], `${path} ${other}`);
@@ -76,7 +76,7 @@ test('every page has the first look until a device has chosen another', async ()
 });
 
 inEach('a device that has chosen it gets it on every page, and is told to keep that for a year', async (look, chosen) => {
-  for (const [path, login] of [['/'], ['/login'], ['/start'], ['/nope'], ['/today', her], ['/settings', his], ['/book/nope', his]]) {
+  for (const [path, login] of [['/'], ...WAYS_IN.map((path) => [path]), ['/start'], ['/nope'], ['/today', her], ['/settings', his], ['/book/nope', his]]) {
     // Safari forgets within a week what a script has kept, unless the site says it again.
     assert.deepEqual(await lookOf(path, all(login, chosen)), [`${look}.css`, chosen], path);
     assert.deepEqual(await lookOf(path, all('a=b', chosen, login, DARK)), [`${look}.css`, DARK, chosen], path);
@@ -170,7 +170,7 @@ inEach('the pages that anyone can open let people in the same way', async (look,
       assert.equal(titleOf(second), titleOf(first), `${when}: ${path}`);
       const fields = (html) => tagsOf(part(html, 'form')).filter((t) => t.name === 'input').map(({ attrs: { id: _, ...attrs } }) => attrs);
       assert.deepEqual(fields(second), fields(first), `${when}: ${path}`);
-      for (const to of linksOf(second)) assert.ok(['/', '/login'].includes(to), `${path} links to ${to}`);
+      for (const to of linksOf(second)) assert.ok(['/', ...WAYS_IN].includes(plain(to)), `${path} links to ${to}`);
     }
   };
   await compare('both have a password');
@@ -237,7 +237,7 @@ inEach('the open page says nothing about anybody but the days of those who show 
 });
 
 inEach('no browser translates the names his180 and her180', async (look, chosen) => {
-  for (const [path, cookie] of [['/'], ['/login'], ['/start'], ['/today', her], ['/flower', her], ['/cover', his], ['/settings', her]]) {
+  for (const [path, cookie] of [['/'], ...WAYS_IN.map((path) => [path]), ['/start'], ['/today', her], ['/flower', her], ['/cover', his], ['/settings', her]]) {
     const html = (await open(path, cookie, chosen)).replace(/<title>[^<]*<\/title>/, '');
     const free = html.replace(/<(bdi|b|p|span)\b[^>]*translate="no"[^>]*>[^]*?<\/\1>/g, '').replace(/<[^>]*>/g, '');
     assert.doesNotMatch(free, /\b(?:his|her)\s*180\b/, path);
@@ -399,7 +399,7 @@ test('the styles ask nothing of other sites, and all their files are there', () 
 inEach('a page asks for its own style and font first, and for the same scripts as in the first look', async (look, chosen) => {
   const filesOf = (html) => tagsOf(html).filter((t) => t.name === 'link' || t.name === 'script').map(({ attrs }) => attrs.href ?? attrs.src);
   const swap = (files) => files.map((file) => file.replace(/\bapp\.css$/, `${look}.css`).replace('/dm-sans.', `/${LATER[look].font}.`));
-  for (const [path, cookie] of [['/'], ['/login'], ['/start'], ['/nope'], ['/today', her], ['/settings', his]]) {
+  for (const [path, cookie] of [['/'], ...WAYS_IN.map((path) => [path]), ['/start'], ['/nope'], ['/today', her], ['/settings', his]]) {
     const [first, second] = [filesOf(await open(path, cookie)), filesOf(await open(path, cookie, chosen))];
     assert.deepEqual(second, swap(first), path);
     assert.notDeepEqual(second, first, path);

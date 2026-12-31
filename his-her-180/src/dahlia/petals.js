@@ -143,3 +143,18 @@ const AGAIN = sign('<use href="#emblem"/>');
 
 /** A small flower that has fewer petals. The second one on a page is a copy of the first. */
 export const emblem = (again = false) => (again ? AGAIN : FIRST);
+
+// More flowers for the login
+
+const FEW = [5, 8, 11, 14, 17];
+const BLOOM = FEW.map((count, i) => {
+  const tip = 28 + i * 18;
+  const foot = Math.max(tip - 34, 2);
+  return { i, count, shape: petal(`b${i}`, foot, tip, 2 * (foot + (tip - foot) * 0.66) * Math.tan(radians(180 / count)) * 1.08, { blunt: 0.4, fold: [0.2, 0.44] }) };
+});
+const COPIES = ['cobalt', 'cherry', 'lilac', 'coral', 'cream'];
+
+/** Five of another kind, each in a colour of its own. They lie at the edge of the page, behind everything else. */
+export const bed = html`<div class="bed" aria-hidden="true">${raw(COPIES.map((colour, n) => `<svg class="${colour}" viewBox="-101 -101 202 202">${n ? '<use href="#bloom"/>'
+  : `<defs>${BLOOM.map(({ shape }) => shape).join('')}</defs><g id="bloom">${BLOOM.toReversed().map(({ i, count }) => `<g class="b${i}">${
+    Array.from({ length: count }, (_, j) => `<use href="#b${i}" transform="rotate(${short((j + i % 2 / 2) * 360 / count)})"/>`).join('')}</g>`).join('')}<circle class="b5" r="7"/></g>`}</svg>`).join(''))}</div>`;

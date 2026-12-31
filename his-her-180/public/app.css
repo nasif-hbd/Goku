@@ -590,18 +590,57 @@ article h2 a:hover { color: var(--link); }
 .garden .plant { width: auto; height: min(20rem, 42vh, 78vw); min-height: min(11rem, 78vw); margin-bottom: -1.6rem; transform: rotate(2deg); transform-origin: 50% 94%; }
 .garden .her .plant { transform: rotate(-2deg); }
 
-/* Logging in: what the site is on one side, and what to type on the other */
-.door main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+/* The ways in: a meadow from edge to edge, and what to type on a card that stands in it. Its day begins, and its night
+   has a moon. The five colours of its flowers are c1 to c5. */
+.door {
+  --sky: linear-gradient(#a9d8ef, #cfe6ee 34%, #fbe6cd 62%, #f9c9c4); --sun: #ffd25e; --glow: #ffe9a866;
+  --h1: #b9d6a6; --h2: #93c287; --h3: #5fa06c; --h4: #3f8158; --stalk: #2f6b48; --tint: #ffe3a1; --tint-2: #ffd0da;
+  --c1: #ff7a66; --c2: #ffc531; --c3: #b18cf0; --c4: #4f8ff0; --c5: #ff86b5; --fill: #b8325f; --pressed: #9c264e; --on-fill: #fff; --accent: #b8325f; --link: #a32a53;
+  background: var(--sky);
+}
+.dark .door {
+  --sky: linear-gradient(#141a3d, #2b2458 40%, #5a3a72 68%, #a35a78); --sun: #fdf1cf; --glow: #fdf1cf26;
+  --h1: #3d4a68; --h2: #2f4d5c; --h3: #20443f; --h4: #17332f; --stalk: #3f7a62; --tint: #3d3a78; --tint-2: #54306e;
+  --c1: #ff8d78; --c2: #ffd257; --c3: #b79bf6; --c4: #74abff; --c5: #ff97c1; --fill: #ff9cbd; --pressed: #ffb4cd; --on-fill: #2c0f1c; --accent: #ff9cbd; --link: #ffb1cb;
+  --card: #25244a; --ground: #191936; --line: #46447a; --tap: #8f8cc4; --muted: #cfcde8; --soft: #bab7dc;
+}
+.dark .door { background: var(--sky); }
+.meadow { position: absolute; z-index: -1; left: 0; bottom: 0; width: 100%; height: 100%; }
+/* The two flowers of the books are the strongest of all. */
+.door .his { --petal: #ffd45c; --petal-edge: #f79a1e; --lit: #a35200; --heart: #e8447c; } .door .her { --petal: #ff9ec4; --petal-edge: #ec4483; --lit: #8d0f46; --heart: #ffd45c; }
+.dark .door .his { --petal: #ffd76a; --petal-edge: #ef8f25; } .dark .door .her { --petal: #ffa6ca; --petal-edge: #d93c7b; }
+.door .leaves { fill: var(--stalk); } .door .vein { stroke: #fff; }
+.sun { fill: var(--sun); } .glow { fill: var(--glow); }
+.stars { display: none; fill: #fdf1cf; } .dark .stars { display: block; }
+.h1 { fill: var(--h1); } .h2 { fill: var(--h2); } .h3 { fill: var(--h3); } .h4 { fill: var(--h4); }
+.c1 { fill: var(--c1); --eye: #ffe08a; } .c2 { fill: var(--c2); --eye: #b85a12; } .c3 { fill: var(--c3); --eye: #ffe08a; } .c4 { fill: var(--c4); --eye: #fff3c4; } .c5 { fill: var(--c5); --eye: #ffe08a; }
+.eye { fill: var(--eye); }
+.stalk { fill: none; stroke: var(--stalk); stroke-width: 5; stroke-linecap: round; }
+.blade { fill: var(--stalk); }
+
+.door main { position: relative; z-index: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .door .bar { position: absolute; inset: 0 0 auto; }
-.story { display: flex; flex-direction: column; min-width: 0; padding: calc(9rem + env(safe-area-inset-top)) 3.5rem 0 calc(var(--edge) + env(safe-area-inset-left)); background: var(--hero); }
-.story .title { max-width: 30rem; font-size: 3rem; line-height: 1.16; letter-spacing: -.045em; }
-@media (min-height: 35rem) { .story .garden { position: sticky; bottom: 0; } } /* it stays in view on a long page */
-.story p:not(.title) { margin-top: 1rem; color: var(--muted); }
-.way-in { display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: calc(6rem + env(safe-area-inset-top)) calc(var(--edge) + env(safe-area-inset-right)) 3rem var(--edge); background: var(--card); }
-.way-in > * { width: 100%; max-width: 25rem; margin-inline: auto; }
-.door h1 { margin-bottom: 1.2rem; font-size: 2.125rem; line-height: 1.2; letter-spacing: -.036em; }
-.way-in > p { color: var(--muted); }
-.way-in > .small { margin-top: 1.6rem; color: var(--soft); text-wrap-style: balance; }
+.story { display: flex; flex-direction: column; min-width: 0; padding: calc(8.2rem + env(safe-area-inset-top)) 2rem 0 calc(var(--edge) + env(safe-area-inset-left)); }
+.story .title { max-width: 30rem; font-size: 3.4rem; line-height: 1.1; letter-spacing: -.045em; }
+.story em { color: var(--link); }
+.story p:not(.title) { margin-top: .9rem; font-size: 1.0625rem; }
+.story .garden { order: 1; padding: 1rem 0 0; gap: 0; }
+.way-in { display: flex; flex-direction: column; justify-content: center; align-items: center; min-width: 0; padding: calc(5rem + env(safe-area-inset-top)) calc(var(--edge) + env(safe-area-inset-right)) 2rem 1rem; }
+.way-in .card { width: 100%; max-width: 27.5rem; padding: 1.7rem 1.9rem 1.6rem; border: 0; border-radius: 1.6rem; box-shadow: 0 1.2rem 3rem #1a24402e; }
+.door h1 { margin-bottom: 1.1rem; font-size: 2.125rem; line-height: 1.2; letter-spacing: -.036em; }
+.way-in .card > p { color: var(--muted); }
+.way-in .card > .small { margin-top: 1.1rem; color: var(--soft); text-wrap-style: balance; }
+.ways-in { display: grid; grid-template-columns: 1fr 1fr; gap: .25rem; margin-bottom: 1.3rem; padding: .3rem; border-radius: 1rem; background: var(--ground); }
+.ways-in a { display: flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: .3rem .5rem; border-radius: .75rem; color: var(--muted); font-size: 1.0625rem; font-weight: 700; text-align: center; text-decoration: none; }
+.ways-in a:hover { color: var(--text); }
+.ways-in [aria-current] { background: var(--card); color: var(--link); box-shadow: 0 .15rem .5rem #1a24401f; }
+.dark .ways-in [aria-current] { background: var(--line); }
+.door .pick.his span { background: var(--tint); } .door .pick.her span { background: var(--tint-2); }
+.log-in .pick input:checked + span { box-shadow: 0 0 0 2px var(--accent); }
+.log-in .pick input:disabled + span { filter: grayscale(1); }
+/* The flower of the book that is chosen stands up tall, and the other one makes room. */
+.log-in:has(.his input:checked) .garden .her .plant, .log-in:has(.her input:checked) .garden .his .plant { transform: translateY(24%) scale(.82); }
+.log-in:has(.his input:checked) .garden .his .plant, .log-in:has(.her input:checked) .garden .her .plant { transform: scale(1.06); }
 form label { display: block; margin-top: 1.1rem; font-size: .875rem; font-weight: 700; }
 form input:not([type=radio], [type=checkbox], .hide) { display: block; width: 100%; min-height: 3rem; margin-top: .4rem; padding: .5rem .95rem; border: 1px solid var(--tap); border-radius: .55rem; background: var(--ground); font-size: 1rem; }
 form input:focus-visible { outline-offset: 1px; border-radius: .55rem; }
@@ -889,6 +928,8 @@ pre { margin: .6rem 0; padding: .8rem 1rem; overflow-wrap: anywhere; white-space
   .cover .hero, .closing .hero { display: block; min-height: 0; padding: 1.7rem 1.45rem 0; }
   .cover h1, .closing h1 { font-size: 2.25rem; }
   .cover .plant { width: min(12.5rem, 100%); margin: 1.8rem auto -3rem; }
+  .sun, .glow { display: none; } /* it would shine through the words */
+  .ways-in a { padding-inline: .1rem; font-size: 1rem; white-space: nowrap; }
   .closing .flower { width: min(16rem, 80%); margin: 2.2rem auto -1.2rem; }
   .end { grid-template-columns: 1fr; justify-items: center; }
 
@@ -899,12 +940,17 @@ pre { margin: .6rem 0; padding: .8rem 1rem; overflow-wrap: anywhere; white-space
   .flowers .flower { width: 100%; }
   .message h1 { font-size: 2.1rem; }
   .door main { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
-  .story { position: relative; padding: calc(4.9rem + env(safe-area-inset-top)) var(--edge) 1.5rem; overflow: hidden; }
-  .story .title { max-width: 14.5rem; font-size: 1.625rem; line-height: 1.25; }
+  .door, .dark .door { background: var(--h4); }
+  .story { position: relative; z-index: 0; height: calc(14.6rem + env(safe-area-inset-top)); padding: calc(4.6rem + env(safe-area-inset-top)) var(--edge) 0; overflow: hidden; background: var(--sky); }
+  .story .title { max-width: 14.5rem; font-size: 1.625rem; line-height: 1.2; }
   .story p:not(.title) { display: none; }
-  .story .garden { position: absolute; right: .9rem; bottom: 0; padding: 0; gap: .1rem; }
-  .story .garden .plant { height: 7.6rem; min-height: 0; margin-bottom: -.8rem; } /* ends below the switch */
-  .way-in { justify-content: flex-start; padding: 1.8rem var(--edge) 2.5rem; }
+  .meadow { left: -46%; bottom: -3.4rem; width: 192%; height: 12.5rem; overflow: visible; }
+  .sun, .glow { transform: translate(170px, -120px); }
+  .story .garden { position: absolute; right: .6rem; bottom: -.4rem; padding: 0; }
+  .story .garden .plant { height: 8.4rem; min-height: 0; margin-bottom: 0; }
+  .way-in { justify-content: flex-start; margin-top: -1rem; padding: 0 .7rem calc(1.2rem + env(safe-area-inset-bottom)); z-index: 1; }
+  .way-in .card { max-width: none; padding: 1.1rem 1.1rem 1.3rem; border-radius: 1.4rem; }
+  .ways-in { margin-bottom: 1rem; }
   .door h1 { font-size: 1.75rem; margin-bottom: 1rem; }
 }
 @media (max-width: 24rem) { .inside .look-switch summary { padding: .3rem .55rem; border-color: transparent; background: none; } }
@@ -919,7 +965,6 @@ pre { margin: .6rem 0; padding: .8rem 1rem; overflow-wrap: anywhere; white-space
   .where { width: 5rem; margin-right: .5rem; }
   .nights { font-size: .75rem; }
   .story .title { max-width: 9.5rem; } /* a line for each thing it names, beside the flowers */
-  .story .garden .plant { height: 7.4rem; }
 }
 @media (max-width: 22.3rem) { /* the picture says it where there is no room for the word */
   .inside .look-switch summary span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

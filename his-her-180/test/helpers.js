@@ -33,6 +33,10 @@ export function migrations(files = readdirSync(path('../migrations')).sort()) {
  * dashboard instead, see src/upload.js. It has to do the same.
  */
 export const UPLOAD = process.env.EDITION === 'upload';
+/** Where people get in. One can only sign up where the site came with passwords. */
+export const WAYS_IN = UPLOAD ? ['/login', '/signup'] : ['/login'];
+/** An address without what it asks for. */
+export const plain = (to) => to.split('?')[0];
 /** What opens that file: the key of the books, and the password that each of the two begins with. */
 export const KEYS = newKeys();
 

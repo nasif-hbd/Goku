@@ -5,7 +5,7 @@ import { after, before, test as run } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { PHOTO_DAYS } from '../src/calendar.js';
-import { at, startApi } from './helpers.js';
+import { at, plain, startApi, WAYS_IN } from './helpers.js';
 import { assertSays, assertSound, bookTexts, crawl, linksOf, tagsOf, textOf, typedCells } from './html.js';
 
 const place = (who) => new URL(`../private/${who}.json`, import.meta.url);
@@ -88,10 +88,10 @@ test('neither can open a page that only the other’s book has', async () => {
 test('without a login nothing of the books can be read', async () => {
   const said = ['his', 'her'].flatMap((who) => textsIn(books[who]))
     .filter((text) => text.trim().length > 12 && !/^\w+day \d+ \w+$/.test(text));
-  for (const path of ['/', '/login', '/start', '/no-such-page']) {
+  for (const path of ['/', ...WAYS_IN, '/start', '/no-such-page']) {
     const html = await (await api.get(path)).text();
     for (const text of said) assert.ok(!textOf(html).includes(text), `${path} says ${text}`);
-    for (const to of linksOf(html)) assert.ok(['/', '/login'].includes(to), `${path} links to ${to}`);
+    for (const to of linksOf(html)) assert.ok(['/', ...WAYS_IN].includes(plain(to)), `${path} links to ${to}`);
   }
   for (const who of ['his', 'her']) {
     const paths = bookTexts(books[who]).map(([path]) => path);

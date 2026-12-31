@@ -100,7 +100,7 @@ export function createApp({ bookOf, now = Date.now, onLink = async () => true, o
     const path = url.pathname;
     const look = pagesFor(request);
     const make = memberPage(path);
-    if (!make && !['/', '/login', '/start', '/password'].includes(path)) return show(request, env, look.message(lost), 404);
+    if (!make && !['/', '/login', '/signup', '/start', '/password'].includes(path)) return show(request, env, look.message(lost), 404);
     const time = now();
     const me = await accounts.session(request, env, time);
     const context = { env, now: time, me, given, origin: url.origin, query: url.searchParams };
@@ -109,7 +109,9 @@ export function createApp({ bookOf, now = Date.now, onLink = async () => true, o
 
     if (path === '/') return show(request, env, await look.openPage(context));
     if (path === '/start') return show(request, env, look.startPage());
-    if (path === '/login') return me ? goTo(to) : show(request, env, await look.loginPage(context, to));
+    if (['/login', '/signup'].includes(path) && me) return goTo(to);
+    if (path === '/login') return show(request, env, await look.loginPage(context, to));
+    if (path === '/signup') return given.his ? show(request, env, await look.signupPage(context, to)) : goTo('/login');
     if (!me) return goTo(`/login?to=${encodeURIComponent(path)}`);
     if (path === '/password') return await accounts.canChoose(context) ? show(request, env, look.passwordPage(context, to)) : goTo('/settings#your-password');
     const page = await make(look, { ...context, book: await bookOf(env, me.who) });

@@ -500,13 +500,22 @@ pre { margin-top: .6rem; padding: 1rem 1.1rem; overflow-wrap: anywhere; white-sp
 fieldset { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 11rem)); gap: 1rem; min-width: 0; margin-top: 1.3rem; border: 0; }
 fieldset input { position: absolute; left: 25%; top: 50%; opacity: 0; }
 fieldset input + input { left: 75%; }
-.pick { position: relative; z-index: 1; overflow: hidden; display: flex; align-items: center; justify-content: center; background: var(--blank); color: var(--ink); font-size: 1.5rem; font-weight: 700; letter-spacing: -.02em; cursor: pointer; }
-.pick::after { content: ''; padding-bottom: 100%; } /* as high as it is wide: with aspect-ratio, Safari wouldn't have the name in the middle before 2024 */
-.pick.her { border-radius: 50%; }
-.pick::before { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--done); transform: translateY(101%); }
-#his:checked ~ .pick.his, #her:checked ~ .pick.her { color: var(--on-done); }
-#his:checked ~ .pick.his::before, #her:checked ~ .pick.her::before { transform: none; }
-#his:disabled ~ .pick.his, #her:disabled ~ .pick.her { background: var(--later); color: var(--soft); font-weight: 500; cursor: default; }
+.pick { --k1: #4a3020; --k2: #8a6143; --k3: #c89f72; --k4: #f8efe2; position: relative; z-index: 1; color: #000; font-size: 1.5rem; font-weight: 700; letter-spacing: -.02em; cursor: pointer; }
+.pick.her { --k1: #6b3a22; --k2: #b0703f; --k3: #e0b98a; --k4: #fff6ea; border-radius: 50%; }
+.dark .pick { --k1: #f1e6d7; --k2: #cfae86; --k3: #94683f; --k4: #1c120b; color: #fff; } .dark .pick.her { --k1: #fbe3c8; --k2: #dca06a; --k3: #9a5a30; --k4: #22120a; }
+#his:checked ~ .pick.his, #her:checked ~ .pick.her { --k1: #d9b98f; --k2: #a87243; --k3: #5c3a24; --k4: #1c120b; color: #fff; }
+.dark #his:checked ~ .pick.his, .dark #her:checked ~ .pick.her { --k1: #7a4d2c; --k2: #b98350; --k3: #e2c49c; --k4: #fff; color: #000; }
+#his:disabled ~ .pick.his, #her:disabled ~ .pick.her { --k1: var(--later); --k2: var(--later); --k3: var(--later); --k4: var(--later); color: var(--soft); font-weight: 500; cursor: default; }
+.pick svg { width: 100%; height: auto; }
+.pick bdi { position: absolute; left: 0; right: 0; top: 61%; line-height: 1; text-align: center; transform: translateY(-50%); }
+.k1 { fill: var(--k1); } .k2 { fill: var(--k2); } .k3 { fill: var(--k3); } .k4 { fill: var(--k4); }
+/* Logging in and signing up, side by side */
+.ways-in { display: flex; gap: min(1.6rem, 6vw); }
+.log-in .ways-in { margin-inline: calc(var(--left) * -1) calc(var(--right) * -1); padding: calc(var(--head) + .8rem + env(safe-area-inset-top)) var(--right) 0 var(--left); background: linear-gradient(var(--page) calc(var(--head) + env(safe-area-inset-top)), var(--ground) 0); }
+.log-in .ways-in ~ form .stage { padding-top: 1.3rem; }
+.ways-in a { display: flex; align-items: center; min-height: 2.75rem; border-bottom: .2rem solid transparent; color: var(--soft); font-size: min(1.35rem, 9vw); font-weight: 700; letter-spacing: -.02em; line-height: 1.2; white-space: nowrap; text-decoration: none; }
+.ways-in a:hover { border-color: var(--tap); }
+.ways-in [aria-current] { border-color: var(--done); color: var(--ink); }
 #his:enabled ~ .pick.his:hover bdi, #her:enabled ~ .pick.her:hover bdi { text-decoration: underline; text-underline-offset: .16em; text-decoration-thickness: .08em; }
 #his:focus-visible ~ .pick.his, #her:focus-visible ~ .pick.her { outline: .19rem solid var(--ink); outline-offset: .19rem; }
 .log-in form > label:not(.reveal) { margin-top: 1.7rem; }
@@ -604,7 +613,10 @@ h1 em[translate=no] { display: block; font-size: min(1em, 9.8vw); white-space: n
   .outside { background: linear-gradient(90deg, var(--ground) 50%, var(--page) 50%); }
   .log-in main, .message main, .door main { position: relative; display: grid; align-content: center; min-height: 100vh; padding: calc(var(--head) + .5rem) var(--right) 2rem calc(50% + var(--pad)); }
   .log-in .stage, .message .stage, .door .stage { grid-area: auto; position: absolute; inset: 0 50% auto 0; display: grid; align-content: center; height: 100vh; min-height: 21rem; margin: 0; padding: var(--head) var(--edge) 1rem var(--left); }
-  fieldset { grid-template-columns: repeat(2, minmax(0, 14rem)); }
+  .log-in .ways-in { margin: 0 0 1.7rem; padding: 0; background: none; }
+  .log-in .ways-in ~ form .stage { padding-top: var(--head); }
+  fieldset { grid-template-columns: repeat(2, minmax(0, min(18rem, 100vh - 15rem))); }
+  .pick { font-size: 1.75rem; }
   .log-in form > label:first-of-type { margin-top: 0; }
   .log-in form .button { width: auto; min-width: 12rem; }
   .message .stage .tiles, .door:not(.log-in) .stage .tiles { width: min(100%, 60vh); }
@@ -704,8 +716,8 @@ h1 em[translate=no] { display: block; font-size: min(1em, 9.8vw); white-space: n
   html { scroll-behavior: smooth; }
   .button, .label, .tick, .cell, .moods button, .choices button, .top nav a, .tile, [role=switch]::before, [role=switch]::after { transition: .2s ease; transition-property: color, background-color, fill, stroke, transform; }
   .level { transition: transform 1.1s cubic-bezier(.35, .05, .25, 1); }
-  .pick::before { transition: transform .5s cubic-bezier(.35, .05, .25, 1); }
-  .pick { transition: color .3s ease .1s; }
+  .pick rect, .pick circle { transition: fill .35s ease; }
+  .pick { transition: color .3s ease; }
   .all .here { transition: fill .3s ease .6s; }
 
   /* From page to page only what is different changes. */

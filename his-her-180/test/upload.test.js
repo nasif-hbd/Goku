@@ -232,6 +232,57 @@ test('without a database of its own it says how to get one, and changes nothing'
   }
 });
 
+const STYLES = ['garden', 'dahlia', 'coffee'];
+
+test('signing up asks for the password one was given and for one of one’s own', async () => {
+  const site = await start();
+  for (const style of STYLES) {
+    const html = await (await site.get('/signup?to=/week/2', { cookie: `hh180-style=${style}` })).text();
+    assertSound(html, `${style} /signup`);
+    const tags = tagsOf(html);
+    assert.deepEqual(tags.filter((t) => t.name === 'form').map(({ attrs }) => [attrs['data-form'], attrs['data-to']]), [['signup', '/week/2']]);
+    assert.deepEqual(tags.filter((t) => t.name === 'input').map(({ attrs }) => [attrs.type, attrs.name ?? attrs['data-act'], attrs.value, attrs.autocomplete, 'disabled' in attrs]), [
+      ['radio', 'who', 'his', undefined, false], ['radio', 'who', 'her', undefined, false],
+      [undefined, 'username', undefined, 'username', false],
+      ['password', 'password', undefined, 'current-password', false], ['password', 'new', undefined, 'new-password', false],
+      ['checkbox', 'reveal', undefined, undefined, false],
+    ], style);
+    assert.match(textOf(html), /The password you were given .*Your own password, at least 10 characters/, style);
+  }
+});
+
+test('the login and signing up lead to each other, and keep where somebody wanted to go', async () => {
+  const site = await start();
+  for (const style of STYLES) {
+    for (const [path, here, other] of [['/login', '/login', '/signup'], ['/signup?to=/week/2', '/signup?to=/week/2', '/login?to=/week/2'], ['/signup?to=//example.com', '/signup', '/login']]) {
+      const tags = tagsOf(await (await site.get(path, { cookie: `hh180-style=${style}` })).text()).filter((t) => t.name === 'a').map(({ attrs }) => [attrs.href, attrs['aria-current']]);
+      assert.ok(tags.some(([to, current]) => to === here && current === 'page'), `${style} ${path}`);
+      assert.ok(tags.some(([to, current]) => to === other && !current), `${style} ${path}`);
+    }
+  }
+  const cookie = await site.logIn('her');
+  const response = await site.get('/signup?to=/day/3', { cookie });
+  assert.deepEqual([response.status, response.headers.get('Location')], [303, '/day/3'], 'whoever is logged in goes on');
+});
+
+test('an account is made once, and then the page says so', async () => {
+  const site = await start();
+  await site.changePassword(await site.logIn('his'), keys.his, 'words of his own');
+  for (const style of STYLES) {
+    const html = await (await site.get('/signup', { cookie: `hh180-style=${style}` })).text();
+    assertSound(html, `${style} /signup`);
+    assert.deepEqual(tagsOf(html).filter((t) => t.attrs.type === 'radio').map(({ attrs }) => [attrs.value, 'disabled' in attrs]), [['his', true], ['her', false]], style);
+    assert.match(textOf(html), /his180 has an account already/, style);
+  }
+  await site.changePassword(await site.logIn('her'), keys.her, 'words of her own');
+  for (const style of STYLES) {
+    const html = await (await site.get('/signup', { cookie: `hh180-style=${style}` })).text();
+    assertSound(html, `${style} /signup`);
+    assert.match(textOf(html), /Both accounts are made/, style);
+    assert.equal(tagsOf(html).filter((t) => t.name === 'form').length, 0, style);
+  }
+});
+
 test('from the first visit on both just log in, with the passwords that came with the site', async () => {
   const site = await start();
   const hasMore = /no password yet|set-up|\bzip\b/i;
@@ -628,7 +679,8 @@ test('it answers the same as the site that a command puts online', async () => {
               : method === 'GET' ? await site.get(print(path, name), options)
                 : await site.send(method, print(path, name), options);
             const headers = Object.fromEntries([...response.headers].filter(([h]) => !['date', 'etag', 'content-length', 'content-encoding', 'transfer-encoding', 'cf-cache-status', 'connection', 'keep-alive'].includes(h)));
-            const body = Buffer.from(await response.arrayBuffer()).toString('latin1').replaceAll(`/files/${name}/`, '/files/PRINT/');
+            const body = Buffer.from(await response.arrayBuffer()).toString('latin1').replaceAll(`/files/${name}/`, '/files/PRINT/')
+              .replace(/<nav class="ways-in"[^]*?<\/nav>\n/, '').replace('<h1 class="hide">Log in', '<h1>Log in'); // one can only sign up here
             return response.status === 405 ? { status: 405, body } : { status: response.status, headers, body };
           }));
           assert.deepEqual(mine, theirs, `${method} ${path}${signedIn ? ', logged in' : ''} ${chosen ?? ''}`);

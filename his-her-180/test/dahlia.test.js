@@ -5,7 +5,7 @@ import { after, before, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DAYS, PHOTO_DAYS } from '../src/calendar.js';
-import { at, startApi } from './helpers.js';
+import { at, startApi, WAYS_IN } from './helpers.js';
 import { linksOf, nameOf, SWITCH, tagsOf, textOf } from './html.js';
 
 let api;
@@ -35,7 +35,7 @@ const coloured = (html) => tagsOf(html).filter((t) => t.name === 'use' && has(t,
 const drawing = (html, name) => new RegExp(`<svg class="${name}"[^]*?</svg>`).exec(html)?.[0] ?? '';
 
 const INSIDE = ['/today', '/day/3', '/day/30', '/day/99', '/week/2', '/week/5', '/flower', '/book', '/book/how', '/book/opening', '/cover', '/closing', '/notes', '/settings'];
-const FOR_ALL = ['/', '/login', '/start', '/nope'];
+const FOR_ALL = ['/', ...WAYS_IN, '/start', '/nope'];
 
 const style = readFileSync(new URL('../public/dahlia.css', import.meta.url), 'utf8').replace(/\/\*[^]*?\*\//g, '');
 

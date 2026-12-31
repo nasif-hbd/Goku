@@ -7,7 +7,7 @@
 import { after, afterEach, before, beforeEach, test as run } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { at } from './helpers.js';
+import { at, WAYS_IN } from './helpers.js';
 import { startSite } from './site.js';
 
 const need = createRequire(import.meta.url);
@@ -77,7 +77,7 @@ after(async () => {
 
 /** Every kind of page: for everyone, and in a book. */
 export const SCREENS = [
-  [null, ['/', '/login', '/start', '/nothing-here']],
+  [null, ['/', ...WAYS_IN, '/start', '/nothing-here']],
   ['her', ['/today', '/day/9', '/day/30', '/day/180', '/week/2', '/flower', '/book', '/book/how', '/book/opening', '/cover',
     '/closing', '/notes', '/water', '/notebook', '/notebook/new', '/companion', '/settings']],
 ];

@@ -149,7 +149,7 @@ test('a wrong password says so, and the right one opens the page that was asked 
 
   // All of it with the keyboard, from the top of the page.
   const first = page.locator('[name=who]').first();
-  for (let i = 0; i < 4 && !await first.evaluate((radio) => radio === document.activeElement); i++) await page.keyboard.press('Tab');
+  for (let i = 0; i < 6 && !await first.evaluate((radio) => radio === document.activeElement); i++) await page.keyboard.press('Tab');
   await expect(first).toBeFocused();
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('[name=username]')).toHaveValue('her180');

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DAYS } from '../src/calendar.js';
 import { cup, number, sign, tiles } from '../src/coffee/numbers.js';
-import { at, startApi } from './helpers.js';
+import { at, startApi, WAYS_IN } from './helpers.js';
 import { linksOf, SWITCH, tagsOf, textOf } from './html.js';
 
 let api;
@@ -37,7 +37,7 @@ const coloured = (html) => tagsOf(html).filter((t) => has(t, 'tile') && has(t, '
 const drawings = (html, name) => html.match(new RegExp(`<svg class="${name}"[^]*?</svg>`, 'g')) ?? [];
 
 const INSIDE = ['/today', '/day/3', '/day/30', '/day/99', '/week/2', '/week/5', '/flower', '/book', '/book/how', '/book/opening', '/cover', '/closing', '/notes', '/settings'];
-const FOR_ALL = ['/', '/login', '/start', '/nope'];
+const FOR_ALL = ['/', ...WAYS_IN, '/start', '/nope'];
 
 // The open page
 
