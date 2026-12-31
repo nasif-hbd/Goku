@@ -462,13 +462,13 @@ form .reveal { display: flex; align-items: center; gap: .6rem; min-height: 2.75r
 .parts a { padding: .42rem .95rem; border: 1px solid var(--edge); border-radius: 99px; background: var(--card); color: var(--text); font-size: .9rem; font-weight: 500; }
 .parts a:not([class]):hover { border-color: var(--text); text-decoration: none; }
 .parts [aria-current] { border-color: var(--text); background: var(--text); color: var(--page); font-weight: 600; }
-article { position: relative; display: flow-root; padding: 0 0 1.25rem 2.2rem; }
-article::before { content: ''; position: absolute; inset: .6rem auto -.6rem .4rem; width: .5rem; background: var(--leaf); }
-article:last-of-type::before { bottom: 1rem; border-radius: 0 0 99px 99px; }
-article::after { content: ''; box-sizing: border-box; position: absolute; left: 0; top: .08rem; width: 1.3rem; height: 1.3rem; border: 1.5px solid var(--tap); border-radius: 50%; background: var(--card); box-shadow: 0 0 0 .2rem var(--page); }
-article.on::after { border-color: var(--fill); background: var(--fill); }
-article h2 { font-size: 1.06rem; line-height: 1.35; }
-article h2 a { display: block; width: fit-content; margin-top: -.5rem; padding: .5rem 0 .1rem; color: var(--mark); }
+.all-notes article { position: relative; display: flow-root; padding: 0 0 1.25rem 2.2rem; }
+.all-notes article::before { content: ''; position: absolute; inset: .6rem auto -.6rem .4rem; width: .5rem; background: var(--leaf); }
+.all-notes article:last-of-type::before { bottom: 1rem; border-radius: 0 0 99px 99px; }
+.all-notes article::after { content: ''; box-sizing: border-box; position: absolute; left: 0; top: .08rem; width: 1.3rem; height: 1.3rem; border: 1.5px solid var(--tap); border-radius: 50%; background: var(--card); box-shadow: 0 0 0 .2rem var(--page); }
+.all-notes article.on::after { border-color: var(--fill); background: var(--fill); }
+.all-notes article h2 { font-size: 1.06rem; line-height: 1.35; }
+.all-notes article h2 a { display: block; width: fit-content; margin-top: -.5rem; padding: .5rem 0 .1rem; color: var(--mark); }
 .written, article .hint + .hint { margin-top: .4rem; }
 .written { white-space: pre-wrap; overflow-wrap: anywhere; }
 .kept { width: 100%; border-spacing: 0; table-layout: fixed; }
@@ -798,7 +798,7 @@ pre { margin-top: .6rem; padding: .9rem 1rem; overflow-wrap: anywhere; white-spa
 /* Windows' high-contrast mode takes away every background. What is known by its colour keeps it. */
 @media (forced-colors: active) {
   .button:not(.quiet), [role=switch], .circles .on, .circles .now, .cell.on, .cell.now, .pick :checked + span, .parts [aria-current], .look-colours [aria-pressed=true], .tick[aria-pressed=true] .icon { forced-color-adjust: none; }
-  article.on::after, .key .full.night::before, .nights .full::before, .key .small.night::before, .nights .small::before, ul.points li::before { background: CanvasText; }
+  .all-notes article.on::after, .key .full.night::before, .nights .full::before, .key .small.night::before, .nights .small::before, ul.points li::before { background: CanvasText; }
   .parts [aria-current], .look-colours [aria-pressed=true] { background: Highlight; color: HighlightText; }
   .saved, .say, .wait, .stands, .question, .choices button, .look-colours button { border: 1px solid; }
   .moods [aria-pressed=true], .choices [aria-pressed=true], .look-names [aria-pressed=true], .ways-in [aria-current], .button.quiet[aria-pressed=true] { outline: 2px solid Highlight; }

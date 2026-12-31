@@ -430,6 +430,9 @@ test('the companion answers, does what it offers after a tap, and forgets a conv
   await says(page, 'Yes, that is enough.');
   await expect(page.getByLabel('Your next question')).toHaveValue('');
   await expect(page.locator('.turn')).toHaveCount(2);
+  // An answer begins where the box for the next question does, so nothing beside it takes its room.
+  const left = (what) => page.locator(what).first().evaluate((e) => Math.round(e.getBoundingClientRect().left));
+  assert.equal(await left('.turn .written'), await left('#ask'));
   await expect(page.getByRole('button', { name: 'Add “Fill the bottle” to your rituals' })).toBeVisible();
   const [{ body }] = await site.outside({ reply: '-' });
   assert.deepEqual(body.contents.map(({ parts: [{ text }] }) => text), ['How do I <begin>?', 'Begin with one glass.\nThen another.', 'Is that enough?']);
