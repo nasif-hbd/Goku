@@ -97,11 +97,11 @@ test('every flower shows its petals, also in a window narrower than any phone', 
         await page.goto(path);
         let seen = 0;
         for (const flower of await page.locator('main svg:has(.petals)').all()) {
-          // A place in the first petal, and one between two petals.
+          // A place in the first petal, and one between two petals, in whole pixels: WebKit refuses some others.
           const [petal, between] = await flower.evaluate((svg) => {
             if (!svg.checkVisibility({ visibilityProperty: true })) return [];
             scrollBy(0, svg.getBoundingClientRect().top - 100);
-            return [[73, 11], [143.5, 11]].map(([x, y]) => new DOMPoint(x, y).matrixTransform(svg.getScreenCTM())).map(({ x, y }) => ({ x, y, width: 1, height: 1 }));
+            return [[73, 11], [143.5, 11]].map(([x, y]) => new DOMPoint(x, y).matrixTransform(svg.getScreenCTM())).map(({ x, y }) => ({ x: Math.round(x), y: Math.round(y), width: 1, height: 1 }));
           });
           if (!petal) continue;
           seen += 1;

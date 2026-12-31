@@ -426,7 +426,7 @@ legend { margin-bottom: .5rem; font-size: .94rem; font-weight: 600; white-space:
 .pick input:checked + span { box-shadow: 0 0 0 3px var(--pine), 0 0 0 6px var(--accent); }
 .pick input:checked + span i { background: var(--accent); color: var(--ink); }
 .pick input:checked + span b { color: inherit; }
-fieldset:has(:checked) .pick input:not(:checked) + span { opacity: .5; }
+fieldset:has(:checked) .pick input:not(:checked) + span .plant { opacity: .45; }
 .pick input:focus-visible + span { outline: 3px solid #fff; outline-offset: 5px; }
 .pick input:disabled { cursor: default; }
 .pick input:disabled + span { opacity: .4; }
@@ -739,6 +739,7 @@ pre { margin-top: .6rem; padding: .9rem 1rem; overflow-wrap: anywhere; white-spa
   .badge, .foot a:first-child svg { display: none; }
   .step { display: block; }
   .top h1, .top h2 { font-size: 1.6rem; }
+  .words h1 { font-size: 2.2rem; }
   .in-3, .in-4 { grid-template-columns: minmax(0, 1fr); }
   .points li { padding-left: 1.1rem; }
   .log li { font-size: .82rem; }
