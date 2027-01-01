@@ -24,8 +24,8 @@
   --shadow: inset 0 1px 0 #ffffff1a, 0 .1rem 0 #100612, 0 1.5rem 2.4rem -1.2rem #000a; --lifted: inset 0 1px 0 #ffffff38, 0 0 0 1px #ff5fae73, 0 1.2rem 2.6rem -1rem #ff5fae4d;
   --sunk: inset 0 .16rem .42rem #0007;
 }
-.his { --petal: #ffe3bd; --petal-edge: #ffb98a; --lit: #ff8a00; --lit-2: #ffa31f; --lit-3: #f26a00; --on-lit: #3a1800; --heart: #e0147a; --own: #ffe2ae; --on-own: #7a3b00; }
-.her { --petal: #ffdcf0; --petal-edge: #e9b3ff; --lit: #f0208a; --lit-2: #ff4fa6; --lit-3: #d4086e; --on-lit: #fff; --heart: #ffa91f; --own: #ffd0e4; --on-own: #8c0b4c; }
+.his { --petal: #ffe9c4; --petal-edge: #ffa06b; --lit: #ff8a00; --lit-2: #ffa31f; --lit-3: #f26a00; --on-lit: #3a1800; --heart: #e0147a; --own: #ffe2ae; --on-own: #7a3b00; }
+.her { --petal: #ffe0f1; --petal-edge: #d68cff; --lit: #f0208a; --lit-2: #ff4fa6; --lit-3: #d4086e; --on-lit: #fff; --heart: #ffa91f; --own: #ffd0e4; --on-own: #8c0b4c; }
 .dark .his { --petal: #8d3f9c; --petal-edge: #4a2172; --lit: #ffa72b; --lit-2: #ffc44d; --lit-3: #ff7d2b; --on-lit: #331500; --heart: #ff4fa3; --own: #64371a; --on-own: #ffcf85; }
 .dark .her { --petal: #6c46b8; --petal-edge: #3c2380; --lit: #ff5cab; --lit-2: #ff85c2; --lit-3: #ff3488; --on-lit: #35041c; --heart: #ffc93e; --own: #652056; --on-own: #ffb3d9; }
 
@@ -49,6 +49,11 @@ em { font-stretch: 84%; font-style: normal; font-weight: 400; letter-spacing: -.
 ::selection { background: #ffc2dd; color: #36102c; }
 
 /* The flower. Petals lie over each other, so each has an edge. */
+/* A flower that's kept private has the colours of both ends, as nobody is to read anything from it. */
+.both .his:has(figcaption span) { --petal: #ffd75e; --petal-edge: #ff5c9d; }
+.both .her:has(figcaption span) { --petal: #ff9ed6; --petal-edge: #a04dff; }
+.dark .both .his:has(figcaption span) { --petal: #ffb02e; --petal-edge: #ff2f86; }
+.dark .both .her:has(figcaption span) { --petal: #ff66c0; --petal-edge: #8236ff; }
 .petal { fill: var(--petal); stroke: var(--petal-edge); stroke-width: .7; }
 .petal.quiet { fill-opacity: .5; }
 .petal.on { fill: var(--lit); stroke: var(--lit-3); }

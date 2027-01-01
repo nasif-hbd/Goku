@@ -25,7 +25,8 @@ void main() {
   float gloss = pow(max(dot(n, normalize(lamp + vec3(0., 0., 1.))), 0.), 46.);
   float soft = pow(max(dot(n, normalize(lamp + vec3(0., 0., 1.))), 0.), 9.);
   float rim = pow(1. - front, 2.4);
-  vec3 body = paint * (mix(.7, .5, night) + mix(.44, .62, night) * lit);
+  vec3 deep = mix(paint * paint, paint, .25); // in the shade a colour gets deeper, not greyer
+  vec3 body = mix(deep * mix(.86, .52, night), paint * mix(1.1, 1.12, night), lit);
   vec3 glow = paint * 1.08 + .1;
   vec3 colour = mix(body, glow, clamp(shines, 0., 1.)) + paint * rim * mix(.25, .95, night) + vec3(1.) * (gloss * .62 + soft * .1) + max(shines - 1., 0.) * .5;
   gl_FragColor = vec4(colour, 1.);

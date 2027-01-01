@@ -613,8 +613,16 @@ test('a tab that has just saved a note isn’t loaded again because another one 
   await two.evaluate(() => dispatchEvent(new Event('online'))); // it has the note as well, and tries to send it
   await says(two, NOT_SAVED_YET);
 
+  // Both send it at the same time, however busy the computer is.
+  let sent;
+  const isSent = new Promise((resolve) => { sent = resolve; });
+  await one.route('**/api/note', async (route) => {
+    await isSent;
+    await route.continue();
+  });
   await two.route('**/api/note', async (route) => {
     const response = await route.fetch();
+    sent();
     await saved(one);
     await route.fulfill({ response });
   });
@@ -893,7 +901,7 @@ test('going back to the flower shows the day that was just coloured in', async (
   // Playwright scrolls to the dot and taps at once, so the page mustn't glide there.
   const page = await open(await phone('her', { keepsPages: true, reducedMotion: 'reduce' }), '/flower');
   const [dot, cell] = ['.flower, .half, .tiles', '.chapters, .months'].map((part) => page.locator(part));
-  await dot.getByRole('link', { name: 'Day 9', exact: true }).click();
+  await dot.getByRole('link', { name: 'Day 9', exact: true }).click({ force: true }); // the solid flower takes the tap for its drawing
   await page.waitForURL('/day/9');
   await colour(page).click();
   await becomes(async () => (await marksOf('her', 9)).done, true);

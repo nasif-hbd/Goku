@@ -53,7 +53,7 @@ export function hold(place, make) {
   function tick(now) {
     waits = false;
     if (!isSeen) return;
-    const step = Math.min((now - (before || now)) / 1000, 0.04);
+    const step = clamp((now - (before || now)) / 1000, 0, 0.04);
     before = now;
     let rests = true;
     if (!held.by && !isStill) {
@@ -69,6 +69,7 @@ export function hold(place, make) {
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
     const moves = thing.draw(view(now));
+    place.classList.add('is-solid'); // the drawing stays until there is something in its place
     if (moves || !rests) again();
     else before = 0;
   }
@@ -81,8 +82,9 @@ export function hold(place, make) {
   function fit() {
     const dense = Math.min(devicePixelRatio || 1, 2);
     const [width, height] = [canvas.clientWidth, canvas.clientHeight].map((value) => Math.max(Math.round(value * dense), 1));
-    if (canvas.width !== width || canvas.height !== height) [canvas.width, canvas.height] = [width, height];
-    again();
+    if (canvas.width === width && canvas.height === height) return again();
+    [canvas.width, canvas.height] = [width, height]; // which empties it
+    tick(performance.now());
   }
 
   function under({ clientX, clientY }) {
@@ -171,7 +173,6 @@ export function hold(place, make) {
 
   thing.paint();
   place.append(canvas);
-  place.classList.add('is-solid');
   new ResizeObserver(fit).observe(place);
   new IntersectionObserver(([{ isIntersecting }]) => {
     isSeen = isIntersecting;

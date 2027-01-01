@@ -69,7 +69,7 @@ export function days(gl, svg) {
       if (isTiles) return on ? [on, night ? 0.3 : 0.06] : [has(each[part], 'later') ? of.later : of.blank, 0];
       // Petals are darker where they come out from under each other.
       if (isLeafy && on) return [between(on.map((value) => value * (night ? 0.5 : 0.8)), on, Math.min(run * 1.25, 1)), run * (night ? 0.62 : 0.16)];
-      if (isLeafy) return [between(of['petal-edge'], of.petal, run).map((value) => value * mix(0.62, 1, run)), 0];
+      if (isLeafy) return [between(of['petal-edge'], of.petal, run).map((value) => value * mix(night ? 0.62 : 0.84, 1, run)), 0];
       return on ? [on, night ? 0.85 : 0.12] : [between(ground(...each[part].under), of.empty, night ? 0.5 : 0.62), 0];
     }
     const data = new Float32Array(shape.size * 4);

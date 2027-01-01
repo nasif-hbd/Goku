@@ -181,6 +181,42 @@ test('the number that colours in a day can be turned without colouring it in, an
   await becomes(async () => (await marksOf('her')).done, true);
 });
 
+test('the drawing stays until the solid flower is there, and a window of another size never shows an empty place', async () => {
+  const page = await (await phone('his', { look: 'pine', ...LAPTOP })).newPage();
+  await page.addInitScript(() => {
+    globalThis.empty = [];
+    const isEmpty = (canvas) => {
+      const copy = Object.assign(document.createElement('canvas'), { width: 40, height: 40 }).getContext('2d');
+      copy.drawImage(canvas, 0, 0, 40, 40);
+      return !copy.getImageData(0, 0, 40, 40).data.some(Boolean);
+    };
+    new MutationObserver((all) => {
+      for (const { target } of all) {
+        if (!target.matches('.is-solid') || target.isShown) continue;
+        target.isShown = true;
+        if (isEmpty(target.querySelector('canvas'))) globalThis.empty.push('at first');
+      }
+    }).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    // Called after every other one that watches sizes, and right before the page is painted.
+    globalThis.watch = () => {
+      const canvas = document.querySelector('.is-solid canvas');
+      let { width } = canvas;
+      new ResizeObserver(() => {
+        if (canvas.width !== width && isEmpty(canvas)) globalThis.empty.push('at another size');
+        if (canvas.width !== width) globalThis.hasChanged = true;
+        ({ width } = canvas);
+      }).observe(canvas.parentElement);
+    };
+  });
+  await page.goto('/flower');
+  if (!await hasDepth(page)) return;
+  await page.locator('.is-solid canvas').waitFor();
+  await page.evaluate(() => globalThis.watch());
+  await page.setViewportSize({ width: 820, height: 900 });
+  await page.waitForFunction(() => globalThis.hasChanged);
+  assert.deepEqual(await page.evaluate(() => globalThis.empty), []);
+});
+
 test('a finger on a solid flower still scrolls the page up and down', async () => {
   for (const look of LOOKS) {
     const page = await open(await phone('her', { look }), '/flower');

@@ -547,7 +547,7 @@ article h2 a:hover { color: var(--link); }
 .kept { width: 100%; border-spacing: 0; table-layout: fixed; }
 .kept td { padding: .3rem .7rem .15rem 0; vertical-align: top; }
 .kept td:last-child { width: 44%; padding-right: 0; }
-.empty { display: grid; justify-items: center; gap: .8rem; padding: 2.5rem 1rem; color: var(--muted); text-align: center; }
+.empty.empty { max-width: none; display: grid; justify-items: center; gap: .8rem; padding: 2.5rem 1rem; color: var(--muted); text-align: center; }
 .empty .icon { width: 2.4rem; height: 2.4rem; color: var(--accent); stroke-width: 1.3; }
 .all-notes main > .pager { margin-top: 1.1rem; }
 
