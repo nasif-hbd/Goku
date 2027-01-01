@@ -122,6 +122,24 @@ asked it. Then do step 3 once more.
 What either of you asks goes to Google, which may use it to make its products better as long
 as the key is a free one. Your notes and your notebook are never sent.
 
+## 7. Put it on phones, tablets and PCs as an app, if you like
+
+Both apps open https://180.ylarena.online in a window of their own, without an address
+bar. Everything stays on the site, so a day coloured in on the phone is there on the PC
+too. Do step 3 with the newest zip first: the site has to say that the Android app is its
+own.
+
+**Android phone or tablet**, Android 7 or newer, with Chrome or another usual browser.
+Send `his-her-180.apk` to the device and open it there. Android asks whether the app that
+you opened it from may install others. Allow that, and choose **Install**. If Play Protect
+says that it doesn't know the app, choose **More details**, then **Install anyway**.
+
+**PC**, Windows 10 or 11. Put `his-her-180.exe` on the desktop and open it. It needs no
+installation. The first time, Windows may say that it protected your PC, as it doesn't
+know who made the program. Choose **More info**, then **Run anyway**.
+
+Then log in there once. Reminders are switched on for each device, on the page **Water**.
+
 ## Later
 
 **A forgotten password.** In the dashboard, open **D1 SQL database**, `his-her-180`

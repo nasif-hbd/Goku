@@ -139,15 +139,15 @@ project that has 180.ylarena.online, choose <b>Create a new deployment</b> and u
 </html>
 `;
 
-/** For whoever looks at the zip's list of files, and for unpack(). */
-const keysText = ({ books, his, her }) => `his180: ${his}
+/** For whoever looks at the zip's list of files, and for unpack(). apps/android/build.mjs has made `android`, if it's there. */
+const keysText = ({ books, his, her, android }) => `his180: ${his}
 her180: ${her}
 
 These are the passwords that both people begin with. Whoever has this zip can
 read them here, so keep it to yourselves.
 
 books: ${books}
-`;
+${android ? `android: ${android}\n` : ''}`;
 
 /** npm run pack: the books and their keys are in `folder`, and the zip goes in `to`. */
 export function pack({ folder, print, to = root }) {
@@ -177,7 +177,7 @@ export function unpack({ zip: bytes, folder, print }) {
   try {
     const { files, comments } = unzip(bytes);
     const said = Object.fromEntries([...Object.values(comments).join().matchAll(/^(\w+): (.+)$/gm)].map(([, name, value]) => [name, value]));
-    const keys = { books: said.books, his: said.his180, her: said.her180 };
+    const keys = { books: said.books, his: said.his180, her: said.her180, ...(said.android && { android: said.android }) };
     // Everything that is sealed is one long word in the file, and only what a key was made for lets it in.
     const sealed = files['_worker.js'].toString().match(/(?<=")[\w+/]{60,}=*(?=")/g);
     const find = (key, about) => {

@@ -115,6 +115,19 @@ signing up and what the two see of each other in
 pauses and the fourth look in
 [docs/2026-12-31-at-your-own-pace.md](docs/2026-12-31-at-your-own-pace.md).
 
+## The apps
+
+Both show the site itself, in the browser that the device has, so a newer site needs no newer
+app. Neither keeps anything.
+
+- **Android** (`apps/android/`): a Trusted Web Activity. It fills the screen because
+  `public/.well-known/assetlinks.json` names it, and the site's reminders come from it.
+  `node apps/android/build.mjs` makes `his-her-180.apk`. The key it is signed with is in
+  `private/keys.json` and in the zip beside the passwords. Without that key no device takes a
+  newer version over an older one.
+- **Windows** (`apps/windows/`): a small program that opens Edge, or else Chrome, as an app.
+  `apps/windows/build.sh` makes `his-her-180.exe`.
+
 ## Commands
 
 Node.js 22.12 or newer.
@@ -153,6 +166,7 @@ The other files choose their looks themselves:
 | `test/browser-switch.test.js` | Changing between the looks, and between light and dark |
 | `test/browser-solid.test.js` | The flowers, tiles and numbers that can be held and turned, in all four looks |
 | `test/browser-coffee.test.js` | What only Coffee has |
+| `test/apps.test.js` | That the apps for Android and Windows fit the site |
 | `test/browser-windows.test.js` | Every page in all four looks, in windows of every size |
 
 All tests run the site as the commands put it online. With `EDITION` set to `upload`

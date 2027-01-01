@@ -1,0 +1,12 @@
+<resources>
+  <string name="name" translatable="false">his &amp; her 180</string>
+  <string name="asset_statements" translatable="false">
+    [{ \"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": { \"namespace\": \"web\", \"site\": \"https://180.ylarena.online\" } }]
+  </string>
+  <!-- The grounds of the site's first look, by day and by night. -->
+  <color name="light">#f3f5ff</color>
+  <color name="dark">#0a0a0b</color>
+  <color name="ground">@color/light</color>
+  <color name="rose">#ad665d</color>
+  <style name="App" parent="@android:style/Theme.Translucent.NoTitleBar" />
+</resources>
