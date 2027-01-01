@@ -117,7 +117,10 @@ if (menu) {
   const show = () => {
     const here = menu.querySelector('[aria-current]')?.getBoundingClientRect();
     if (!here) return;
-    const { top, bottom } = menu.getBoundingClientRect();
+    const { top } = menu.getBoundingClientRect();
+    const end = menu.querySelector('ul:last-of-type'); // it stays in view, above the rest
+    if (end.querySelector('[aria-current]')) return;
+    const bottom = end.getBoundingClientRect().top;
     const [above, below] = [here.top - 16 - top, here.bottom + 16 - bottom];
     if (above < 0 || below > 0) menu.scrollTop += above < 0 ? above : below;
   };

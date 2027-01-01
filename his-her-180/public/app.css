@@ -21,7 +21,7 @@
   --sunk: inset 0 .14rem .32rem #4a3c3221; --ball: #ffffffb3; /* the light on top of something round */
   --sans: 'DM Sans', 'Hind Siliguri', system-ui, sans-serif;
   --serif: 'Lora', 'Hind Siliguri', Georgia, serif;
-  --side-width: 15rem; --edge: 2.5rem; --gap: 1.375rem; --wide: .55; /* how wide a flower is for its height */
+  --side-width: 17rem; --edge: 2.5rem; --gap: 1.375rem; --wide: .55; /* how wide a flower is for its height */
   color-scheme: only light; /* browsers that darken pages by themselves would spoil the flower */
 }
 @media screen { /* paper is always light */
@@ -125,25 +125,25 @@ h1:has(em), .title:has(em) { text-wrap-style: pretty; }
 .brand b { margin-left: .12em; color: var(--link); font-size: .52em; font-weight: 600; letter-spacing: -.02em; vertical-align: .72em; }
 
 .menu {
-  position: fixed; z-index: 4; inset: 0 auto 0 0; width: var(--side-width); display: flex; flex-direction: column; overflow-y: auto; scroll-padding-block: 1rem;
+  position: fixed; z-index: 4; inset: 0 auto 0 0; width: var(--side-width); display: flex; flex-direction: column; overflow-y: auto; scroll-padding-block: 1rem 5.5rem;
   padding: calc(2rem + env(safe-area-inset-top)) 1.25rem calc(1.1rem + env(safe-area-inset-bottom)) calc(1.25rem + env(safe-area-inset-left));
   background: var(--side); border-right: 1px solid var(--line);
 }
-.menu ul { display: grid; gap: .25rem; list-style: none; }
+.menu ul { display: grid; gap: .3rem; list-style: none; }
 .menu li a {
-  display: flex; align-items: center; gap: .7rem; min-height: 2.5rem; padding: .4rem .8rem; border-radius: 99rem;
-  color: var(--muted); font-size: .84375rem; font-weight: 600; line-height: 1.3; text-decoration: none;
+  display: flex; align-items: center; gap: .8rem; min-height: 2.9rem; padding: .4rem .9rem .4rem .45rem; border-radius: 99rem;
+  color: var(--muted); font-size: 1rem; font-weight: 600; line-height: 1.3; text-decoration: none;
 }
 .menu li a:hover { background: var(--line); color: var(--text); }
-.menu li .icon { width: 1.1875rem; height: 1.1875rem; }
-.menu [aria-current] { position: relative; background: var(--rose); color: var(--link); }
-.menu [aria-current]::after { content: ''; position: absolute; right: .7rem; width: .4rem; height: .4rem; border-radius: 50%; background: var(--accent); }
+.menu li .icon { box-sizing: border-box; flex: none; width: 2.1rem; height: 2.1rem; padding: .45rem; border-radius: 50%; background: var(--card); color: var(--accent); box-shadow: 0 .1rem .35rem -.1rem #00000038; }
+.menu [aria-current] { position: relative; background: var(--paint); color: var(--on-fill); box-shadow: inset 0 .09rem .05rem var(--shine), 0 .5rem 1rem -.4rem var(--glow); }
+.menu [aria-current]:hover { background: var(--paint); color: var(--on-fill); }
 .menu .brand { margin-left: .55rem; }
-.menu .tag { margin: .35rem 0 2.1rem 2.96rem; font-size: .6875rem; letter-spacing: .1em; }
+.menu .tag { margin: .35rem 0 1.6rem 2.96rem; font-size: .6875rem; letter-spacing: .1em; }
 .menu .caps { margin: 1.35rem .8rem .7rem; padding-top: 1.35rem; border-top: 1px solid var(--line); }
 .motto { margin: auto .3rem 1rem; padding: 1.1rem; border-radius: 1.3rem; background: var(--sage); color: var(--green); }
 .motto p { margin-top: .5rem; font-weight: 600; line-height: 1.45; letter-spacing: -.015em; text-wrap-style: balance; }
-.menu ul ~ ul ~ ul { padding-top: .5rem; }
+.menu ul ~ ul ~ ul { position: sticky; z-index: 1; bottom: 0; padding-block: .6rem; border-top: 1px solid var(--line); background: var(--side); }
 .promise { display: flex; align-items: center; justify-content: center; gap: .45rem; color: var(--soft); font-size: .75rem; font-weight: 500; }
 .promise .icon { width: .9375rem; height: .9375rem; }
 .menu .promise { padding-top: .9rem; }
@@ -831,14 +831,14 @@ pre { margin: .6rem 0; padding: .8rem 1rem; overflow-wrap: anywhere; white-space
 
 /* Large screens */
 @media (min-width: 96.875rem) {
-  :root { --side-width: 16rem; }
+  :root { --side-width: 18rem; }
   h1, .title { font-size: 2.5rem; }
   .hero { padding: 2.1rem 2.6rem; }
   .where { width: 12.6rem; margin-right: 4rem; }
 }
 /* Smaller ones */
 @media (max-width: 73.75rem) {
-  :root { --side-width: 13.75rem; --edge: 1.625rem; }
+  :root { --side-width: 16.5rem; --edge: 1.625rem; }
   h1, .title { font-size: 1.9375rem; }
   .menu { padding-inline: calc(.9rem + env(safe-area-inset-left)) .9rem; }
   .where { margin-right: 1rem; }
@@ -855,8 +855,8 @@ pre { margin: .6rem 0; padding: .8rem 1rem; overflow-wrap: anywhere; white-space
 @media (min-width: 60.01rem) and (max-width: 81.5rem) { .month .days { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .45rem; } }
 @media (min-width: 43.76rem) and (max-width: 51rem) { .all-days .chapters { grid-template-columns: minmax(0, 1fr); } .chapter .days { grid-template-columns: repeat(10, minmax(0, 1fr)); } }
 @media (max-width: 60rem) {
-  :root { --side-width: 12.5rem; --edge: 1.375rem; }
-  .menu li a { padding-inline: .6rem; }
+  :root { --side-width: 13.5rem; --edge: 1.375rem; }
+  .menu li a { gap: .6rem; font-size: .9375rem; }
   .columns, .columns.even, .daily { grid-template-columns: minmax(0, 1fr); }
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; }
@@ -872,9 +872,6 @@ pre { margin: .6rem 0; padding: .8rem 1rem; overflow-wrap: anywhere; white-space
   .entries.two li:nth-child(2) { border-top: 1px solid var(--line); }
   .panel > .icon { display: none; }
 }
-@media (min-width: 43.76rem) and (max-width: 60rem) {
-  .menu [aria-current]::after { content: none; } /* no room beside the longest name */
-}
 @media (min-width: 43.76rem) and (max-width: 48rem) {
   .where { width: 7.6rem; margin-right: .6rem; }
   .cover .hero, .closing .hero { padding-inline: 1.7rem; }
@@ -882,42 +879,25 @@ pre { margin: .6rem 0; padding: .8rem 1rem; overflow-wrap: anywhere; white-space
   .cover .plant { width: 10.5rem; }
   .closing .flower { width: 10rem; }
 }
-/* Low windows, such as a browser on a small laptop: the whole menu stays in view. */
-@media (min-width: 43.76rem) and (max-height: 76rem) {
-  .menu { padding-top: calc(1.5rem + env(safe-area-inset-top)); padding-bottom: calc(.8rem + env(safe-area-inset-bottom)); }
-  .menu ul { gap: .1rem; }
-  .menu li a { min-height: 2.25rem; padding-block: .3rem; }
-  .menu .tag { margin-bottom: 1.2rem; }
-  .menu .caps { margin-block: .9rem .45rem; padding-top: .9rem; }
-  .motto { margin-bottom: .5rem; }
-  .menu .promise { padding-top: .6rem; }
+/* Where there is room, the small words are larger. */
+@media (min-width: 73.76rem) {
+  .inside h1 { font-size: 2.65rem; }
+  .small, .hint, .meta { font-size: .9rem; }
+  .inside main .caps, .kicker, .label { font-size: .8125rem; letter-spacing: .07em; }
+  .key { font-size: .8125rem; }
 }
+/* Low windows, such as a browser on a small laptop: the menu keeps its size and can be moved, and its end stays in view. */
 @media (min-width: 43.76rem) and (max-height: 66rem) {
-  .motto { display: none; }
-  .menu ul ~ ul ~ ul { margin-top: auto; }
-}
-@media (min-width: 43.76rem) and (max-height: 58.5rem) {
-  .menu { padding-top: calc(1.1rem + env(safe-area-inset-top)); padding-bottom: calc(.5rem + env(safe-area-inset-bottom)); }
-  .menu .brand { font-size: 1.5rem; }
-  .menu .tag { margin-bottom: .7rem; }
-  .menu ul { gap: 0; }
-  .menu li a { min-height: 1.95rem; font-size: .8125rem; }
-  .menu li .icon { width: 1.0625rem; height: 1.0625rem; }
-  .menu .caps { margin-block: .5rem .25rem; padding-top: .55rem; }
-  .menu .promise { display: none; }
+  .menu { padding-top: calc(1.3rem + env(safe-area-inset-top)); padding-bottom: 0; }
+  .menu .tag { margin-bottom: 1rem; }
+  .menu .caps { margin-block: .9rem .5rem; padding-top: .9rem; }
+  .motto, .menu .promise { display: none; }
+  .menu ul ~ ul ~ ul { margin-top: auto; padding-bottom: calc(.8rem + env(safe-area-inset-bottom)); }
 }
 @media (min-width: 43.76rem) and (max-height: 45rem) {
   .bar { min-height: 3.9rem; }
   .inside main { padding-top: 1.5rem; }
   .outside .bar { min-height: 4.4rem; }
-}
-@media (min-width: 43.76rem) and (max-height: 47rem) {
-  .menu .tag { display: none; }
-  .menu .brand { margin-bottom: .6rem; }
-  .menu li a { min-height: 1.75rem; padding-block: .2rem; }
-}
-@media (min-width: 43.76rem) and (max-height: 41rem) {
-  .menu li a { min-height: 1.55rem; padding-block: .1rem; }
 }
 @media (min-width: 60.01rem) and (max-height: 45rem) {
   .all-days .whole text { display: none; } /* too small to read in a flower that fits this window */

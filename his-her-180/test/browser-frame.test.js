@@ -71,6 +71,28 @@ test('a window that gets wider shows the menu beside the page, and all of it can
   await becomes(async () => (await marksOf('his')).done, true);
 });
 
+test('on a small laptop the menu is large enough to read and tap, and its end covers no entry that is open', async () => {
+  const page = await open(await phone('his', LAPTOP), '/book');
+  for (const path of ['/book', '/today', '/settings']) {
+    await page.goto(path);
+    const { high, letters, free, seen } = await page.evaluate(() => {
+      const menu = document.querySelector('.menu');
+      const here = menu.querySelector('[aria-current]');
+      const end = menu.querySelector('ul:last-of-type');
+      const box = here.getBoundingClientRect();
+      return {
+        high: Math.min(...[...menu.querySelectorAll('li a')].map((a) => a.getBoundingClientRect().height)),
+        letters: parseFloat(getComputedStyle(here).fontSize),
+        free: end.contains(here) || box.bottom <= end.getBoundingClientRect().top + 1,
+        seen: box.top >= 0 && box.bottom <= innerHeight && end.getBoundingClientRect().bottom <= innerHeight + 1,
+      };
+    });
+    assert.ok(high >= 44, `${path}: ${high}`);
+    assert.ok(letters >= 16, path);
+    assert.deepEqual([free, seen], [true, true], path);
+  }
+});
+
 test('the menu comes in without a movement when the phone asks for less of it', async () => {
   for (const [reducedMotion, moves] of [['no-preference', true], ['reduce', false]]) {
     const page = await open(await phone('her', { reducedMotion }), '/today');
@@ -89,19 +111,18 @@ test('without JavaScript the menu still opens and closes', async () => {
   await expect(menuOf(page)).toBeHidden();
 });
 
-test('on a small laptop the whole menu is in view, and the page beside it scrolls alone', async () => {
+test('on a small laptop the menu stays where it is, and the page beside it scrolls alone', async () => {
   for (const who of ['his', 'her']) {
     const page = await open(await phone(who, LAPTOP), '/book/how');
-    for (const link of await menuOf(page).getByRole('link').all()) {
-      if (await link.isVisible()) await expect(link).toBeInViewport({ ratio: 1 });
-    }
+    await expect(menuOf(page).getByRole('link', { name: 'Settings' })).toBeInViewport({ ratio: 1 });
+    await menuOf(page).evaluate((menu) => { menu.scrollTop = 0; });
     await page.mouse.move(900, 400);
     await page.mouse.wheel(0, 300);
     await expect(menuOf(page).getByRole('link', { name: 'My day' })).toBeInViewport({ ratio: 1 });
   }
 });
 
-test('the whole menu is in view in windows of any height, also with as many pages as a real book has', async () => {
+test('every entry of the menu can be reached in windows of any height, also with as many pages as a real book has', async () => {
   const page = await open(await phone('her', LAPTOP), '/today');
   const count = await menuOf(page).evaluate((menu) => {
     const list = menu.querySelectorAll('ul')[1];
@@ -109,10 +130,14 @@ test('the whole menu is in view in windows of any height, also with as many page
     return menu.querySelectorAll('li').length;
   });
   assert.equal(count, 19);
-  for (let height = 590; height <= 1200; height += 10) {
+  for (let height = 400; height <= 1200; height += 40) {
     await page.setViewportSize({ width: 1366, height });
-    const over = await menuOf(page).evaluate((menu) => menu.scrollHeight - menu.clientHeight);
-    assert.equal(over, 0, `too long by ${over} px in a window ${height} px high`);
+    const hidden = await menuOf(page).evaluate((menu) => [...menu.querySelectorAll('li a')].filter((link) => {
+      link.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      const { left, top, bottom } = link.getBoundingClientRect();
+      return [top + 2, bottom - 2].some((y) => !link.contains(document.elementFromPoint(left + 60, y)));
+    }).map((link) => link.textContent));
+    assert.deepEqual(hidden, [], `in a window ${height} px high`);
   }
 });
 

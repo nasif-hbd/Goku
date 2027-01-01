@@ -68,8 +68,10 @@ const flawsOf = (page) => page.evaluate(() => {
   /** Whether it stands still while the page moves. */
   const stays = (e) => e !== document.body && (/fixed|sticky/.test(getComputedStyle(e).position) || stays(e.parentElement));
   for (const one of words) one.isStill = stays(one.e);
-  // What stands still is looked at first, before the page has moved. The menu at the side can be scrolled by itself.
-  const own = words.filter(({ e, top, bottom }) => !(isAtTheFoot && menu.contains(e)) && !(e.closest('.menu') && (top < scrollY || bottom - scrollY > innerHeight - 4))).sort((one, other) => other.isStill - one.isStill);
+  // What stands still is looked at first, before the page has moved. The menu at the side can be scrolled by itself, up to its end.
+  const end = document.querySelector('.menu ul:last-of-type');
+  const low = (e) => (end && !end.contains(e) ? Math.min(innerHeight, end.getBoundingClientRect().top) : innerHeight);
+  const own = words.filter(({ e, top, bottom }) => !(isAtTheFoot && menu.contains(e)) && !(e.closest('.menu') && (top < scrollY || bottom - scrollY > low(e) - 4))).sort((one, other) => other.isStill - one.isStill);
   const header = document.querySelector('.top, .bar');
   const head = header && /fixed|sticky/.test(getComputedStyle(header).position) ? header.offsetHeight : 0;
   const drawings = '.flower, .mini, .plant, .tiles, .number, .cup';
