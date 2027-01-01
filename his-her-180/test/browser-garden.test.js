@@ -25,6 +25,18 @@ test('the colour spreads over the button and the flower’s dot opens, unless th
   }
 });
 
+test('a day that is coloured in gives the button another edge, in the colour it has then', async () => {
+  const page = await open(await phone('her', { reducedMotion: 'reduce' }), '/today');
+  const edge = () => colour(page).evaluate((button) => getComputedStyle(button).boxShadow);
+  const before = await edge();
+  await colour(page).click();
+  await isOn(colour(page));
+  await becomes(async () => (await edge()) !== before, true);
+  await colour(page).click();
+  await isOn(colour(page), false);
+  await becomes(edge, before);
+});
+
 test('from page to page only what is different changes, unless the phone asks for less motion', async () => {
   if (ENGINE === 'firefox') return; // It has no such movement yet, so the next page simply appears.
   await site.account('his', PASSWORD);
