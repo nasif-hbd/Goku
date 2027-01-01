@@ -24,7 +24,7 @@ const row = (count, from, step, make) => Array.from({ length: count }, (_, i) =>
 /** Heights that look grown, and are the same every time. */
 const grown = (i, least, more) => least + more * Math.abs(Math.sin(i * 2.4 + 0.7));
 
-const STARS = [[60, 70], [150, 160], [248, 44], [330, 220], [426, 96], [520, 30], [604, 176], [690, 80], [782, 210], [860, 40], [950, 130], [1046, 60], [1130, 200], [1212, 90], [1300, 36], [1392, 150], [100, 290], [560, 290], [1000, 280], [1260, 270]];
+const STARS = [[60, 70], [150, 160], [352, 30], [330, 220], [426, 96], [520, 30], [604, 176], [690, 80], [782, 210], [860, 40], [950, 130], [1046, 60], [1130, 200], [1212, 90], [1300, 36], [1392, 150], [100, 290], [560, 290], [1000, 280], [1260, 270]];
 
 /** A curtain of light: along its lower edge it's bright, and it fades upwards. */
 const light = (name, d) => `<path class="light ${name}" d="${d}" fill="url(#${name})"/>`;
