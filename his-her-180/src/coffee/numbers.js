@@ -3,6 +3,7 @@
 // public/coffee.css has the colours.
 
 import { DAYS, lookOf, PHOTO_DAYS, saysOf } from '../calendar.js';
+import { solid } from '../flower.js';
 import { html, raw } from '../html.js';
 
 const HIGH = 16; // the digits are six wide, their lines two, and there is one between them
@@ -92,12 +93,14 @@ const svg = (name, box, inside, label) => html`<svg class="${name}" viewBox="${b
 
 /**
  * A person's 180 days. `done` are the coloured ones: null if they are private, and nothing for a number that is full.
- * `here` is the day whose page it is. With `links` every day opens its page.
+ * `here` is the day whose page it is. With `links` every day opens its page. A `flat` one stays a drawing.
  */
-export const tiles = (who, { reached, current, done, here, links = false } = {}) =>
-  svg('tiles', '-.1 -.1 16.2 16.2', picture(who, { reached, current, done, here, links }), links && 'The 180 days');
+export function tiles(who, { reached, current, done, here, links = false, flat = false } = {}) {
+  const drawn = (name) => svg(name, '-.1 -.1 16.2 16.2', picture(who, { reached, current, done, here, links }), links && 'The 180 days');
+  return flat ? drawn('tiles') : solid('tiles', drawn('all-tiles'), who);
+}
 
-const SIGN = svg('tiles', '-.1 -.1 16.2 16.2', picture('both', {}));
+const SIGN = solid('tiles', svg('all-tiles', '-.1 -.1 16.2 16.2', picture('both', {})), 'both');
 /** The sign of the site: his tiles on the left, hers on the right. */
 export const sign = () => SIGN;
 

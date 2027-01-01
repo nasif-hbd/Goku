@@ -2,6 +2,7 @@ import { DAYS, dateOf, days, PHOTO_DAYS, weekOf } from '../calendar.js';
 import { asPrinted } from '../course.js';
 import { blocksOf, inline } from '../blocks.js';
 import { whole } from '../document.js';
+import { solid } from '../flower.js';
 import { noteBox } from '../forms.js';
 import { html, together } from '../html.js';
 import { icon } from '../icons.js';
@@ -14,7 +15,7 @@ import { count, inside, ways, when } from './layout.js';
 import { cup, number, tiles } from './numbers.js';
 
 /** All days, small, which lead to the page that has them large. The one that is open has a ring. */
-const all = (who, now) => html`<a class="all" href="/flower" aria-label="All 180 days">${tiles(who, now)}</a>`;
+const all = (who, now) => html`<a class="all" href="/flower" aria-label="All 180 days">${tiles(who, { ...now, flat: true })}</a>`;
 
 /** One of the three things of a day. */
 const thing = ({ day, open, on, what, title, says }) => html`<div class="thing"><div><h3>${title}</h3>
@@ -47,9 +48,9 @@ export async function dayPage(context, day) {
     stage: html`${when(together(`Day ${day}`), html`${together(date.long)}${nextPhoto === day && html` <b>Photo day</b>`}`)}
 ${count(done.size, days(done.size), true, runLine(done, reached, day))}
 ${all(who, { reached, current, done, here: day })}
-${open ? html`<button type="button" class="pour" data-mark="done" data-day="${day}" aria-pressed="${String(mine.done)}">${cup(day, who)}<span class="label"><span class="undone">Colour in ${together(`Day ${day}`)}</span> <span class="done">Coloured in <small>Undo</small></span></span></button>
+${open ? html`<button type="button" class="pour" data-mark="done" data-day="${day}" aria-pressed="${String(mine.done)}">${solid('pour-in', cup(day, who), who)}<span class="label"><span class="undone">Colour in ${together(`Day ${day}`)}</span> <span class="done">Coloured in <small>Undo</small></span></span></button>
 <p class="status" role="status"></p>`
-    : html`<p class="pour closed">${number(day, who)}<span class="label">Colour it in ${course.start === null ? 'once you’ve started' : together(`from ${date.date} ${date.month}`)}</span></p>`}`,
+    : html`<p class="pour closed">${solid('pour-in', number(day, who), who)}<span class="label">Colour it in ${course.start === null ? 'once you’ve started' : together(`from ${date.date} ${date.month}`)}</span></p>`}`,
     body: html`<div class="words"><h2>${whole(title)}</h2>
 <p>${inline(body)}</p>${asPrinted(course, day) && html`
 <p class="small">${asPrinted(course, day)}</p>`}${day === current && html`
@@ -86,7 +87,7 @@ export async function beforePage(context) {
     look: 'a-day before',
     stage: html`${when(big.join(' '), together(dateOf(course.real).long))}
 ${all(who, { ...course, done: await coloured(env, who) })}
-<a class="pour" href="/day/${day}">${number(before && course.start !== null ? 1 - course.reached : day, who)}<span class="label">${together(`Read Day ${day}`)}</span></a>`,
+<a class="pour" href="/day/${day}">${solid('pour-in', number(before && course.start !== null ? 1 - course.reached : day, who), who)}<span class="label">${together(`Read Day ${day}`)}</span></a>`,
     body: html`<div class="words"><h2>${together(heading)}</h2>
 <p>${says}</p>
 ${act}</div>

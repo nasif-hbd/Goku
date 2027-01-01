@@ -35,6 +35,8 @@ const has = (tag, name) => (tag.attrs.class ?? '').split(' ').includes(name);
 /** The tiles that are coloured in, in a drawing or a whole page. */
 const coloured = (html) => tagsOf(html).filter((t) => has(t, 'tile') && has(t, 'on')).length;
 const drawings = (html, name) => html.match(new RegExp(`<svg class="${name}"[^]*?</svg>`, 'g')) ?? [];
+/** The 180 on a page that can be turned, as public/solid.js finds it. */
+const solids = (html) => html.match(/<span class="tiles solid"[^]*?<\/svg><\/span>/g) ?? [];
 
 const INSIDE = ['/today', '/day/3', '/day/30', '/day/99', '/week/2', '/week/5', '/flower', '/book', '/book/how', '/book/opening', '/cover', '/closing', '/notes', '/settings'];
 const FOR_ALL = ['/', ...WAYS_IN, '/start', '/nope'];
@@ -64,7 +66,7 @@ test('the open page shows the days of those who show them, and full numbers whil
   const one = await open('/');
   assert.equal(coloured(one), 2);
   // Nothing about hers, not even which days are over.
-  assert.deepEqual([...new Set(tagsOf(drawings(one, 'tiles')[1]).filter((t) => has(t, 'tile')).map((t) => t.attrs.class))], ['tile shut']);
+  assert.deepEqual([...new Set(tagsOf(solids(one)[1]).filter((t) => has(t, 'tile')).map((t) => t.attrs.class))], ['tile shut']);
   await showDays(her);
   assert.equal(coloured(await open('/')), 3);
 });
@@ -117,8 +119,8 @@ test('a day’s number is the button that colours it in', async () => {
 test('beside it are all days, small, and the one that is open has a ring', async () => {
   for (const day of [3, 9]) await mark(her, day);
   const picture = async (path) => drawings(await open(path, her), 'tiles');
-  assert.deepEqual(await picture('/day/10'), [String(tiles('her', { reached: 10, current: 10, done: new Set([3, 9]), here: 10 }))]);
-  assert.deepEqual(await picture('/day/3'), [String(tiles('her', { reached: 10, current: 10, done: new Set([3, 9]), here: 3 }))]);
+  assert.deepEqual(await picture('/day/10'), [String(tiles('her', { reached: 10, current: 10, done: new Set([3, 9]), here: 10, flat: true }))]);
+  assert.deepEqual(await picture('/day/3'), [String(tiles('her', { reached: 10, current: 10, done: new Set([3, 9]), here: 3, flat: true }))]);
   // public/record.js colours in the one that is "here".
   assert.equal(tagsOf(await open('/day/10', her)).filter((t) => has(t, 'here')).length, 1);
 });
@@ -158,7 +160,7 @@ test('a week has the numbers of its days, which a screen reader finds only once'
 
 test('the 180 is there as it is now, full on the cover, and at the end as it has become', async () => {
   for (const day of [1, 9]) await mark(her, day);
-  const picture = async (path, cookie) => drawings(await open(path, cookie), 'tiles');
+  const picture = async (path, cookie) => solids(await open(path, cookie));
   const now = { reached: 10, current: 10, done: new Set([1, 9]) };
   assert.deepEqual(await picture('/flower', her), [String(tiles('her', { ...now, links: true }))]);
   assert.deepEqual(await picture('/closing', her), [String(tiles('her', now))]);

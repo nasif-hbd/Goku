@@ -8,12 +8,12 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Stop, configure, fingerprint, isOurs, link, main, online } from '../scripts/cloudflare.mjs';
-import { page } from '../src/pages/layout.js';
+import { pine } from '../src/skins.js';
 import { sha256 } from './helpers.js';
 
 const SITE = 'https://180.ylarena.online';
 const LINK = /https:\/\/180\.ylarena\.online\/start#([\w-]{43})/g;
-const newSite = { url: `${SITE}/`, text: String(page({ body: '' })('')) };
+const newSite = { url: `${SITE}/`, text: String(pine.page({ body: '' })('')) };
 const oldSite = { url: `${SITE}/`, text: '<title>Something else</title>' };
 
 const folders = [];

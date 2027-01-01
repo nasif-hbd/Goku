@@ -28,9 +28,9 @@ export const datesOfChapter = (course, { first, last }) => together(datesOf(cour
 export const KEY = html`<p class="key" aria-hidden="true"><span class="on">Coloured in</span> <span class="photo">Photo day</span> <span>Still open</span></p>`;
 
 /** The thirty days around the one whose page it is. `now` has somebody's `course` beside what a calendar needs. */
-export function monthCard(now) {
+export function monthCard({ drawing: { nameOfPart } }, now) {
   const chapter = chapterOf(now.here ?? 1);
-  return html`<section class="card month"><div class="row"><h2>${chapter.name}</h2><a class="round" href="/flower" aria-label="My 180 days">${icon('out')}</a></div>
+  return html`<section class="card month"><div class="row"><h2>${nameOfPart(chapter)}</h2><a class="round" href="/flower" aria-label="My 180 days">${icon('out')}</a></div>
 <p class="row small"><span class="caps">Days ${chapter.first} to ${chapter.last}</span> <span>${datesOfChapter(now.course, chapter)}</span></p>
 ${dayGrid(chapter, now)}
 ${KEY}</section>`;

@@ -4,7 +4,6 @@ import { DAYS, weekDays, weekOf } from '../calendar.js';
 import { weekDates } from '../course.js';
 import { blocksOf, cardsOf } from '../blocks.js';
 import { whole, wordmark } from '../document.js';
-import { flower, plant } from '../flower.js';
 import { flowerSwitch } from '../forms.js';
 import { html } from '../html.js';
 import { icon } from '../icons.js';
@@ -70,7 +69,7 @@ ${todayCard(context)}
 
 /** The cover, where a person arrives after choosing their password. */
 export async function coverPage(context) {
-  const { env, me, book } = context;
+  const { env, me, book, skin } = context;
   const { tag, kicker, title, lines, foot } = book.cover;
   return inside(context, {
     here: 'The cover',
@@ -84,7 +83,7 @@ export async function coverPage(context) {
 <p class="lead">${lines.join(' ')}</p>
 <div class="buttons"><a class="button" href="/today">Open today’s page${icon('forward')}</a>
 <a class="button quiet" href="/book/${book.order[0]}">${labelOf(book, book.order[0])}</a></div></div>
-${plant(me.who)}</section>
+${skin.drawing.plant(me.who)}</section>
 <div class="card">${flowerSwitch(await flowerIsOn(env, me.who))}</div>
 <p class="promise">${icon('shield')}${foot}</p>`,
   });
@@ -92,7 +91,7 @@ ${plant(me.who)}</section>
 
 /** The book's last page, and today's page after Day 180. */
 export async function closingPage(context) {
-  const { env, me, course, book } = context;
+  const { env, me, course, book, skin } = context;
   return inside(context, {
     title: 'The last page',
     at: course.reached > DAYS ? '/today' : '/closing',
@@ -102,6 +101,6 @@ export async function closingPage(context) {
 <h1><em>${whole(book.closing.text)}</em></h1>
 <div class="buttons"><a class="button" href="/flower">My 180 days${icon('forward')}</a>
 <a class="button quiet" href="/day/180">${icon('left')}Day 180</a></div></div>
-${flower({ who: me.who, done: await coloured(env, me.who), label: 'Your flower' })}</section>`,
+${skin.drawing.flower({ who: me.who, done: await coloured(env, me.who), label: 'Your flower' })}</section>`,
   });
 }

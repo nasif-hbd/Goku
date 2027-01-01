@@ -1,4 +1,5 @@
-// What stands around every page of Garden: the menu, the bar at the top, the foot, and light or dark.
+// What stands around every page of Garden, Pine and Dahlia, in the one that LOOK says: the menu, the bar at the top, the
+// foot, and light or dark.
 
 import { after, before, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,7 +12,10 @@ let his;
 let her;
 const DAY_TEN = at('2027-01-10 12:00');
 
-before(async () => { api = await startApi({ now: DAY_TEN, look: 'garden' }); });
+const LOOK = process.env.LOOK ?? 'garden';
+const GROUND = { garden: ['#f7f7f3', '#1b1d25'], pine: ['#f3f5ff', '#0b0c22'], dahlia: ['#fff6fa', '#190a1d'] }[LOOK];
+
+before(async () => { api = await startApi({ now: DAY_TEN, look: LOOK }); });
 beforeEach(async () => {
   await api.clear();
   await api.setNow(DAY_TEN);
@@ -42,13 +46,13 @@ const lookOf = async (path, cookie) => {
 test('pages are light until someone chooses dark on their device', async () => {
   for (const [path, login] of [['/'], ...WAYS_IN.map((path) => [path]), ['/start'], ['/nope'], ['/today', her], ['/settings', his], ['/book/nope', his]]) {
     const cookie = (...more) => [login, ...more].filter(Boolean).join('; ');
-    const light = { dark: false, theme: '#f7f7f3', sets: [] };
+    const light = { dark: false, theme: GROUND[0], sets: [] };
     assert.deepEqual(await lookOf(path, cookie()), light, path);
     for (const other of ['hh180-look=light', 'hh180-look=', 'hh180-look=darker', 'xhh180-look=dark', 'other=hh180-look=dark']) {
       assert.deepEqual(await lookOf(path, cookie(other)), light, `${path} ${other}`);
     }
     // Safari forgets within a week what a script has kept, unless the site says it again.
-    const dark = { dark: true, theme: '#1e2421', sets: ['hh180-look=dark; Max-Age=31536000; Path=/; Secure; SameSite=Lax'] };
+    const dark = { dark: true, theme: GROUND[1], sets: ['hh180-look=dark; Max-Age=31536000; Path=/; Secure; SameSite=Lax'] };
     assert.deepEqual(await lookOf(path, cookie('hh180-look=dark')), dark, path);
     assert.deepEqual(await lookOf(path, cookie('a=b', 'hh180-look=dark', 'c=d')), dark, path);
   }

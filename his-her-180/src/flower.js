@@ -1,4 +1,4 @@
-// The flower both books are built around, as Pine and Garden have it. Its dots are the 180 days: the stem is
+// The flower both books are built around, as Pine and Garden have it. Dahlia has its own. Its dots are the 180 days: the stem is
 // Days 1 to 30, the leaves 31 to 60, and each petal thirty more.
 // tools/flower.py reads these positions from a book.
 
@@ -6,6 +6,9 @@ import { DAYS, PHOTO_DAYS, saysOf } from './calendar.js';
 import { html, raw } from './html.js';
 
 const VIEW = '0 0 287 522';
+
+/** A drawing in a place where public/solid.js can put the same flower as a solid thing, which can be turned. */
+export const solid = (name, drawing, who) => html`<span class="${name} solid" data-solid="${who}">${drawing}</span>`;
 
 /** Centre of each day's dot; Day 1 is first. */
 export const DOTS = [
@@ -83,6 +86,7 @@ const LAST_DAY = html`<text x="${HEART_X}" y="148.7">${DAYS}</text>`;
 /**
  * The full flower. `link` makes every dot open its day; without it the flower
  * is a single picture described by `label`. `done` is null for one that is kept private.
+ * (That a flower is the second one on its page matters to src/dahlia.js only: here each person's has its own shades.)
  */
 export function flower({ who, done, current = null, link = false, numbers = false, label = '' }) {
   const dots = done && DOTS.map(([x, y], i) => {
@@ -94,7 +98,9 @@ export function flower({ who, done, current = null, link = false, numbers = fals
     return html`<a href="/day/${day}" class="${name}" aria-label="${saysOf(day, { current, done })}">${mark}</a>`;
   });
   const role = link ? raw(' role="group" aria-label="The 180 days"') : html` role="img" aria-label="${label}"`;
-  return html`<svg class="flower" viewBox="${VIEW}"${role}>${numbers && !link ? ON_PAPER : PLANTED[who]}${heart(numbers && LAST_DAY)}${dots ?? LINES}</svg>`;
+  const inside = html`${heart(numbers && LAST_DAY)}${dots ?? LINES}</svg>`;
+  if (numbers && !link) return html`<svg class="flower" viewBox="${VIEW}"${role}>${ON_PAPER}${inside}`;
+  return solid('flower', html`<svg viewBox="${VIEW}"${role}>${PLANTED[who]}${inside}`, who);
 }
 
 /** The small flower that shows where a page's `days` are. Decorative: the page says them in words. */
@@ -103,20 +109,23 @@ export function miniFlower({ who, done, days }) {
   const rest = DOTS.map((_, i) => !days.includes(i + 1) && dot(i + 1, '', 7.6));
   // Drawn last, because they are bigger than their neighbours: seven in a row a little, a single one a lot.
   const here = days.map((day) => dot(day, ' here', days.length > 1 ? 9 : 11.7));
-  return html`<svg class="mini" viewBox="${VIEW}" aria-hidden="true">${PLANTED[who]}${heart()}${rest}${here}</svg>`;
+  return solid('mini', html`<svg viewBox="${VIEW}" aria-hidden="true">${PLANTED[who]}${heart()}${rest}${here}</svg>`, who);
 }
 
 /** Which part of the flower thirty of its days are. It uses the shades of the flower before it. */
 export const partOfFlower = (who, first) => html`<svg class="part" viewBox="${VIEW}" aria-hidden="true">${planted(who, true)}${heart()}<g>${
   DOTS.slice(first - 1, first + 29).map(([x, y]) => html`<circle cx="${x}" cy="${y}" r="9"/>`)}</g></svg>`;
 
-const beside = (who, again) => raw(String(
-  html`<svg class="plant" viewBox="${VIEW}" aria-hidden="true">${planted(who, again)}${heart()}${LINES}</svg>`));
-const PLANT = { his: beside('his'), her: beside('her') };
-const SECOND_PLANT = { his: beside('his', true), her: beside('her', true) };
+const beside = (who, again = false) => solid('plant', html`<svg viewBox="${VIEW}" aria-hidden="true">${planted(who, again)}${heart()}${LINES}</svg>`, who);
+const [PLANT, SECOND_PLANT] = [false, true].map((again) => ({ his: beside('his', again), her: beside('her', again) }));
 
 /** A flower without days, to stand beside a title. The second one on a page uses the colours of the first. */
 export const plant = (who, again = false) => (again ? SECOND_PLANT : PLANT)[who];
 
 /** Both of them, for the pages that belong to nobody. */
 export const garden = html`<div class="garden"><span class="his">${PLANT.his}</span><span class="her">${PLANT.her}</span></div>`;
+
+/** What thirty of the days, one of them, and the whole are called in this flower. */
+export const nameOfPart = ({ name }) => name;
+export const oneDay = 'dot';
+export const howItGrows = 'The stem is Days 1 to 30, the leaves are Days 31 to 60, and each petal is thirty more.';

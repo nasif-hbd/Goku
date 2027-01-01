@@ -1,1003 +1,114 @@
-/* The second look of the site, Dahlia: one flower for two, in the green of an old glass bottle. In his book the flower
-   grows from the right edge of the screen and in hers from the left, so that two phones side by side make it whole.
-   Every page is built once, and what is on which side comes from the few names that .his and .her give below. */
+/* Dahlia: a blossom in neon. Blush in the light and aubergine in the dark, with pink and orange that glow. Its flower has
+   a petal for every day. It comes on top of app.css, which has all the shapes. */
 
 @font-face { font-family: 'Anek Latin'; src: url(/fonts/anek-latin.woff2) format('woff2'); font-weight: 100 800; font-stretch: 75% 125%; font-display: swap; }
-@font-face { font-family: 'Hind Siliguri'; src: url(/fonts/hind-siliguri-400.woff2) format('woff2'); font-weight: 400; font-display: swap; unicode-range: U+20, U+964-965, U+980-9FF, U+200C-200D, U+25CC; }
-@font-face { font-family: 'Hind Siliguri'; src: url(/fonts/hind-siliguri-500.woff2) format('woff2'); font-weight: 500; font-display: swap; unicode-range: U+20, U+964-965, U+980-9FF, U+200C-200D, U+25CC; }
-@font-face { font-family: 'Hind Siliguri'; src: url(/fonts/hind-siliguri-600.woff2) format('woff2'); font-weight: 600; font-display: swap; unicode-range: U+20, U+964-965, U+980-9FF, U+200C-200D, U+25CC; }
-@font-face { font-family: 'Hind Siliguri'; src: url(/fonts/hind-siliguri-700.woff2) format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+20, U+964-965, U+980-9FF, U+200C-200D, U+25CC; }
 
 :root {
-  --ground: #004b3a; --light: #f1f8ea; --mint: #a9d4bf; /* the green, and what is written on it */
-  --page: #e7f1df; --paper: #fbfef7; --ink: #052a20; --soft: #3d5f52; --line: #052a202e; --tap: #64887a; /* and the pale leaf below it */
-  --blank: #fbfef7; --blank-fold: #dfeedd; --on-blank: #052a20; /* a petal that is still to be coloured in */
-  --off: #1c7a5d; --off-fold: #15664d; --later: #0b5d46; --later-fold: #08513d; --none: #07523f; --none-fold: #064d3b; /* and one that isn't */
-  --tick: #c5dfba; --water: #1b7f8c;
-  --field: #fbfef7; --in-field: #052a20;
-  --ring: var(--ink);
-  --font: 'Anek Latin', 'Hind Siliguri', system-ui, sans-serif;
-  --edge: 1.15rem; --left: calc(var(--edge) + env(safe-area-inset-left)); --right: calc(var(--edge) + env(safe-area-inset-right));
-  --safe: calc(env(safe-area-inset-top) + env(safe-area-inset-bottom)); /* what a notch and the bar at the foot of a phone take */
-  --tail: 7.2rem; /* how long the petal of a tick is */
-  --bar: 4.1rem; /* how high the menu at the foot of a small screen is */
-  --head: 3.4rem; /* and how much room the name at the top takes */
-  color-scheme: only light; /* browsers that darken pages by themselves would spoil the flower */
+  --ground: #fff6fa; --side: #ffecf4; --card: #fff; --text: #36102c; --muted: #713b5a; --soft: #824c6b;
+  --line: #f8dae7; --tap: #b07393;
+  --accent: #e0147a; --link: #b50a5f; --fill: #cf0f6a; --pressed: #a80b55; --on-fill: #fff;
+  --hero: linear-gradient(115deg, #ffc9e1, #ffd7cb 58%, #ffe7ac); --rose: #ffdfed; --peach: #ffe6d1; --sage: #f0e0ff; --blue: #ffe0ec; --lavender: #f0e0ff; --tip: #fff0e6;
+  --green: #5f2385; --done: #7a2fd0; --on-done: #fff; --water: #3f7df0;
+  --paint: linear-gradient(100deg, #d40d7e, #db2350 56%, #c94600); --deep: #880845; --glow: #e0147aa6; --edge-quiet: #f5cfe0;
+  --shadow: inset 0 1px 0 #fff, 0 .1rem 0 #fbdfeb, 0 1.5rem 2.4rem -1.5rem #b0105c66; --lifted: inset 0 1px 0 #fff, 0 .1rem 0 #f7cbdd, 0 2rem 2.6rem -1.2rem #b0105c8c;
+  --sunk: inset 0 .14rem .34rem #7a0c4424;
+  --sans: 'Anek Latin', 'Hind Siliguri', system-ui, sans-serif; --serif: var(--sans); --wide: 1;
 }
 .dark {
-  --page: #00382b; --paper: #0a5140; --ink: #eaf4e2; --soft: #a9cdbb; --line: #eaf4e233; --tap: #71ab93;
-  --tick: #0f6a4f; --water: #7fd3dc; --field: #0a5140; --in-field: #eaf4e2;
-  color-scheme: dark;
+  --ground: #190a1d; --side: #1d0c22; --card: #2c1433; --text: #fff1f8; --muted: #e8c5da; --soft: #d3a8c4;
+  --line: #4d2756; --tap: #b07aa4;
+  --accent: #ff5fae; --link: #ff9acd; --fill: #ff6bb3; --pressed: #ff9acd; --on-fill: #2e0419;
+  --hero: linear-gradient(115deg, #7a1569, #971d50 55%, #93400f); --rose: #541d4d; --peach: #5c2b1c; --sage: #402162; --blue: #352766; --lavender: #432564; --tip: #37193e;
+  --green: #e2cbff; --done: #bd93ff; --on-done: #22073d; --water: #7fb2ff;
+  --paint: linear-gradient(100deg, #ff6bb8, #ff8375 55%, #ffb04a); --deep: #a4215f; --glow: #ff5fae80; --shine: #ffffffa6; --edge-quiet: #12060f; --shine-quiet: #ffffff24;
+  --shadow: inset 0 1px 0 #ffffff1a, 0 .1rem 0 #100612, 0 1.5rem 2.4rem -1.2rem #000a; --lifted: inset 0 1px 0 #ffffff38, 0 0 0 1px #ff5fae73, 0 1.2rem 2.6rem -1rem #ff5fae4d;
+  --sunk: inset 0 .16rem .42rem #0007;
 }
-.dark .outside { --ground: #00382b; } /* a deeper green for the pages that have nothing else */
+.his { --petal: #ffe3bd; --petal-edge: #ffb98a; --lit: #ff8a00; --lit-2: #ffa31f; --lit-3: #f26a00; --on-lit: #3a1800; --heart: #e0147a; --own: #ffe2ae; --on-own: #7a3b00; }
+.her { --petal: #ffdcf0; --petal-edge: #e9b3ff; --lit: #f0208a; --lit-2: #ff4fa6; --lit-3: #d4086e; --on-lit: #fff; --heart: #ffa91f; --own: #ffd0e4; --on-own: #8c0b4c; }
+.dark .his { --petal: #8d3f9c; --petal-edge: #4a2172; --lit: #ffa72b; --lit-2: #ffc44d; --lit-3: #ff7d2b; --on-lit: #331500; --heart: #ff4fa3; --own: #64371a; --on-own: #ffcf85; }
+.dark .her { --petal: #6c46b8; --petal-edge: #3c2380; --lit: #ff5cab; --lit-2: #ff85c2; --lit-3: #ff3488; --on-lit: #35041c; --heart: #ffc93e; --own: #652056; --on-own: #ffb3d9; }
 
-/* His colours and hers, and what is on which side. A petal lies with its foot at the edge of the screen. */
-.his, .outside {
-  --on: #ffb31f; --on-pressed: #ffc14a; --ink-on: #1f0f00; --deep: #c04e00;
-  --flower: end; --words: start; --at-flower: 2; --at-words: 1;
-  --petal-shape: 26% 74% 74% 26% / 50%; --tip: 26% 0 0 26% / 50% 0 0 50%; --shut: inset(0 0 0 100% round var(--tip)); --sheet: 2.6rem 0 0 2.6rem;
-  --beside: minmax(0, 1fr) var(--tail); --to-the-edge: 0 0 0 var(--left);
+body { font-size: 1rem; }
+h1, .title { font-stretch: 112%; letter-spacing: -.03em; }
+em { font-stretch: 84%; font-style: normal; font-weight: 400; letter-spacing: -.02em; }
+.dark em { text-shadow: 0 0 1.5rem var(--glow); }
+.brand, .menu li a, .button { font-stretch: 105%; }
+.quote .says, .note h2 { font-style: normal; }
+.stats > :nth-child(1), .cards > :nth-child(5n + 3), .shelf > :nth-child(3), .cards > :nth-child(5n), .shelf > :nth-child(4) { --tone: #7a2fd0; }
+.square { --tone: #b50a5f; }
+.stats > :nth-child(3), .cards > :nth-child(5n + 2), .shelf > :nth-child(2) { --tone: #b14300; }
+.cards > :nth-child(5n + 4) { --tone: #b50a5f; }
+.hero .lead, .hero .label, .hero .along { color: var(--text); }
+.hero { border-color: #fff6; }
+.dark .hero { border-color: #ffffff1f; }
+.along svg:not(.icon) { background: #36102c1f; }
+.dark .menu [aria-current], .dark .look-names [aria-pressed=true], .dark .look-colours [aria-pressed=true], .dark .moods [aria-pressed=true] { box-shadow: inset 0 0 0 1px #ff5fae8c, 0 0 1.1rem #ff5fae40; }
+.meta::before { background: #ec1f86; } .move .meta::before { background: #ff8a1f; } .mind .meta::before { background: #9a5bf0; }
+.saved::before { background: var(--done); }
+::selection { background: #ffc2dd; color: #36102c; }
+
+/* The flower. Petals lie over each other, so each has an edge. */
+.petal { fill: var(--petal); stroke: var(--petal-edge); stroke-width: .7; }
+.petal.quiet { fill-opacity: .5; }
+.petal.on { fill: var(--lit); stroke: var(--lit-3); }
+.petal.on:nth-child(3n) { fill: var(--lit-2); }
+.petal.photo { stroke: var(--lit); stroke-width: 1.4; }
+.flower .petal.now { stroke: var(--text); stroke-width: 1.8; }
+.mini .petal.here { transform: none; fill-opacity: 1; stroke: var(--text); stroke-width: 1.8; }
+.mini .petal.here.on { fill: var(--lit); stroke: var(--card); stroke-opacity: 1; }
+.heart { stroke: none; }
+.dot, .dot.on, .dot.on:nth-child(3n), .dot.on:nth-child(5n + 1) { fill: #0000; }
+.flower .dot, .flower .dot.on, .flower .dot.now { stroke: none; }
+.all-days .whole .dot circle { stroke-opacity: 0; }
+.all-days .whole .dot text { font: 600 5.3px var(--sans); fill: var(--text); }
+.all-days .whole .dot.on text { fill: var(--on-lit); }
+.part circle { fill: none; stroke: var(--petal-edge); stroke-width: 12; stroke-linecap: round; }
+.part .is { stroke: var(--lit); stroke-width: 15; stroke-dasharray: none; }
+.panel { background: var(--hero); }
+
+.where { width: 17.5rem; margin: -1rem .8rem -1rem 0; }
+.where::before { content: none; }
+.cover .plant { width: 22rem; margin: 0 1rem 0 0; align-self: center; }
+.closing .flower { width: 22rem; margin: 0 1rem 0 0; align-self: center; }
+.a-week .panel .mini { width: 8.5rem; margin: -.6rem .4rem -.6rem 0; }
+.all-days .whole .flower { --high: clamp(25rem, 100vh - 16rem, 40rem); margin-right: 1rem; }
+.garden { padding-bottom: 2rem; }
+.garden .plant { --high: min(17rem, 34vh, 42vw); margin-bottom: 0; transform-origin: 50% 50%; }
+
+/* Before the login: blossoms in the evening light */
+.outside:not(.door) { background: radial-gradient(60rem 40rem at 12% 12%, #ffc9e1, #ffc9e100 75%), radial-gradient(56rem 42rem at 92% 88%, #ffe0a8, #ffe0a800 75%) var(--ground); }
+.dark .outside:not(.door) { background: radial-gradient(60rem 40rem at 12% 12%, #7a1569, #7a156900 75%), radial-gradient(56rem 42rem at 92% 88%, #93400f, #93400f00 75%) var(--ground); }
+.door {
+  --sky: linear-gradient(150deg, #ffd2e8, #ffc4d4 42%, #ffcfa6 78%, #ffe6a6); --foot: #ffe0ea; --tint: #ffe2ae; --tint-2: #ffcfe4;
+  --fill: #cf0f6a; --pressed: #a80b55; --on-fill: #fff; --accent: #e0147a; --link: #a5085a;
+  --c1: #ff5fae; --c2: #ffab2e; --c3: #a463ff; --c4: #ff7a5c; --c5: #ffd257;
 }
-.her {
-  --on: #ff8ab4; --on-pressed: #ffa3c5; --ink-on: #22020f; --deep: #cf1a5e;
-  --flower: start; --words: end; --at-flower: 1; --at-words: 2;
-  --petal-shape: 74% 26% 26% 74% / 50%; --tip: 0 26% 26% 0 / 0 50% 50% 0; --shut: inset(0 100% 0 0 round var(--tip)); --sheet: 0 2.6rem 2.6rem 0;
-  --beside: var(--tail) minmax(0, 1fr); --to-the-edge: 0 var(--right) 0 0;
+.dark .door {
+  --sky: linear-gradient(150deg, #230b33, #5a1258 46%, #94204c 80%, #c5521f); --foot: #2c0f2f; --tint: #5d3014; --tint-2: #6b1a57;
+  --fill: #ff6bb3; --pressed: #ff9acd; --on-fill: #2e0419; --accent: #ff5fae; --link: #ffb0d8;
+  --card: #2a1231; --ground: #1a0a20; --line: #5c2f66; --tap: #c08ab4; --muted: #f0cfe2; --soft: #dcb4cf;
+  --c1: #ff4fa3; --c2: #ffa01f; --c3: #a05cff; --c4: #ff6a4d; --c5: #ffcf3f;
 }
-.dark .his, .dark .her { --deep: var(--on); }
-/* The rows of the flower, from the heart outwards: a petal and the fold in its middle. Every number can be read on both. */
-.his > .r1 { --petal: #f26a00; --fold: #d85600; } .her > .r1 { --petal: #cf1a5e; --fold: #a30d47; }
-.his > .r2 { --petal: #f47507; --fold: #dc5f02; } .her > .r2 { --petal: #d32365; --fold: #ab134d; }
-.his > .r3 { --petal: #f5810f; --fold: #df6905; } .her > .r3 { --petal: #d82b6c; --fold: #b31953; }
-.his > .r4 { --petal: #f78c16; --fold: #e37207; } .her > .r4 { --petal: #da2f70; --fold: #b91d57; }
-.his > .r5 { --petal: #f9981d; --fold: #e77b09; } .her > .r5 { --petal: #ee6a9f; --fold: #d84b84; }
-.his > .r6 { --petal: #faa324; --fold: #ea840b; } .her > .r6 { --petal: #f279aa; --fold: #e0578e; }
-.his > .r7, .his .wheel { --petal: #fcae2c; --fold: #ee8e0e; } .her > .r7, .her .wheel { --petal: #f788b4; --fold: #e76498; }
-.his > .r8 { --petal: #fdba33; --fold: #f19710; } .her > .r8 { --petal: #fb97bf; --fold: #ef70a1; }
-.his > .r9 { --petal: #ffc53a; --fold: #f5a012; } .her > .r9 { --petal: #ffa6c9; --fold: #f67cab; }
-.his > .bud { fill: #b34700; } .his > .bud :nth-child(n+5) { fill: #7a2f00; } .his > path.heart { fill: #8a3a00; }
-.her > .bud { fill: #9c1149; } .her > .bud :nth-child(n+5) { fill: #6a082f; } .her > path.heart { fill: #7a0c3a; }
+.door .his { --petal: #ffd28a; --petal-edge: #ff8a00; --lit: #ff9a14; --lit-2: #ffb545; --lit-3: #f57200; } .door .her { --petal: #ffb0d6; --petal-edge: #ec1f86; --lit: #ff4fa3; --lit-2: #ff7fbd; --lit-3: #e5127d; }
+.c1 { --fill-1: var(--c1); } .c2 { --fill-1: var(--c2); } .c3 { --fill-1: var(--c3); } .c4 { --fill-1: var(--c4); } .c5 { --fill-1: var(--c5); }
+.blossoms use { fill: var(--fill-1); }
+.ring-1 { fill-opacity: .55; } .ring-2 { fill-opacity: .7; } .ring-3 { fill-opacity: .85; } .blossoms .middle { fill: #fff; fill-opacity: .9; }
+.blossoms path { stroke: #fff; stroke-opacity: .35; stroke-width: .8; }
+.blossoms .far-1 { opacity: .55; } .blossoms .far-2 { opacity: .8; }
+.story .garden { padding-bottom: 3rem; }
+.door .pick .plant { --high: 6.6rem; margin: 1rem 0 .9rem; }
 
-* { box-sizing: border-box; margin: 0; padding: 0; }
-[hidden] { display: none !important; }
-
-html { overflow-x: hidden; -webkit-text-size-adjust: 100%; background: var(--ground); scroll-padding: 1rem 0 calc(var(--bar) + 3rem + env(safe-area-inset-bottom)); }
-body {
-  min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column;
-  background: var(--page); color: var(--ink); font: 400 1.125rem/1.5 var(--font); overflow-wrap: break-word;
+@media (max-width: 73.75rem) { .where { width: 14rem; margin-right: 0; } .cover .plant, .closing .flower { width: 17rem; margin-right: 0; } }
+@media (max-width: 60rem) { .cover .plant, .closing .flower { width: 13rem; } .garden .plant { --high: min(17rem, 34vh, 24vw); } .all-days .whole .flower { --high: 30rem; margin: .4rem auto 0; } }
+@media (max-width: 48rem) { .where { width: 10rem; } .cover .plant, .closing .flower { width: 11rem; } }
+@media (max-width: 43.75rem) {
+  .where { width: 7.4rem; margin: -.3rem -.3rem 0 0; }
+  .cover .plant, .closing .flower { width: min(17rem, 90%); margin: 1.6rem auto 1.4rem; }
+  .a-week .panel .mini { width: 6.2rem; margin: 0; }
+  .all-days .whole .flower { max-width: none; width: 100%; }
+  .garden .plant { --high: 42vw; }
+  .blossoms .far-1 { display: none; } /* they would be behind the words */
+  .story .garden { right: .5rem; bottom: 1.6rem; padding-bottom: 0; gap: .2rem; } .story .garden .plant { --high: 5.9rem; }
 }
-@media (pointer: fine) { html { scrollbar-color: var(--mint) var(--ground); } }
-main { flex: 1; }
-main:focus { outline: 0; }
-
-p, li, dd, figcaption { text-wrap: pretty; } /* no word alone on the last line */
-a { color: inherit; text-underline-offset: .16em; text-decoration-thickness: .08em; }
-a:hover { text-decoration-thickness: .16em; }
-button, input, textarea { font: inherit; color: inherit; }
-button { border: 0; background: none; cursor: pointer; }
-ol, ul { list-style: none; }
-svg { display: block; }
-svg:not(.icon) { forced-color-adjust: none; }
-:focus-visible { outline: .19rem solid var(--ring); outline-offset: .19rem; border-radius: .3rem; }
-::selection { background: #ffd98f; color: #1f0f00; }
-.hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
-
-/* Titles are broad and heavy. Why "text-wrap-style": with the shorter "text-wrap", Chrome 114 to 120 tears words. */
-h1, h2, h3 { font-weight: 800; font-stretch: 112%; line-height: 1.08; text-wrap-style: balance; }
-h1 { font-size: 2.6rem; line-height: 1; letter-spacing: -.012em; }
-h2 { font-size: 1.65rem; }
-h3 { font-size: 1.25rem; font-weight: 700; font-stretch: 100%; line-height: 1.2; }
-em { font-style: normal; }
-.word { display: inline-block; max-width: 100%; }
-.lead { font-size: 1.25rem; line-height: 1.45; }
-.small, .hint, .quiet:not(.button) { color: var(--soft); font-size: 1rem; line-height: 1.45; }
-.status, [role=status] { font-size: 1rem; font-weight: 600; line-height: 1.4; }
-
-/* Things to tap */
-.button {
-  display: inline-flex; align-items: center; justify-content: center; min-height: 3.1rem; padding: .7rem 1.9rem; border-radius: 2.4rem / 50%;
-  background: var(--on); color: var(--ink-on); font-weight: 700; line-height: 1.2; text-align: center; text-decoration: none;
-}
-.button .icon { display: none; }
-.button:hover { background: var(--on-pressed); }
-.button.quiet { background: var(--tick); color: var(--ink); }
-.button.quiet:hover { background: var(--on); color: var(--ink-on); }
-.button[disabled], .button[aria-busy=true], [aria-busy=true] .button { opacity: .6; cursor: default; }
-.button:focus-visible { border-radius: 2.4rem / 50%; }
-.buttons { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 1rem; }
-.apart { display: inline-block; padding-block: .35rem; } /* a link that isn't in the middle of a sentence */
-.apart + .apart { margin-left: 1.4rem; }
-
-/* What stands around a page */
-.skip { position: fixed; z-index: 9; left: 1rem; top: calc(1rem + env(safe-area-inset-top)); padding: .7rem 1.2rem; border-radius: 2rem / 50%; background: var(--blank); color: var(--on-blank); font-weight: 700; }
-.skip:not(:focus) { clip-path: inset(50%); }
-.skip:focus-visible { outline-color: var(--on-blank); outline-offset: -.4rem; border-radius: 2rem / 50%; }
-.top, .stage, .talk, .outside { --ring: var(--light); }
-.top { position: absolute; z-index: 4; inset: 0 0 auto; display: flex; align-items: center; padding: calc(1.1rem + env(safe-area-inset-top)) var(--right) 0 var(--left); color: var(--light); pointer-events: none; }
-.top > * { pointer-events: auto; } /* a petal beside them can be tapped */
-.her .top { flex-direction: row-reverse; }
-.mark { font-size: 1.6rem; font-weight: 800; font-stretch: 125%; line-height: 1; }
-.mark a { text-decoration: none; }
-.mark b, .whose b, .pick b { margin-left: .06em; color: var(--on); font-weight: 800; font-stretch: 75%; }
-
-/* The menu is a bar at the foot of a small screen, in reach of a thumb. The flower rises above it. */
-.top nav { position: fixed; z-index: 5; inset: auto 0 0; padding: 0 calc(.2rem + env(safe-area-inset-right)) env(safe-area-inset-bottom) calc(.2rem + env(safe-area-inset-left)); background: var(--ground); }
-.top nav ul { display: flex; justify-content: space-around; align-items: flex-end; max-width: 34rem; height: var(--bar); margin-inline: auto; padding-bottom: .55rem; }
-.top nav a { display: grid; justify-items: center; padding: .65em .52em .6em; border-radius: 50%; font-size: clamp(.76rem, 3.85vw, .97rem); font-weight: 500; line-height: 1; white-space: nowrap; text-decoration: none; }
-.top nav a:hover { text-decoration: underline; }
-.top nav [aria-current] { background: var(--on); color: var(--ink-on); font-weight: 700; }
-.top nav .emblem { width: 3em; margin: -3.3em 0 .3em; }
-.top nav .wide { display: none; }
-/* A small tab on top of it says that what was just tapped or typed is saved, and stays if it isn't. */
-.saved { position: fixed; z-index: 5; bottom: calc(var(--bar) + env(safe-area-inset-bottom)); padding: .55rem 1.1rem .3rem; border-radius: 1.1rem 1.1rem 0 0; background: var(--ground); color: var(--light); font-size: .97rem; font-weight: 600; line-height: 1; }
-.his .saved { left: env(safe-area-inset-left); border-top-left-radius: 0; }
-.her .saved { right: env(safe-area-inset-right); border-top-right-radius: 0; }
-.saved[data-is=not] { background: var(--blank); color: var(--on-blank); box-shadow: 0 0 0 .14rem #004b3a; }
-.saved[data-is=old] { visibility: hidden; }
-.saved[data-is=new] { animation: leave 0s 4s forwards; }
-@keyframes leave { to { visibility: hidden; } }
-
-/* The switch for the look stands beside the mark, away from the petals, and opens a sheet below it. */
-.inside .look-switch { margin-inline: 1.2rem; }
-.look-switch summary { display: flex; align-items: center; gap: .4rem; min-height: 2.75rem; margin-block: -.6rem; font-size: 1.06rem; font-weight: 500; line-height: 1; list-style: none; cursor: pointer; }
-.look-switch summary::-webkit-details-marker { display: none; }
-.look-switch summary:hover span { text-decoration: underline; text-underline-offset: .2em; }
-.look-switch .icon, .look-open .icon { flex: none; width: 1.3rem; height: 1.3rem; }
-.look-panel {
-  --sheet-of: #fbfef7; --ink: #052a20; --soft: #3d5f52; --tap: #64887a; --ring: var(--ink);
-  position: absolute; top: calc(100% + .75rem); right: var(--right); width: min(21.5rem, 100vw - 2 * var(--edge)); max-height: calc(100vh - 5rem); overflow-y: auto; padding: 1.3rem 1.2rem 1.4rem;
-  border-radius: 2.2rem; background: var(--sheet-of); color: var(--ink); box-shadow: 0 .8rem 2.6rem #00261d99;
-}
-.dark .look-panel { --sheet-of: #0a5140; --ink: #eaf4e2; --soft: #a9cdbb; --tap: #71ab93; }
-.his .look-panel { left: var(--left); right: auto; }
-.look-names { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; }
-.look-names button { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; padding: .35rem .1rem .2rem; font-size: 1rem; font-weight: 500; line-height: 1.1; text-align: center; }
-.look-names svg { width: 100%; height: auto; border-radius: 50%; }
-.look-names button:hover span { text-decoration: underline; text-underline-offset: .16em; }
-.look-names [aria-pressed=true] { font-weight: 800; }
-.look-names [aria-pressed=true] svg { box-shadow: 0 0 0 .16rem var(--sheet-of, var(--page)), 0 0 0 .34rem var(--ink); }
-.look-colours { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; margin-top: 1.1rem; }
-.look-colours button { display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.9rem; border-radius: 2.2rem / 50%; box-shadow: inset 0 0 0 .1rem var(--tap); font-size: 1.06rem; font-weight: 500; line-height: 1; }
-.look-colours button:hover { box-shadow: inset 0 0 0 .16rem var(--ink); }
-.look-colours button:focus-visible { border-radius: 2.2rem / 50%; }
-.look-colours [aria-pressed=true] { background: var(--on); color: var(--ink-on); box-shadow: none; font-weight: 700; }
-.outside .look-colours [aria-pressed=true] { background: linear-gradient(90deg, #ffb31f 50%, #ff8ab4 50%); }
-.look-panel p, .look-open p { margin-top: .9rem; color: var(--soft); font-size: 1rem; line-height: 1.4; }
-.look-open { max-width: 25rem; padding-top: .8rem; }
-
-.end { display: grid; justify-items: center; gap: .35rem; padding: 3.4rem var(--right) calc(var(--bar) + 2.6rem + env(safe-area-inset-bottom)) var(--left); color: var(--soft); font-size: 1rem; text-align: center; }
-.end p:last-child a { display: inline-block; padding-block: .3rem; }
-.home { display: grid; justify-items: center; gap: .5rem; margin-bottom: .4rem; color: var(--ink); font-weight: 700; }
-.home .emblem { width: 4.8rem; }
-
-/* The ground that the flower stands on */
-.stage { position: relative; background: var(--ground); color: var(--light); overflow: hidden; }
-.when { position: relative; }
-.when p { margin-top: .6rem; font-weight: 500; line-height: 1.25; }
-.when h1 span { white-space: nowrap; }
-
-/* The flower */
-use.off, .dot.off { fill: var(--off); color: var(--off-fold); }
-use.later, .dot.later { fill: var(--later); color: var(--later-fold); }
-use.none { fill: var(--none); color: var(--none-fold); }
-use.now, use.here, .dot.now { fill: var(--blank); color: var(--blank-fold); }
-use.on, .dot.on { fill: var(--petal); color: var(--fold); }
-.all-days use.now.on, .now.on > use { stroke: var(--blank); stroke-width: 1.1; } /* today, once it is coloured in, where one looks for a day */
-.quiet use.later { fill: none; stroke: var(--off); stroke-width: .5; }
-.dot { cursor: pointer; }
-.dot circle { fill: transparent; }
-.dot text { fill: var(--mint); font-family: var(--font); font-weight: 700; text-anchor: middle; }
-.dot.off text { fill: var(--light); }
-.dot.now text { fill: var(--on-blank); }
-.dot.on text { fill: var(--ink-on); }
-.her .on .deep { fill: #fff; }
-.dot .lens { fill: var(--blank); }
-.dot.later .lens { fill: var(--mint); }
-.dot.photo text, .her .photo .deep { fill: var(--on-blank); }
-.dot:focus { outline: 0; }
-
-/* A day. Its own petal lies level in the wheel of the days around it, and all 180 are small in the middle. */
-.a-day .stage { --r: min(59vw, 21rem); display: grid; grid-template-columns: minmax(0, 1fr); padding-top: env(safe-area-inset-top); }
-.a-day .when, .petal, .wheel, .heart, .all-days .stage > *, .count { grid-area: 1 / 1; }
-.wheel, .heart, .petal { align-self: center; justify-self: var(--flower); }
-.wheel { width: calc(var(--r) * 1.006); height: calc(var(--r) * 2.012); margin-block: .5rem; }
-.wheel text { font-size: 8.2px; }
-.wheel .three { font-stretch: 82%; }
-.wheel .dot:hover > use { stroke: var(--light); stroke-width: .9; }
-.wheel .dot:focus-visible > use { stroke: var(--ring); stroke-width: 1.6; }
-.heart { position: relative; z-index: 2; }
-.heart .half { width: calc(var(--r) * .51); height: calc(var(--r) * 1.02); }
-.petal {
-  --pad: 1.9rem;
-  position: relative; z-index: 1; isolation: isolate; display: grid; align-content: center; justify-items: var(--words); width: calc(var(--r) * 1.56); min-height: calc(var(--r) * .27);
-  padding: .3rem var(--pad); border-radius: var(--petal-shape); background: var(--blank); color: var(--on-blank);
-  font-size: max(1.1rem, calc(var(--r) * .094)); font-weight: 800; font-stretch: 104%; line-height: 1.1; text-align: start; text-decoration: none;
-}
-.petal::before { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: var(--on); clip-path: var(--shut); }
-.petal[aria-pressed=true] { background: var(--on); color: var(--ink-on); }
-.petal[aria-pressed=true]::before { clip-path: inset(0 round var(--tip)); }
-.petal[aria-pressed=false] .done, .petal[aria-pressed=true] .undone { display: none; }
-.petal small { margin-left: .5rem; font-size: 1rem; font-weight: 500; font-stretch: 100%; text-decoration: underline; text-underline-offset: .16em; }
-.petal:focus-visible { border-radius: var(--petal-shape); }
-.petal.closed { background: var(--off); color: var(--light); font-size: 1.05rem; font-weight: 600; font-stretch: 100%; line-height: 1.2; }
-.a-day .petal > span { max-width: calc(100% + var(--pad) - var(--r) * .54); } /* the flower in the middle lies on the other end of the petal */
-.a-day .when { z-index: 3; align-self: start; justify-self: var(--words); padding: calc(var(--head) + .5rem) var(--right) 0 var(--left); text-align: var(--words); pointer-events: none; }
-.a-day .when h1 { font-size: min(3.1rem, 12.6vw); font-stretch: 125%; line-height: .9; }
-.a-day .when .three { font-stretch: 100%; } /* room for three figures beside the petals */
-.a-day .when h1 span { display: block; }
-.a-day .when p { max-width: 7rem; }
-.her .stage > .when p { margin-left: auto; }
-.when b { display: block; font-weight: 700; }
-.count { z-index: 3; align-self: end; justify-self: var(--words); max-width: 10rem; padding: 0 var(--right) .3rem var(--left); font-weight: 500; line-height: 1.15; text-align: var(--words); pointer-events: none; }
-.count b { display: block; font-size: 2.3rem; font-weight: 800; font-stretch: 112%; line-height: 1; }
-.count span { white-space: nowrap; }
-.stage > .status { grid-row: 2; padding: 0 var(--right) 0 var(--left); }
-.stage > .status:not(:empty) { padding-top: 1rem; }
-.stage > .words { --ink: var(--light); --soft: var(--mint); --tick: var(--off); --tap: var(--blank); --field: var(--blank); --in-field: var(--on-blank); color-scheme: only light; grid-row: 3; padding: 1.5rem var(--right) 2.6rem var(--left); }
-.words h2 { font-size: 2.15rem; }
-.words h2 + p { margin-top: .7rem; }
-
-@media (max-width: 23rem) { .a-day .stage { padding-top: calc(1rem + env(safe-area-inset-top)); } .a-day .when { margin-top: -1rem; } }
-
-/* On a photo day the whole ground has the person's colour, and in the dark a deep one. */
-.photo-day.photo-day { --ground: var(--on); --light: var(--ink-on); --mint: #cfeedd; }
-.dark .his.photo-day { --ground: #7a3300; --light: #fff1dc; } .dark .her.photo-day { --ground: #7a0f3d; --light: #ffecf3; }
-.photo-day .top nav, .photo-day .saved, .photo-day .stage .off, .photo-day .stage .later, .photo-day .petal.closed { --ground: #004b3a; --light: #f1f8ea; }
-.photo-day .top nav { color: var(--light); }
-:root:not(.dark) .photo-day .mark b { color: #004b3a; }
-:root:not(.dark) .his.photo-day .petal { --on: #f26a00; } :root:not(.dark) .her.photo-day .petal { --on: #cf1a5e; --ink-on: #fff; }
-:root:not(.dark) .his.photo-day .wheel { --petal: #f26a00; --fold: #d85600; }
-:root:not(.dark) .her.photo-day .wheel { --petal: #cf1a5e; --fold: #a30d47; }
-:root:not(.dark) .her.photo-day .wheel .on text { fill: #fff; }
-
-/* Below the ground: what to do today, each with a petal that grows from the edge */
-.under { padding-top: 2.6rem; }
-.things > h2, .things > .small, .week, .ways, .note > h2, .note > p, .read, .written-down, .rows, .index, .weeks, .four, .months, .near, .promise, .card { padding-inline: var(--left) var(--right); }
-.thing { display: grid; grid-template-columns: var(--beside); align-items: center; gap: 0 1.1rem; margin-top: 1.5rem; padding: var(--to-the-edge); }
-.thing > div { grid-area: 1 / var(--at-words); }
-/* On a day that is still to come there is no petal to tap, and the words have all the room. */
-.thing > div:only-child { grid-column: 1 / -1; }
-.his .thing > div:only-child { padding-right: var(--right); }
-.her .thing > div:only-child { padding-left: var(--left); }
-.thing p, .chips { margin-top: .15rem; line-height: 1.42; }
-.chips li { display: inline; }
-.chips li:not(:last-child)::after { content: ','; }
-.main { font-weight: 700; }
-.tick { grid-area: 1 / var(--at-flower); position: relative; isolation: isolate; display: grid; align-items: center; justify-items: var(--words); min-height: 4.1rem; padding: 0 1.3rem; border-radius: var(--petal-shape); background: var(--field); color: var(--tick); box-shadow: inset 0 0 0 .11rem var(--tap); }
-.tick .icon { width: 1.75rem; height: 1.75rem; stroke-width: 3.4; }
-.tick:hover { color: var(--tap); }
-.tick::before { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: var(--on); clip-path: var(--shut); }
-.tick[aria-pressed=true] { background: var(--on); color: var(--ink-on); box-shadow: none; }
-.tick[aria-pressed=true]::before { clip-path: inset(0 round var(--tip)); }
-.tick:focus-visible { border-radius: var(--petal-shape); }
-.thing .status { grid-area: 2 / 1 / auto / -1; }
-.her .thing .status { padding-left: var(--left); }
-.thing .status:not(:empty) { margin-top: .4rem; }
-.things .small { margin-top: 1.4rem; }
-.note, .week { margin-top: 2.8rem; }
-.note textarea {
-  display: block; width: calc(100% - var(--edge)); min-height: 10rem; margin: .9rem 0 0; padding: 1.2rem 1.4rem; border: .11rem solid var(--tap); border-radius: var(--sheet);
-  background: var(--field); color: var(--in-field); line-height: 1.5; resize: none; field-sizing: content;
-}
-.his .note textarea { margin-left: auto; border-right: 0; } .her .note textarea { border-left: 0; }
-.note textarea:focus-visible { outline-offset: -.3rem; border-radius: var(--sheet); }
-.note .hint { margin-top: .55rem; }
-.note .status { margin-top: .2rem; }
-.week > * + *, .note > h2 + p:not(.hint) { margin-top: .6rem; }
-.week h2 a { text-decoration-thickness: .06em; }
-.ways { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 2rem; margin-top: 2.6rem; font-weight: 700; }
-.ways a, .near a { padding-block: .35rem; }
-.ways [rel=next] { margin-left: auto; text-align: right; }
-.note > .choice { padding-inline: var(--left) var(--right); }
-.choice blockquote { margin: .6rem 0 0; padding: .9rem 1.2rem; border-radius: 1.4rem; background: var(--tick); white-space: pre-wrap; }
-
-/* All days, each with its number, and once more by their date */
-.all-days .stage { --r: min(100vw - 1.2rem, 27rem); display: grid; grid-template-columns: minmax(0, 1fr); padding-top: calc(var(--head) + 1.6rem + env(safe-area-inset-top)); }
-.all-days .half { justify-self: var(--flower); align-self: end; width: var(--r); height: calc(var(--r) * 2); }
-.all-days .when { z-index: 3; align-self: start; justify-self: var(--words); padding: 0 var(--right) 0 var(--left); text-align: var(--words); pointer-events: none; }
-.all-days .when h1 { margin-top: -.5rem; font-size: min(3.1rem, 12.6vw); font-stretch: 125%; line-height: .9; }
-.all-days .when h1 span { display: block; }
-.half .dot text { font-size: 3.75px; }
-.half .dot:hover circle { stroke: var(--light); stroke-width: .5; }
-.half .dot:focus-visible circle { stroke: #fff; stroke-width: 1; fill: #052a20; }
-.half .dot:focus-visible text { fill: #fff; }
-.words > * + * { margin-top: .8rem; }
-/* Side by side as far as a finger still finds its day, and never more than three. */
-.months { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(15rem, (100% - 7.1rem) / 3)), 1fr)); gap: 2.4rem 3.5rem; padding-top: 2.8rem; }
-.months > h2 { grid-column: 1 / -1; margin-bottom: -.6rem; }
-.weekdays, .month ol { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .35rem .25rem; }
-.weekdays { margin: .8rem 0 .3rem; color: var(--soft); font-size: 1rem; line-height: 1.2; text-align: center; }
-.cell { display: grid; place-items: center; min-height: 2.85rem; border-radius: 50%; background: var(--tick); font-weight: 700; line-height: 1; text-decoration: none; }
-.cell.later { background: none; font-weight: 500; }
-.cell.photo { box-shadow: inset 0 0 0 .13rem var(--soft); }
-.cell.on { background: var(--on); color: var(--ink-on); }
-.cell.now { background: var(--blank); color: var(--on-blank); box-shadow: inset 0 0 0 .2rem var(--ink); }
-.cell.now.on { background: var(--on); color: var(--ink-on); }
-.cell.paused { position: relative; background: none; color: var(--soft); font-weight: 500; }
-.cell.paused::before { content: ''; position: absolute; top: calc(50% - .05rem); left: calc(50% - .85rem); width: 1.7rem; border-top: .1rem solid; }
-a.cell:hover { text-decoration: underline; }
-.cell:focus-visible { border-radius: 50%; }
-.from-2 { grid-column: 2; } .from-3 { grid-column: 3; } .from-4 { grid-column: 4; } .from-5 { grid-column: 5; } .from-6 { grid-column: 6; } .from-7 { grid-column: 7; }
-
-/* A week: its days are petals again, and their tips follow the round of the flower. */
-.a-week .stage { padding-top: calc(var(--head) + .8rem + env(safe-area-inset-top)); padding-bottom: 2.6rem; }
-.a-week .when, .a-week .words { padding: 0 var(--right) 0 var(--left); }
-.a-week .when h1 { font-size: min(3.1rem, 12.6vw); font-stretch: 125%; line-height: .9; }
-.a-week .words { margin: 1.5rem 0 1.7rem; }
-.petals { display: grid; gap: .45rem; justify-items: var(--flower); }
-.petals li { width: 96%; }
-.petals li:nth-child(3), .petals li:nth-last-child(3) { width: 92%; }
-.petals li:nth-child(2), .petals li:nth-last-child(2) { width: 85%; }
-.petals li:first-child, .petals li:last-child { width: 74%; }
-.long { display: flex; flex-direction: column; justify-content: center; min-height: 4.2rem; padding: .5rem 1rem; background: var(--off); color: var(--light); font-size: 1rem; line-height: 1.2; text-decoration: none; }
-.his .long { padding: .5rem var(--right) .5rem 2rem; border-radius: 3.2rem 0 0 3.2rem / 50% 0 0 50%; } .her .long { padding: .5rem 2rem .5rem var(--left); border-radius: 0 3.2rem 3.2rem 0 / 0 50% 50% 0; }
-.long b { font-size: 1.2rem; }
-.long.later { background: var(--later); }
-.long.now { background: var(--blank); color: var(--on-blank); }
-.long.on { background: var(--on); color: var(--ink-on); }
-.long.now.on { padding-block: .25rem; border: .25rem solid var(--blank); }
-.his .long.now.on { padding-left: 1.75rem; border-right: 0; } .her .long.now.on { padding-right: 1.75rem; border-left: 0; }
-.long:hover b { text-decoration: underline; text-decoration-thickness: .08em; text-underline-offset: .16em; }
-.long:focus-visible { outline-offset: -.4rem; }
-.four { display: grid; gap: 1.4rem 3rem; padding-block: 2.6rem 3rem; }
-.four dt { font-size: 1.25rem; font-weight: 700; line-height: 1.3; }
-.talk { display: grid; justify-items: center; padding: 3rem var(--right) 3.2rem var(--left); background: var(--ground); color: var(--light); text-align: center; }
-.talk .emblem { width: 4.4rem; margin-bottom: 1rem; }
-.talk h2 { color: var(--mint); font-size: 1.15rem; font-weight: 600; font-stretch: 100%; }
-.talk p { max-width: 24ch; margin-top: .35rem; font-size: 1.9rem; font-weight: 800; font-stretch: 112%; line-height: 1.12; text-wrap-style: balance; }
-
-/* Pages to read or to look something up in begin with a low piece of that ground, and the flower comes up behind it. */
-.low { --r: min(37vw, 14rem); display: grid; grid-template-columns: minmax(0, 1fr); min-height: calc(var(--r) + 3.5rem); }
-.low > * { grid-area: 1 / 1; }
-.low .half { align-self: end; justify-self: var(--flower); width: var(--r); height: var(--r); }
-.low .when { align-self: end; justify-self: var(--words); width: calc(100% - var(--r)); padding: calc(var(--head) + .8rem + env(safe-area-inset-top)) var(--right) 1.5rem var(--left); text-align: var(--words); }
-.his .low .when { padding-right: 0; } .her .low .when { padding-left: 0; }
-.low .when h1 { font-size: min(9.4vw, 3.4rem); }
-.low .when a { display: block; }
-.read, .written-down, .rows, .weeks { padding-top: 2.4rem; }
-.read > * + *, .written-down > * + *, .rows > * + *, .tip > * + *, .say > * + * { margin-top: 1.1rem; }
-.read > h2, .read > * + h2 { margin-top: 2.4rem; }
-.read > h2:first-child { margin-top: 0; }
-.read > h2 + .quiet { margin-top: .4rem; }
-.points { counter-reset: n; }
-.points li { position: relative; padding-left: 1.75rem; }
-.points li + li { margin-top: .6rem; }
-ul.points li::before { content: ''; position: absolute; left: 0; top: .5em; width: 1.05rem; height: .58rem; border-radius: var(--petal-shape); background: var(--on); }
-ol.points li::before { counter-increment: n; content: counter(n); position: absolute; left: 0; font-weight: 800; font-stretch: 112%; }
-.tip, .say { padding: 1.5rem 1.5rem 1.7rem; border-radius: 2rem; background: var(--paper); }
-.tip h2, .say h2 { font-size: 1.3rem; line-height: 1.2; }
-.tip > * + *, .say > * + * { margin-top: .6rem; }
-.say[lang=bn] { font-family: 'Hind Siliguri', 'Anek Latin', sans-serif; font-size: 1.125rem; line-height: 1.6; }
-.say[lang=bn] h2 { font-stretch: 100%; font-weight: 700; }
-.heads div + div, .side div + div { margin-top: 1rem; }
-.heads dt, .side dt { font-weight: 700; }
-.heads dt { line-height: 1.35; }
-.side div { display: grid; grid-template-columns: 8.5rem 1fr; gap: 0 1rem; }
-.prices { line-height: 1.35; }
-.prices div { display: flex; justify-content: space-between; gap: 1.5rem; padding: .6rem 0; }
-.prices div + div { border-top: .06rem solid var(--line); }
-.prices dt { min-width: 0; }
-.prices dd { flex: none; font-weight: 700; }
-.swatches { display: grid; gap: .9rem .8rem; font-size: 1rem; line-height: 1.35; }
-.in-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.in-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.in-4 { grid-template-columns: repeat(4, 1fr); text-align: center; } /* a column is wider where a name is long */
-.swatches svg { width: 100%; height: 3.2rem; margin-bottom: .35rem; border: .06rem solid #052a2033; border-radius: 2rem / 50%; }
-.in-4 svg { height: 1.7rem; }
-@media (max-width: 22.4rem) { .in-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } } /* four long names need the width of most phones */
-figure { min-width: 0; }
-.drawing { width: 100%; height: auto; overflow: hidden; border-radius: 1rem; background: var(--blank); font-family: var(--font); }
-.dark .drawing { background: #e7f1df; }
-.whole > .drawing { max-width: 34rem; }
-figcaption { margin-top: .6rem; line-height: 1.4; }
-figcaption b { display: block; }
-.halves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4rem 1.1rem; }
-.halves figcaption { font-size: 1rem; }
-
-/* The nights are petals as well: a full one, one that is only an outline, and a small dot. */
-.key { display: flex; flex-wrap: wrap; gap: .3rem 1.3rem; font-size: 1rem; }
-.key li { display: flex; align-items: center; gap: .5rem; overflow-wrap: anywhere; }
-.night::before { content: ''; display: block; width: 1.5rem; height: .85rem; border-radius: var(--petal-shape); }
-.full::before { background: var(--deep); }
-.ring::before { border: .13rem solid var(--deep); }
-.small.night::before { width: .4rem; height: .4rem; border-radius: 50%; background: var(--tap); }
-.key .small { color: inherit; }
-.nights { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 1rem; }
-.nights tr:first-child > :first-child { width: 24%; }
-.nights th { color: var(--soft); font-size: .95rem; font-weight: 500; text-align: center; }
-.nights tbody tr { border-top: .06rem solid var(--line); }
-.nights th a { display: block; padding: .3rem 0; text-align: left; white-space: nowrap; }
-.nights td::before { margin: auto; }
-.nights .full::before, .nights .ring::before { width: min(1.5rem, 86%); }
-
-.fill { width: 100%; border: .11rem solid var(--tap); border-radius: 1.6rem; border-spacing: 0; background: var(--field); color: var(--in-field); overflow: hidden; table-layout: fixed; }
-.fill th { padding: .8rem .8rem .6rem; font-size: 1rem; font-weight: 700; line-height: 1.25; text-align: left; vertical-align: bottom; }
-.fill th:last-child { width: 41%; }
-.fill td { border-top: .06rem solid var(--line); vertical-align: top; }
-.fill th + th, .fill td + td { border-left: .06rem solid var(--line); }
-.fill textarea { display: block; width: 100%; min-height: 2.9rem; padding: .7rem .8rem; border: 0; background: none; line-height: 1.35; resize: none; field-sizing: content; }
-.fill textarea:focus-visible { outline-offset: -.25rem; border-radius: 1rem; }
-
-/* What belongs with a page */
-.near { margin-top: 3rem; }
-.near h2 { font-size: 1.3rem; }
-.near ul { margin-top: .5rem; }
-.near a { display: inline-block; max-width: 100%; line-height: 1.3; }
-.near [aria-current] { font-weight: 700; text-decoration: none; }
-
-/* The list of everything */
-.index { display: grid; gap: .1rem; padding-top: 2rem; font-size: 1.75rem; font-weight: 800; font-stretch: 112%; line-height: 1.1; }
-.index a { display: inline-block; padding-block: .32em; text-decoration: none; }
-.index a:hover, .weeks a:hover span:not(.hide), .written-down h2 a:hover { text-decoration: underline; text-decoration-thickness: .07em; }
-.weeks { padding-top: 3.2rem; }
-.weeks ol { margin-top: 1rem; }
-.weeks a { display: grid; grid-template-columns: 3.1rem minmax(0, 1fr); gap: 0 .4rem; padding: .6rem 0; line-height: 1.25; text-decoration: none; }
-.weeks a > b { grid-row: span 2; font-size: 1.9rem; font-weight: 800; font-stretch: 112%; line-height: 1; }
-.weeks span:not(.hide) { font-size: 1.2rem; font-weight: 700; }
-.weeks small { color: var(--soft); font-size: 1rem; }
-.weeks .now { margin-inline: -.8rem; padding-inline: .8rem; border-radius: 1.8rem; background: var(--tick); }
-.weeks .now small { color: inherit; }
-
-/* What was written stands on sheets like the box it was typed in. A day that is coloured in has its petal at the edge. */
-.written-down article { position: relative; padding: 1.4rem 1.4rem 1.7rem; border-radius: var(--sheet); background: var(--paper); }
-.his .written-down article { margin-right: calc(var(--right) * -1); padding-right: var(--right); } .her .written-down article { margin-left: calc(var(--left) * -1); padding-left: var(--left); }
-.written-down article.on::before { content: ''; position: absolute; top: 1.3rem; width: 4.6rem; height: 2.7rem; border-radius: var(--petal-shape); background: var(--on); }
-.his article.on::before { right: 0; } .her article.on::before { left: 0; }
-.her .written-down article.on > h2, .her .written-down article.on > h2 + .quiet { padding-left: calc(5.4rem - var(--left)); }
-.written-down h2 { font-size: 1.4rem; }
-.written-down h2 a { display: inline-block; padding-block: .1rem; text-decoration: none; }
-.parts ul { display: flex; flex-wrap: wrap; gap: .1rem 1.3rem; }
-.parts a { display: block; padding: .4rem 0; font-weight: 600; }
-.parts [aria-current] { margin-inline: -.4rem; padding-inline: 1.1rem; border-radius: 50%; background: var(--on); color: var(--ink-on); font-weight: 700; text-decoration: none; }
-.written { max-width: 40rem; margin-top: .8rem; white-space: pre-wrap; }
-.kept { width: 100%; max-width: 40rem; margin-top: .8rem; border-spacing: 0; table-layout: fixed; }
-.kept td { padding: .35rem .8rem .2rem 0; line-height: 1.35; vertical-align: top; }
-.kept td:last-child { width: 44%; padding-right: 0; }
-article .hint { margin-top: .5rem; }
-
-/* What can be set, and what has to be typed */
-.rows > section { max-width: 40rem; }
-.rows > section + section { margin-top: 3.2rem; }
-.rows h2 + * { margin-top: .5rem; }
-.switch { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .2rem 1.4rem; align-items: center; padding-top: 1.2rem; }
-.switch b { display: block; line-height: 1.35; text-wrap-style: balance; }
-.switch p { margin-top: .15rem; color: var(--soft); font-size: 1rem; line-height: 1.4; }
-.switch > .button { grid-column: 1 / -1; justify-self: start; margin-top: .5rem; }
-.switch .status { grid-column: 1 / -1; color: inherit; }
-[role=switch] { position: relative; display: inline-flex; align-items: center; gap: .6rem; min-height: 2.75rem; }
-[role=switch]::before { content: ''; order: 1; width: 3.5rem; height: 2rem; border-radius: 1.4rem / 50%; background: var(--tap); }
-[role=switch]::after { content: ''; position: absolute; right: 1.8rem; width: 1.3rem; height: 1.3rem; border-radius: 50%; background: var(--blank); }
-.dark [role=switch]::after { background: var(--page); }
-[role=switch][aria-checked=true]::before { background: var(--on); }
-[role=switch][aria-checked=true][aria-checked=true]::after { background: var(--ink-on); transform: translateX(1.4rem); }
-.card { padding-block: 1.6rem 0; }
-.card .switch { max-width: 40rem; padding: 0; }
-form label:not(.reveal, .pick) { display: block; margin-top: 1.1rem; font-weight: 700; }
-form input:not([type=radio], [type=checkbox], .hide) { display: block; width: 100%; min-height: 3.5rem; margin-top: .4rem; padding: .5rem 1.5rem; border: .11rem solid var(--tap); border-radius: 2.4rem / 50%; background: var(--field); color: var(--in-field); }
-form input:focus-visible { outline-offset: .15rem; border-radius: 2.4rem / 50%; }
-.reveal { display: flex; align-items: center; gap: .7rem; min-height: 2.75rem; margin-top: .4rem; font-weight: 500; }
-.reveal input { width: 1.5rem; height: 1.5rem; accent-color: var(--on); }
-form .button { margin-top: 1rem; }
-form .status:not(:empty) { margin-top: 1rem; padding: .9rem 1.4rem; border-radius: 1.4rem; background: var(--blank); color: var(--on-blank); }
-
-/* What somebody keeps about their day besides the book: water, how they feel, their own rituals */
-.day-water, .day-mood, .day-answers { padding-inline: var(--left) var(--right); }
-[class^=day-] { margin-top: 2.8rem; }
-[class^=day-] > h2 + * { margin-top: .5rem; }
-.run { display: block; font-weight: 700; }
-.count .run { margin-top: .35rem; }
-.run:empty { display: none; }
-.drunk b { font-size: 2.3rem; font-weight: 800; font-stretch: 112%; line-height: 1; }
-.glasses { width: 100%; max-width: 27rem; height: auto; margin: .9rem 0 .7rem; fill: var(--tick); }
-.glasses .full { fill: var(--water); }
-.glasses .in { stop-color: var(--water); }
-.glasses .over { stop-color: var(--tick); }
-.onward { display: inline-block; margin-top: .5rem; padding-block: .35rem; font-weight: 600; }
-.moods { display: grid; grid-template-columns: repeat(auto-fit, minmax(3.2rem, 1fr)); gap: .2rem; max-width: 27rem; margin-inline: -.3rem; }
-.moods button { display: grid; justify-items: center; gap: .3rem; padding: .9rem 0 1rem; border-radius: 50%; font-size: clamp(.84rem, 3.9vw, 1rem); font-weight: 500; line-height: 1.1; }
-.moods .icon { width: 2.2rem; height: 2.2rem; stroke-width: 1.5; }
-.moods button:hover { background: var(--tick); }
-.moods [aria-pressed=true], .moods [aria-pressed=true]:hover { background: var(--on); color: var(--ink-on); font-weight: 700; }
-.moods button:focus-visible { border-radius: 50%; }
-/* A ritual has a petal at the edge too, a smaller one. */
-.day-rituals > *, .day-rituals [data-part] > :not(ul) { padding-inline: var(--left) var(--right); }
-.day-rituals > [data-part] { padding: 0; }
-.day-rituals h3 { margin-top: 1.1rem; color: var(--soft); font-size: 1rem; font-weight: 600; }
-.own li { display: flex; align-items: center; gap: .4rem; margin-top: .6rem; }
-.own li > span { order: 2; flex: 1; min-width: 0; font-weight: 600; line-height: 1.3; }
-.own .tick { flex: none; width: calc(var(--tail) * .8); min-height: 3.2rem; padding-inline: 1.1rem; }
-.own .take { order: 3; }
-.his .own li { padding-left: var(--left); } .her .own li { padding-right: calc(var(--right) - .7rem); }
-.his .own .tick { order: 4; } .her .own .tick { order: 1; margin-right: .7rem; }
-.own .tick .icon { width: 1.4rem; height: 1.4rem; }
-.take { flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; color: var(--soft); }
-.take:hover { background: var(--tick); color: var(--ink); }
-.take:focus-visible { border-radius: 50%; }
-.take .icon { width: 1.1rem; height: 1.1rem; }
-.adding form + p { margin-top: .9rem; }
-.adding { margin-top: .8rem; }
-.adding summary, .how summary, .day-answers summary { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; list-style: none; cursor: pointer; }
-.adding summary, .how summary { width: fit-content; font-weight: 700; }
-summary::-webkit-details-marker { display: none; }
-.adding summary .icon { width: 1.3rem; height: 1.3rem; }
-.adding summary:hover span, .how summary:hover, .day-answers summary:hover h2 { text-decoration: underline; text-underline-offset: .16em; text-decoration-thickness: .08em; }
-/* An arrow that turns when it is open */
-.how summary::after, .day-answers summary::after, .adding summary span:first-child::after { content: ''; display: inline-block; width: .5rem; height: .5rem; margin: -.25rem .2rem 0 .5rem; border: solid; border-width: 0 .17rem .17rem 0; transform: rotate(45deg); }
-.how[open] summary::after, .day-answers [open] summary::after, .adding[open] summary span:first-child::after { margin-top: .3rem; transform: rotate(225deg); }
-.day-answers summary { margin-block: -.4rem; }
-.day-answers summary ~ p { margin-top: .5rem; }
-.timer { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 1.2rem; margin-top: 1rem; }
-.timer b { font-size: 2.3rem; font-weight: 800; font-stretch: 112%; font-variant-numeric: tabular-nums; line-height: 1; }
-.timer p { grid-column: 1 / -1; margin-top: .6rem; }
-.timer p:empty { margin: 0; }
-.asked { margin-top: 1.3rem; }
-.choices { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
-.choices button { min-height: 2.9rem; padding: .4rem 1.4rem; border-radius: 2rem / 50%; background: var(--tick); font-weight: 600; line-height: 1.2; }
-.choices button:hover { box-shadow: inset 0 0 0 .11rem var(--tap); }
-.choices button:focus-visible { border-radius: 2rem / 50%; }
-.choices [aria-pressed=true], .choices [aria-pressed=true]:hover { background: var(--on); color: var(--ink-on); box-shadow: none; font-weight: 700; }
-.asked .small { margin-top: .5rem; }
-
-/* Water, the notebook and the companion */
-.rows > section > * + * { margin-top: 1rem; }
-.rows > section > h2 + *, .rows > section > .status:empty { margin-top: .5rem; }
-/* The period tracker: how things stand, three months, and what was written down */
-.stands-at { font-size: 1.2rem; } .stands-at b { font-size: 2.6rem; font-weight: 800; font-stretch: 125%; line-height: 1.1; }
-.stands-at + p { margin-top: .5rem; }
-.moons { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 1.4rem 1.8rem; margin-top: 1.6rem; }
-.moon > b { display: block; margin-bottom: .4rem; }
-.moon p { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .2rem 0; margin: 0; max-width: none; text-align: center; font-size: 1rem; font-variant-numeric: tabular-nums; }
-.nights span { width: 2rem; max-width: 100%; margin-inline: auto; border: .1rem solid transparent; border-radius: 50%; line-height: 1.8rem; }
-.nights .red, .key .red::before { background: var(--on); color: var(--ink-on); font-weight: 700; }
-.nights .due, .key .due::before { border: .1rem dashed var(--tap); }
-.nights .now, .key .now::before { box-shadow: 0 0 0 .12rem var(--page), 0 0 0 .25rem var(--ink); font-weight: 700; }
-.moons + .key { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; margin-top: 1.1rem; color: var(--soft); font-size: 1rem; }
-.moons + .key span::before { content: ''; display: inline-block; width: .8rem; height: .8rem; margin-right: .5rem; border-radius: 50%; vertical-align: -.08em; }
-.spans { display: block; } .spans li { align-items: flex-start; padding-block: .55rem; }
-.spans p { margin: 0; min-width: 0; } .spans p span { display: block; min-width: 0; font-size: 1rem; }
-[data-part=cycle] h3 { margin-top: 1.9rem; }
-[data-part=cycle] .buttons { margin-top: 1.1rem; }
-/* The two of them: one flower, and what there is to say about each half below it */
-.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem 1.6rem; }
-.pair .flower { grid-column: 1 / -1; justify-self: center; width: min(100%, 27rem); height: auto; }
-.each { min-width: 0; } .each.his { text-align: right; }
-.each h3 { font-size: 1.6rem; font-weight: 800; font-stretch: 125%; line-height: 1.2; }
-.facts { margin-top: .4rem; line-height: 1.45; }
-.facts b { font-size: 1.5rem; font-weight: 800; }
-.rows .same { max-width: none; text-align: center; }
-.log { margin-top: 1.4rem; }
-.log li { display: flex; align-items: center; gap: 1rem; min-height: 2.9rem; border-top: .06rem solid var(--line); }
-.log span { min-width: 3.4rem; color: var(--soft); font-variant-numeric: tabular-nums; }
-.log .take { margin-left: auto; }
-.times { display: flex; flex-wrap: wrap; gap: .1rem 1.1rem; color: var(--soft); font-weight: 500; font-variant-numeric: tabular-nums; }
-.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 0 1.2rem; }
-form .small { margin-top: .8rem; }
-form select, form textarea { display: block; width: 100%; margin-top: .4rem; border: .11rem solid var(--tap); background: var(--field); color: var(--in-field); font: inherit; }
-/* An arrow of its own, because the browser's sits right at the edge. It's two lines, drawn as gradients. */
-form select { min-height: 3.5rem; padding: .5rem 3rem .5rem 1.5rem; border-radius: 2.4rem / 50%; appearance: none; background-image: linear-gradient(45deg, transparent 44%, currentColor 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, currentColor 44% 56%, transparent 56%);
-  background-size: .4rem .4rem; background-position: right calc(1.5rem + .4rem) center, right 1.5rem center; background-repeat: no-repeat; }
-form textarea { min-height: 10rem; padding: 1.2rem 1.5rem; border-radius: 2rem; line-height: 1.5; resize: none; field-sizing: content; }
-form textarea:focus-visible { outline-offset: .15rem; border-radius: 2rem; }
-form select:focus-visible { outline-offset: .15rem; border-radius: 2.4rem / 50%; }
-.line { display: flex; gap: .6rem; margin-top: .4rem; }
-form .line input { flex: 1; min-width: 0; margin: 0; }
-form .line .button { margin: 0; }
-.stands { padding: 1.4rem 1.5rem 1.2rem; border-radius: 2rem; background: var(--paper); }
-.how > * + * { margin-top: .7rem; }
-.how li, .how p { font-size: 1rem; overflow-wrap: anywhere; }
-pre { margin-top: .6rem; padding: 1rem 1.2rem; overflow-wrap: anywhere; white-space: pre-wrap; border-radius: 1.2rem; background: var(--tick); font-size: .9rem; line-height: 1.6; tab-size: 2; }
-.titles li { padding-block: 1.1rem; border-top: .06rem solid var(--line); }
-.titles h3 { font-size: min(1.4rem, 10vw); font-weight: 800; font-stretch: 112%; }
-.titles h3 a { display: inline-block; max-width: 100%; padding-block: .1rem; text-decoration: none; }
-.titles h3 a:hover { text-decoration: underline; text-decoration-thickness: .07em; }
-.titles .small b { margin-right: .6rem; color: var(--ink); }
-.start { margin-top: .3rem; }
-.away { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem 1rem; margin-top: 2rem; }
-.question { width: fit-content; max-width: 90%; margin-left: auto; padding: 1rem 1.6rem; border-radius: 2rem; background: var(--paper); font-weight: 600; white-space: pre-wrap; }
-.rows > section > h2 + .turn { margin-top: 1.4rem; }
-.rows > section > .turn + .turn { margin-top: 2.2rem; }
-.turn .written { margin-top: 1.1rem; }
-.turn .written:focus { outline: 0; }
-.offers { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.1rem; }
-.taken { display: flex; align-items: center; gap: .5rem; min-height: 3.1rem; font-weight: 700; }
-.taken .icon { width: 1.5rem; height: 1.5rem; }
-.companion [data-daily=ask] textarea { min-height: 7rem; }
-.more ul { display: flex; flex-wrap: wrap; justify-content: center; gap: .1rem 1.4rem; margin-bottom: 1rem; }
-.more a { display: inline-block; padding-block: .3rem; }
-
-/* The cover, with the flower as it will be. */
-.cover .stage { --r: min(59vw, 21rem); display: grid; grid-template-columns: minmax(0, 1fr); padding-top: calc(var(--head) + .5rem + env(safe-area-inset-top)); }
-.cover .stage > .when { grid-row: 1; padding: 0 var(--right) 0 var(--left); text-align: var(--words); }
-.cover .when h1 { font-size: min(4rem, 10.3vw); font-stretch: 125%; line-height: .94; }
-.cover .when h1 span { display: block; }
-.cover .stage > .half, .cover .stage > .petal { grid-area: 2 / 1; }
-.cover .stage > .half { z-index: 2; align-self: center; justify-self: var(--flower); width: calc(var(--r) * .64); height: calc(var(--r) * 1.28); margin-block: 1.4rem .6rem; }
-.cover .petal { width: calc(var(--r) * 1.61); font-size: max(min(1.15rem, 4.9vw), calc(var(--r) * .08)); }
-.promise { padding-top: 2.2rem; font-size: 1.65rem; font-weight: 800; font-stretch: 112%; line-height: 1.12; }
-
-/* The last page, with the flower as it has become. */
-.closing .stage { --r: min(56vw, 22rem, 27vh); display: grid; grid-template-columns: minmax(0, 1fr); padding: calc(var(--head) + env(safe-area-inset-top)) 0 2.6rem; }
-.closing .stage > .half { grid-area: 1 / 1; justify-self: var(--flower); width: var(--r); height: calc(var(--r) * 2); }
-.closing .stage > .when { grid-area: 2 / 1; padding: 1.6rem var(--right) 0 var(--left); }
-.closing .when p { display: flex; flex-wrap: wrap; gap: .4rem 1.6rem; margin-top: 1.4rem; font-weight: 700; }
-
-/* The pages that anyone can open are green from edge to edge, by day and by night. What belongs to both has both colours. */
-.outside { --ink: var(--light); --soft: var(--mint); --line: #f1f8ea33; --tick: var(--off); --tap: var(--blank); --field: var(--blank); --in-field: var(--on-blank); background: var(--ground); color: var(--light); color-scheme: only light; }
-.outside .top { justify-content: space-between; }
-.outside .button { background: linear-gradient(90deg, #ffb31f 50%, #ff8ab4 50%); color: #1f0f00; }
-.outside .button.quiet { background: var(--off); color: var(--light); }
-.outside .mark b { background: linear-gradient(90deg, #ffb31f 50%, #ff8ab4 50%); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.outside main { display: grid; grid-template-columns: minmax(0, 1fr); overflow: hidden; }
-
-/* The first page: the whole flower between two big words. All of it is in view, unless the window is as low as half a phone. */
-.both main { --w: min(112vw, 34rem, max(11rem, 100vh - 15.7rem - 1.44 * var(--big) - var(--safe))); --big: min(23vw, 9.6rem, max(3.6rem, 14.5vh)); justify-items: center; align-content: center; padding: calc(4.4rem + env(safe-area-inset-top)) 0 calc(1.6rem + env(safe-area-inset-bottom)); }
-@supports (height: 1svh) { .both main { --w: min(112vw, 34rem, max(11rem, 100svh - 15.7rem - 1.44 * var(--big) - var(--safe))); --big: min(23vw, 9.6rem, max(3.6rem, 14.5svh)); } }
-.before.both main { --big: min(20.5vw, 8.6rem, max(3.2rem, 13vh)); } /* "2 days" is longer than "Day" */
-.both .flower, .both h1 { grid-area: 1 / 1; }
-.both .flower { width: var(--w); height: var(--w); margin-block: calc(var(--big) * .72); }
-.both h1 { z-index: 1; align-self: stretch; display: flex; flex-direction: column; justify-content: space-between; align-items: center; font-size: var(--big); font-stretch: 125%; line-height: .84; letter-spacing: -.03em; pointer-events: none; }
-.both h1 span { white-space: nowrap; }
-.whose { display: flex; justify-content: center; gap: 2.6rem; margin-top: 1.1rem; font-size: 1rem; line-height: 1.3; text-align: center; }
-.whose bdi { display: block; font-size: 1.45rem; font-weight: 800; font-stretch: 125%; line-height: 1.1; }
-.then { margin-top: .7rem; padding-inline: 1.25rem; font-weight: 500; text-align: center; }
-.both .button { min-height: 3.6rem; max-width: calc(100% - 2.5rem); margin-top: 1.1rem; padding-inline: clamp(1rem, 50vw - 7.5rem, 3.4rem); font-size: 1.4rem; font-weight: 800; }
-
-/* The login: each half of the flower is a book to choose, and the other one turns green. */
-.log-in main { --w: min(88vw, 25rem, 44vh); align-content: center; justify-items: center; padding: calc(4.4rem + env(safe-area-inset-top)) var(--right) calc(10rem + env(safe-area-inset-bottom)) var(--left); }
-.log-in form { width: min(100%, 25rem); }
-/* Logging in and signing up, side by side; a petal lies below the one that is open. */
-.ways-in { display: grid; grid-template-columns: 1fr 1fr; width: min(100%, 19rem); margin-bottom: 1.3rem; }
-.ways-in a { display: flex; align-items: center; justify-content: center; min-height: 2.9rem; padding: .3rem .6rem 0; border-radius: 50%; color: var(--light); font-size: min(1.25rem, 8.6vw); font-weight: 700; line-height: 1.2; text-align: center; white-space: nowrap; text-decoration: none; }
-.ways-in a:hover { text-decoration: underline; text-decoration-thickness: .1em; }
-.ways-in [aria-current] { border-radius: 26% 74% 74% 26% / 50%; background: var(--light); color: #00382b; }
-.ways-in a + [aria-current] { border-radius: 74% 26% 26% 74% / 50%; }
-/* Dahlias of other kinds, which look in at the edge of the page */
-.log-in main { position: relative; z-index: 0; overflow: hidden; }
-.bed svg { position: absolute; z-index: -1; width: var(--s); height: var(--s); }
-.b0 { --petal: var(--k1); --fold: var(--k2); } .b1 { --petal: var(--k2); --fold: var(--k1); } .b2 { --petal: var(--k3); --fold: var(--k2); }
-.b3 { --petal: var(--k4); --fold: var(--k3); } .b4 { --petal: var(--k5); --fold: var(--k4); } .b5 { --petal: var(--k1); --fold: var(--k1); }
-.b0, .b1, .b2, .b3, .b4, .b5 { fill: var(--petal); color: var(--fold); }
-.cobalt { --k1: #1b2f9c; --k2: #2c4fd0; --k3: #4573ec; --k4: #6d98fa; --k5: #9dbcff; }
-.coral { --k1: #a81f1c; --k2: #d63a2c; --k3: #f25a43; --k4: #ff7f63; --k5: #ffa78c; }
-.lilac { --k1: #56268f; --k2: #7a41bd; --k3: #9b63da; --k4: #b98aee; --k5: #d6b5fb; }
-.cream { --k1: #e39a1c; --k2: #f1bd55; --k3: #f8d78d; --k4: #fce8b8; --k5: #fff6df; }
-.cherry { --k1: #6d0a2c; --k2: #960f3f; --k3: #bd1c52; --k4: #dc3a6b; --k5: #f26a90; }
-.log-in h1 { font-size: 2.5rem; text-align: center; }
-fieldset { position: relative; display: grid; grid-template-columns: 1fr 1fr; justify-self: center; width: var(--w); min-width: 0; margin: 1.1rem auto 0; border: 0; }
-fieldset input { position: absolute; left: 25%; top: 40%; opacity: 0; }
-fieldset input + input { left: 75%; }
-fieldset .flower { grid-area: 1 / 1 / 2 / 3; width: 100%; height: var(--w); }
-.pick { grid-area: 1 / 1 / 3; z-index: 1; display: grid; justify-items: center; padding-top: calc(var(--w) + .3rem); font-size: 1.75rem; font-weight: 800; font-stretch: 125%; line-height: 1.5; cursor: pointer; }
-.pick.her { grid-column: 2; }
-.pick bdi { padding-inline: .3rem; border-bottom: .16rem solid transparent; line-height: 1.3; }
-#his:checked ~ .flower .her .on, #her:checked ~ .flower .his .on, #his:disabled ~ .flower .his .on, #her:disabled ~ .flower .her .on { fill: var(--later); color: var(--later-fold); }
-#his:checked ~ .flower .her .bud, #her:checked ~ .flower .his .bud, #his:disabled ~ .flower .his .bud, #her:disabled ~ .flower .her .bud,
-#his:checked ~ .flower .her .bud :nth-child(n), #her:checked ~ .flower .his .bud :nth-child(n), #his:disabled ~ .flower .his .bud :nth-child(n), #her:disabled ~ .flower .her .bud :nth-child(n) { fill: var(--later-fold); }
-#his:checked ~ .pick.her, #her:checked ~ .pick.his, #his:disabled ~ .pick.his, #her:disabled ~ .pick.her { color: var(--mint); font-weight: 600; }
-#his:checked ~ .pick.her b, #her:checked ~ .pick.his b, #his:disabled ~ .pick.his b, #her:disabled ~ .pick.her b { color: inherit; font-weight: 600; }
-#his:checked ~ .pick.his bdi, #her:checked ~ .pick.her bdi, #his:enabled ~ .pick.his:hover bdi, #her:enabled ~ .pick.her:hover bdi { border-color: currentColor; }
-#his:disabled ~ .pick.his, #her:disabled ~ .pick.her { cursor: default; }
-#his:focus-visible ~ .pick.his bdi, #her:focus-visible ~ .pick.her bdi { outline: .19rem solid var(--ring); outline-offset: .1rem; border-radius: .4rem; }
-form:has(#his:checked) .button { background: #ffb31f; } form:has(#her:checked) .button { background: #ff8ab4; }
-.log-in form .button { width: 100%; min-height: 3.6rem; font-size: 1.3rem; font-weight: 800; }
-/* On a phone they stand in a row at its foot. */
-.cobalt { --s: 11rem; left: -3.4rem; bottom: -2.2rem; } .cherry { --s: 7.5rem; left: 21%; bottom: -3.4rem; } .cream { --s: 10.5rem; left: calc(50% - 4rem); bottom: -4.2rem; }
-.lilac { --s: 7rem; right: 14%; bottom: -1.6rem; } .coral { --s: 11.5rem; right: -5.4rem; bottom: -4.4rem; }
-.log-in .small { max-width: 25rem; margin-top: 1.6rem; text-wrap-style: balance; }
-.other { width: min(100%, 25rem); margin-top: 2rem; }
-.other h2 { margin-bottom: .6rem; font-size: 1.3rem; }
-
-/* What has only something to say or to ask: words, and the flower that comes up below them */
-.message main, .door:not(.log-in) main { grid-template-rows: 1fr auto; }
-.outside .words { max-width: 38rem; padding: calc(6rem + env(safe-area-inset-top)) var(--right) 2.4rem var(--left); }
-.outside .words > * + * { margin-top: 1.2rem; }
-.outside .words form { max-width: 28rem; }
-.words em[translate=no] { display: block; font-size: min(1em, 11.2vw); font-stretch: 96%; white-space: nowrap; } /* an address */
-.message .flower, .door:not(.log-in) .flower { justify-self: center; width: 128vw; height: 128vw; margin-bottom: -76vw; pointer-events: none; }
-
-/* A window with room beside the flower: the menu goes up to the name, and words stand next to the petals. */
-@media (min-width: 60rem), (min-width: 40rem) and (max-height: 30rem) {
-  :root { --edge: clamp(1.5rem, 4vw, 4.5rem); --tail: clamp(8rem, 13vw, 13rem); --text: min(44rem, 46vw); --bar: 0rem; }
-  .his { --wide: calc(var(--left) + var(--text)) minmax(0, 1fr); --reading: minmax(0, calc(var(--left) + 46rem)) minmax(17rem, 1fr); }
-  .her { --wide: minmax(0, 1fr) calc(var(--right) + var(--text)); --reading: minmax(17rem, 1fr) minmax(0, calc(var(--right) + 46rem)); }
-  h2 { font-size: 1.9rem; }
-  .top { gap: 1.6rem; padding-top: calc(1.3rem + env(safe-area-inset-top)); }
-  .inside .look-switch { position: relative; margin-inline: -.4rem; }
-  .his .look-panel { left: 0; } .her .look-panel { right: 0; }
-  .mark { font-size: 1.75rem; }
-  .top nav { position: static; padding: 0; background: none; }
-  .top nav ul { align-items: center; gap: .1rem; max-width: none; height: auto; padding: 0; }
-  .top nav a { display: block; padding: .6rem .85rem; font-size: 1.06rem; }
-  .top nav .emblem { display: none; }
-  .photo-day .top nav { --light: inherit; }
-  :root:not(.dark) .photo-day .top nav [aria-current] { background: #004b3a; color: #f1f8ea; }
-  .saved { bottom: 0; padding-bottom: calc(.5rem + env(safe-area-inset-bottom)); }
-  .end { padding-bottom: 3rem; }
-
-  .a-day .stage, .cover .stage { --r: max(min(17rem, 48vh, 27vw), min(50vh, 23vw)); grid-template-columns: var(--wide); grid-template-rows: auto auto auto; align-content: center; min-height: calc(100vh - 2.5rem); padding-top: 0; }
-  .wheel, .heart, .stage > .petal, .stage > .status, .cover .stage > .half, .cover .stage > .petal { grid-area: 1 / var(--at-flower) / span 3; }
-  .wheel { margin-block: 0; }
-  .petal { --pad: 2.6rem; width: min(100% - 1.5rem, var(--r) * 1.95); min-height: calc(var(--r) * .28); font-size: max(1.2rem, calc(var(--r) * .096)); }
-  .petal.closed { font-size: max(1.1rem, calc(var(--r) * .07)); }
-  .stage > .status { z-index: 3; align-self: center; justify-self: var(--flower); width: min(100%, var(--r) * 1.95); padding: 0; text-align: var(--words); transform: translateY(calc(var(--r) * .16 + 50%)); }
-  .his .stage > .status { padding: 0 calc(var(--r) * 1.02) 0 2.6rem; } .her .stage > .status { padding: 0 2.6rem 0 calc(var(--r) * 1.02); } /* below the words on the petal, and beside the wheel */
-  .a-day .when, .cover .stage > .when { grid-area: 1 / var(--at-words); padding: 5.6rem 0 0; text-align: left; justify-self: start; }
-  .stage > .words { grid-area: 2 / var(--at-words); padding: 0; margin-top: 2rem; }
-  .stage > .count { grid-area: 3 / var(--at-words); justify-self: start; max-width: none; padding: 0 0 2.2rem; margin-top: 1.3rem; text-align: left; }
-  .his .stage > .when, .his .stage > .words, .his .stage > .count { padding-left: var(--left); }
-  .her .stage > .when, .her .stage > .words, .her .stage > .count { padding-right: var(--right); }
-  .count b { display: inline; margin-right: .12em; font-size: 2rem; }
-  .a-day .when h1 { margin-left: -.05em; font-size: clamp(4rem, min(10.5vw, 24vh), 11rem); line-height: .86; letter-spacing: -.025em; }
-  .a-day .when h1 span { display: inline; }
-  .when p, .a-day .when p { max-width: none; margin-top: .9rem; font-size: 1.35rem; }
-  .her .stage > .when p { margin-left: 0; }
-  .when b { display: inline; margin-left: .5rem; }
-  .words h2 { font-size: 2.5rem; }
-  .words p { max-width: 38rem; }
-
-  .under { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 4rem; padding-top: 4.2rem; }
-  .under { grid-template-rows: auto 1fr; }
-  .things { grid-area: 1 / var(--at-flower); }
-  .day-rituals { grid-area: 2 / var(--at-flower); }
-  .beside { grid-area: 1 / var(--at-words) / span 2; }
-  .beside > :first-child { margin-top: 0; }
-  .his .day-rituals > *, .his .day-rituals [data-part] > :not(ul) { padding-inline: 0 var(--right); } .her .day-rituals > *, .her .day-rituals [data-part] > :not(ul) { padding-inline: calc(var(--tail) + 1.8rem) 0; }
-  .his .day-rituals > [data-part], .her .day-rituals > [data-part] { padding: 0; }
-  .his .own li, .her .own li { gap: .6rem; padding: 0; }
-  .own .tick { width: var(--tail); min-height: 3.9rem; padding-inline: 1.5rem; }
-  .her .own .tick { margin-right: 1.2rem; }
-  .things > h2, .things > .small, .beside > *, .note > h2, .note > p, .note > .choice { padding-inline: 0; }
-  .his .beside { padding-left: var(--left); } .her .beside { padding-right: var(--right); }
-  .his .things > h2, .his .things > .small { padding-right: var(--right); }
-  .thing, .her .thing > div:only-child { padding: 0; }
-  .her .things > * { padding-left: calc(var(--tail) + 1.8rem); } .her .thing:has(button) { padding-left: 0; }
-  .her .thing .status { padding-left: calc(var(--tail) + 1.8rem); }
-  .thing { gap: 0 1.8rem; margin-top: 1.7rem; }
-  .tick { min-height: 4.9rem; padding-inline: 1.7rem; }
-  .his .note textarea, .her .note textarea { width: 100%; border: .11rem solid var(--tap); border-radius: 2.4rem; }
-  .note textarea:focus-visible { border-radius: 2.4rem; }
-
-  .all-days .stage { --r: max(21rem, min(50vh, 40vw)); grid-template: auto auto auto 1fr / var(--wide); padding-top: 0; }
-  .all-days .stage > .half { grid-area: 1 / var(--at-flower) / span 4; align-self: center; margin: .8rem 0; }
-  .his.all-days .stage > .half { margin-right: env(safe-area-inset-right); } .her.all-days .stage > .half { margin-left: env(safe-area-inset-left); }
-  .all-days .when { grid-area: 1 / var(--at-words); padding: 6.4rem 0 0; text-align: left; justify-self: start; }
-  .all-days .when h1 { margin-left: -.05em; font-size: clamp(4rem, 8.6vw, 8rem); line-height: .86; letter-spacing: -.025em; }
-  .all-days .when h1 span { display: inline; }
-  .all-days .count { grid-row: 2; padding-bottom: 0; }
-  .all-days .words { grid-row: 3; margin-top: 1.2rem; padding-bottom: 2.4rem; }
-  .months { padding-top: 4.2rem; }
-
-  .a-week .stage { display: grid; grid-template: auto 1fr / var(--wide); align-items: center; gap: 0 2.5rem; padding: 4.6rem 0 1.6rem; }
-  .a-week .when { grid-area: 1 / var(--at-words); padding: 1.4rem 0 0; }
-  .a-week .when h1 { margin-left: -.04em; font-size: clamp(3.6rem, 8vw, 8.5rem); line-height: .86; letter-spacing: -.025em; }
-  .a-week .stage > .words { grid-area: 2 / var(--at-words); align-self: start; margin: 2rem 0 0; }
-  .petals { grid-area: 1 / var(--at-flower) / span 2; }
-  .long { min-height: 4rem; padding-block: .35rem; }
-  .four { grid-template-columns: repeat(4, minmax(0, 1fr)); padding-block: 3.4rem; }
-
-  .low { --r: 15rem; grid-template-columns: var(--reading); min-height: 17rem; }
-  .low .half { grid-column: 1 / -1; }
-  .low .when { grid-column: var(--at-words); justify-self: stretch; width: auto; padding-block: 6rem 2.1rem; text-align: left; }
-  .low .when h1 { font-size: clamp(3rem, 5.2vw, 4.4rem); }
-  .low .when p { margin-top: .7rem; font-size: 1.15rem; }
-  .low .when a { display: inline-block; margin-left: .9rem; }
-  .a-page main, .all-notes main, .settings main, .room main { display: grid; grid-template-columns: var(--reading); align-content: start; }
-  .a-page .low, .all-notes .low, .settings .low, .room .low, .a-page .ways, .all-notes .ways { grid-column: 1 / -1; }
-  .read, .written-down, .rows { grid-area: 2 / var(--at-words); min-width: 0; padding-top: 3.2rem; }
-  .before .read { grid-area: 1 / var(--at-flower) / span 2; padding-top: 0; }
-  .his .read, .his .rows { padding-right: 0; } .her .read, .her .rows { padding-left: 0; }
-  .his.before .read { padding-right: var(--right); } .her.before .read { padding-left: var(--left); }
-  .written-down { grid-column: 1 / -1; }
-  .her .written-down { padding-left: 0; }
-  .her .written-down > * { margin-left: max(17rem, 100% - 46rem); } /* below its title */
-  .written-down article { padding: 1.8rem 2.4rem 2.1rem; }
-  .his .written-down article { padding-right: var(--right); } .her .written-down article { margin-left: 0; padding-left: max(17rem, 100% - 46rem); }
-  .written-down article.on::before { top: 1.6rem; width: 9rem; height: 3.9rem; }
-  .her .written-down article.on > h2, .her .written-down article.on > h2 + .quiet { padding-left: 0; }
-  .switch > .button { grid-column: auto; justify-self: end; margin-top: 0; }
-  .near { grid-area: 2 / var(--at-flower); margin-top: 3.2rem; }
-  .his .near { padding-left: 4rem; } .her .near { padding-right: 4rem; }
-  .index, .weeks ol { display: block; columns: 3; column-gap: 2.5rem; }
-  .index { padding-top: 3rem; font-size: 1.6rem; }
-  .index li, .weeks li { break-inside: avoid; }
-  .her.contents { --reading: calc((100% - var(--left) - var(--right) - 5rem) / 3 + var(--left) + 2.5rem) minmax(0, 1fr); } /* its title stands over the second row */
-
-  .cover { --text: min(48rem, 53vw); }
-  .cover .petal { width: min(100% - 1.5rem, max(var(--r) * 1.95, var(--r) * .86 + 13.5rem)); } /* with room for its words beside the flower */
-  .cover .stage > .half { width: min(var(--r) * .86, 100% - 17.5rem); height: auto; margin-block: 0; }
-  .cover .when h1 { margin-left: -.04em; font-size: clamp(3rem, min(6.2vw, 15vh), 5.5rem); letter-spacing: -.02em; }
-  .cover main { display: grid; grid-template-columns: var(--wide); align-items: center; }
-  .cover .stage { grid-column: 1 / -1; }
-  .card { grid-area: 2 / var(--at-words); padding-top: 3.4rem; }
-  .promise { grid-area: 2 / var(--at-flower); padding-top: 3.4rem; font-size: 2.2rem; }
-  .his .promise { padding-left: 4rem; } .her .promise { padding-right: 4rem; }
-  .closing .stage { --r: min(50vh - 1.25rem, 40vw); grid-template-columns: var(--wide); align-items: center; min-height: calc(100vh - 2.5rem); padding: 0; }
-  .closing .stage > .half { grid-area: 1 / var(--at-flower); }
-  .closing .stage > .when { grid-area: 1 / var(--at-words); padding-block: 4rem 0; }
-  .closing .when h1 { font-size: clamp(2.6rem, 4.7vw, 4.6rem); }
-
-  .before.both main { --big: min(8.6vw, 10rem, var(--most), (50vw - var(--w) * .48 - var(--left)) / 3.5); } /* "2 days" is as long as 3.5 of its letters are high */
-  .both main { --w: min(44vw, max(8rem, 100vh - 11.5rem - var(--safe))); --most: calc(var(--w) * .89 - 7.5rem); --big: min(12.5vw, 14rem, var(--most)); grid-template-columns: minmax(0, 1fr) var(--w) minmax(0, 1fr); padding-top: calc(3.6rem + env(safe-area-inset-top)); }
-  .both h1 { grid-area: 1 / 1 / 2 / 4; justify-self: stretch; align-self: center; display: grid; grid-template-columns: minmax(0, 1fr) var(--w) minmax(0, 1fr); }
-  .both h1 span:first-child { justify-self: end; margin-right: calc(var(--w) * -.02); }
-  .both h1 span:last-child { grid-column: 3; justify-self: start; margin-left: calc(var(--w) * -.02); }
-  .both .flower { grid-area: 1 / 2; margin: 0; }
-  .whose { grid-area: 1 / 1 / 2 / 4; align-self: end; justify-self: stretch; display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--w) * .82) minmax(0, 1fr); margin: 0; padding-bottom: .4rem; font-size: 1.1rem; }
-  .whose .his { justify-self: end; } .whose .her { grid-column: 3; justify-self: start; }
-  .whose bdi { font-size: 1.75rem; }
-  .then, .both .button { grid-column: 1 / -1; }
-  .then { grid-row: 2; margin-top: .5rem; }
-  .both .button { grid-row: 3; min-height: 3.3rem; margin-top: .6rem; }
-
-  .log-in main { --w: max(12rem, min(100vh - 18.5rem, 34vw)); padding-bottom: 2rem; }
-  .ways-in { justify-self: end; width: 23rem; margin-right: max(0rem, calc((100% - var(--w) - min(6rem, 6vw) - 23rem) / 2)); }
-  .cobalt { --s: max(9rem, min(24rem, 100vh - 22rem)); left: calc(var(--s) * -.62); bottom: 14rem; } .cherry { --s: 11rem; left: 2%; bottom: -3rem; } .lilac { --s: max(8rem, min(20rem, 100vh - 26rem)); right: calc(var(--s) * -.62); bottom: 18rem; }
-  .cream { --s: 13rem; left: auto; right: 7%; bottom: -8rem; } .coral { --s: 17rem; right: -8rem; bottom: -4rem; }
-  .log-in form { display: grid; grid-template-columns: var(--w) minmax(0, 23rem); justify-content: center; gap: 0 min(6rem, 6vw); width: 100%; }
-  .log-in form > * { grid-column: 2; }
-  .log-in fieldset { grid-area: 1 / 1 / span 9; margin: 0; }
-  .log-in h1 { font-size: 3rem; text-align: left; }
-  .log-in .small, .other { justify-self: center; width: calc(var(--w) + min(6rem, 6vw) + 23rem); max-width: 100%; }
-
-  .message main, .door:not(.log-in) main { grid-template: 1fr / minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
-  .outside .words { padding: 6rem 0 3rem var(--left); }
-  .message h1, .door:not(.log-in) h1 { font-size: clamp(2.8rem, 4.8vw, 4.4rem); }
-  .message .flower, .door:not(.log-in) .flower { align-self: end; width: min(120vh, 62vw); height: min(120vh, 62vw); margin-bottom: max(-55vh, -28vw); }
-}
-
-/* The names stand below the big words. A low window has no room there, and they stand on both sides of the button. */
-@media (min-width: 60rem) and (max-height: 36rem), (min-width: 40rem) and (max-height: 30rem) {
-  .both main { --most: calc(var(--w) * .85); }
-  .whose { grid-area: 2 / 1 / 4 / 4; align-self: center; grid-template-columns: minmax(0, 1fr) max(var(--w), 15rem) minmax(0, 1fr); padding: 0; }
-}
-
-/* With room for every way in the menu */
-@media (min-width: 80rem) {
-  .top nav .wide { display: block; }
-  .top nav a { padding-inline: clamp(.5rem, .62vw, .85rem); font-size: clamp(.95rem, 1.13vw, 1.06rem); }
-}
-
-/* A very large screen is looked at from further away. */
-@media (min-width: 130rem) { html { font-size: 125%; } }
-
-/* A phone on its side has little room for both, the title and the flower. */
-@media (min-width: 40rem) and (max-width: 59.9rem) and (max-height: 30rem) {
-  .top nav a { padding-inline: clamp(.5rem, 1.75vw - .2rem, .85rem); }
-  .a-day .stage { padding-top: 3.2rem; } /* the wheel begins below the menu, which is nearly as wide as the screen */
-  .a-day .when { padding-top: 2.4rem; }
-  .low { --r: 13.2rem; }
-  .all-days { --text: 42vw; }
-  .all-days .when h1 { font-size: 8vw; }
-  .all-days .stage > .half { margin-top: 3.4rem; }
-  .cover { --text: 45vw; }
-  .cover .when h1 { font-size: 5vw; }
-  .closing { --text: 52vw; }
-  .closing .stage { --r: calc(50vh - 3rem); }
-  .closing .stage > .half { margin-top: 3.4rem; }
-  .closing .when h1 { font-size: 4.9vw; }
-  .message .flower, .door:not(.log-in) .flower { width: 50vw; height: 50vw; margin-bottom: -22vw; }
-}
-
-/* The switch stands so near to the edge that its sheet has to open the other way. */
-@media (min-width: 60rem) and (max-width: 63.9rem), (min-width: 40rem) and (max-width: 63.9rem) and (max-height: 30rem) {
-  .his .look-panel { left: auto; right: 0; }
-  .her .look-panel { left: 0; right: auto; }
-}
-
-/* A window narrower than any phone, or a phone with letters twice as large: everything stands below the other. The menu
-   goes up to the name, all of it in view, and the petal of the day is a button of the full width. */
-@media (max-width: 19.4rem) {
-  :root { --bar: 0rem; --head: 0rem; }
-  .top { font-size: min(1em, 7vw); }
-  .mark { font-size: min(1.6rem, 6.8vw); }
-  .inside .top { position: static; display: block; padding-bottom: .7rem; background: var(--ground); text-align: var(--words); }
-  .top nav { position: static; margin: .7rem -.5rem 0; padding: 0; background: none; }
-  .top nav ul { flex-wrap: wrap; justify-content: var(--words); height: auto; padding: 0; }
-  .her .top nav ul { justify-content: flex-end; }
-  .top nav a { padding: .7rem .5rem; font-size: 1rem; }
-  .inside .look-switch { margin-inline: 0; }
-  .look-switch summary { margin-block: 0; justify-content: var(--words); }
-  .outside .look-switch summary { margin-block: -.6rem; }
-  .inside .look-panel { position: static; width: auto; margin-top: .4rem; }
-  .look-panel { max-height: none; padding: 1rem .8rem; border-radius: 1.4rem; }
-  .look-names { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .look-colours { grid-template-columns: minmax(0, 1fr); }
-  .top nav .emblem { display: none; }
-  .photo-day .top nav { --light: inherit; }
-  :root:not(.dark) .photo-day .top nav [aria-current] { background: #004b3a; color: #f1f8ea; }
-
-  .a-day .stage { padding-top: 0; }
-  .a-day .when { grid-row: 1; margin: 0; padding-bottom: 1rem; }
-  .a-day .when p { max-width: none; }
-  .wheel, .heart { grid-row: 2; }
-  .a-day .stage > .petal, .cover .stage > .petal { grid-row: 3; justify-self: stretch; justify-items: center; width: auto; min-height: 3.6rem; margin: 1rem var(--right) 0 var(--left); padding: .7rem 1rem; border-radius: 2.4rem / 50%; font-size: 1.1rem; text-align: center; }
-  .a-day .petal > span { max-width: none; }
-  .stage > .petal:focus-visible { border-radius: 2.4rem / 50%; }
-  .stage > .status { grid-row: 4; }
-  .count { grid-row: 5; margin-top: 1.2rem; }
-  .all-days .count { grid-row: 2; }
-  .stage > .words { grid-row: 6; }
-
-  .thing { grid-template-columns: minmax(0, 1fr); padding: 0; }
-  .thing > div, .thing > div:only-child { grid-area: auto; padding: 0 var(--right) 0 var(--left); }
-  .tick { grid-area: auto; justify-self: var(--flower); width: var(--tail); margin-top: .6rem; }
-  .thing .status { grid-area: auto; padding-inline: var(--left) var(--right); }
-  .switch, .pair { grid-template-columns: minmax(0, 1fr); }
-  [role=switch] { justify-self: start; }
-  .own li { flex-wrap: wrap; gap: 0; }
-  .her .own .tick { margin: .4rem 0 0; }
-  .his .own .tick { order: 1; }
-  .his .own li, .her .own li { padding-inline: var(--left) var(--right); }
-  .his .own li > span, .her .own li > span { order: 0; flex: 1 0 100%; }
-  .line { flex-wrap: wrap; }
-  .stands { padding-inline: .8rem; }
-  .how .points li { padding-left: 1.2rem; }
-  .how pre { margin-inline: -1.2rem 0; padding-inline: .7rem; font-size: .8rem; }
-  form .line input { flex: 1 0 100%; }
-  .button { max-width: 100%; padding-inline: 1.2rem; }
-  .weekdays, .cell { font-size: 5vw; }
-  .petals li:nth-child(n) { width: 96%; }
-  .his .long { padding-left: 1.4rem; } .her .long { padding-right: 1.4rem; }
-  .halves, .side div, .in-3, .in-4 { grid-template-columns: minmax(0, 1fr); }
-  .prices div { display: block; }
-  .tip, .say { padding-inline: 1rem; }
-  .nights th, .fill th { font-size: 4.7vw; letter-spacing: -.02em; }
-  .fill th, .fill textarea { padding: .5rem .3rem; }
-  .weeks a { grid-template-columns: 2.2rem minmax(0, 1fr); }
-  .weeks a > b { font-size: 1.4rem; }
-  .written-down article.on { padding-top: 4.3rem; }
-  .her .written-down article.on > h2, .her .written-down article.on > h2 + .quiet { padding-left: 0; }
-  .whose { gap: 1rem; }
-  .whose bdi { font-size: min(1.45rem, 7vw); }
-  .pick { font-size: min(1.75rem, 8.2vw); }
-
-  h1 { font-size: 12vw; }
-  h2, .words h2 { font-size: min(1.8rem, 11vw); font-stretch: 100%; }
-  .tip h2, .say h2 { font-size: min(1.3rem, 9.6vw); }
-  .cover .when h1, .low .when h1 { font-size: 8.4vw; }
-}
-
-/* Windows' high-contrast mode takes away every background. What is known by its colour keeps it. */
-@media (forced-colors: active) {
-  .button:not(.quiet), .petal, .tick, .cell.on, .long, .outside .button:not(.quiet), .look-colours [aria-pressed=true] { forced-color-adjust: none; }
-  .night::before, ul.points li::before, .written-down article::before, [role=switch]::before, [role=switch]::after { forced-color-adjust: none; }
-  .outside .mark b { color: CanvasText; }
-  .top nav { border-top: 1px solid; }
-  .saved, .button.quiet, .tip, .say, .written-down article, .choice blockquote, .look-panel, .look-colours button, .choices button, .stands, .question { border: 1px solid; }
-  .moods [aria-pressed=true], .choices [aria-pressed=true], .top nav [aria-current], .parts [aria-current], .cell.now, .weeks .now, .look-names [aria-pressed=true] { outline: 2px solid Highlight; }
-  .pick bdi { border-color: Canvas; }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  html { scroll-behavior: smooth; }
-  .button, .cell, .long, .moods button, .choices button, .top nav a, .dot circle, use, .dot, [role=switch]::before, [role=switch]::after { transition: .2s ease; transition-property: color, background-color, fill, stroke, transform; }
-  .petal::before, .tick::before { transition: clip-path .55s cubic-bezier(.3, .7, .3, 1); }
-  .petal, .tick { transition: color .25s ease; }
-  .petal[aria-pressed=true], .tick[aria-pressed=true] { transition: color .25s ease, background-color 0s .55s, box-shadow 0s .55s; } /* when the colour has run in */
-  .heart .here { transition: fill .3s ease .3s, color .3s ease .3s; }
-
-  /* The first page opens like the flower does: from the heart outwards, once. */
-  .both .flower g > g { animation: open .9s cubic-bezier(.2, .8, .3, 1) backwards; }
-  .both .flower .r2 { animation-delay: .06s; } .both .flower .r3 { animation-delay: .12s; } .both .flower .r4 { animation-delay: .18s; } .both .flower .r5 { animation-delay: .24s; }
-  .both .flower .r6 { animation-delay: .3s; } .both .flower .r7 { animation-delay: .36s; } .both .flower .r8 { animation-delay: .42s; } .both .flower .r9 { animation-delay: .48s; }
-
-  /* From page to page only what is different changes. */
-  @view-transition { navigation: auto; }
-  .top nav { view-transition-name: menu; }
-  ::view-transition { pointer-events: none; }
-  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: .18s; }
-}
-@keyframes open { from { transform: scale(.02); } }
-
-/* On paper: black on white, with the flower in its colours. */
-@media print {
-  :root:root, .photo-day.photo-day.photo-day, .photo-day .stage .off, .photo-day .stage .later {
-    --ground: #fff; --light: #000; --mint: #333; --page: #fff; --paper: #fff; --ink: #000; --soft: #333; --line: #0003; --field: #fff; --in-field: #000;
-    --off: #cfe0d6; --off-fold: #bbd2c6; --later: #e3ede6; --later-fold: #d5e4da; --none: #f1f6f3; --none-fold: #e8f0eb; --tick: #dfebd9;
-  }
-  .dot.later .lens { fill: #fff; }
-  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .skip, .top nav, .look-switch, .look-open, .saved, .end, .ways, .near, .status, .buttons, .button, .switch, .take, .adding, .timer, .onward, .stands, .away, form[data-daily]:not([data-daily=page]), .petal small, .petal .undone, .petal.closed span, .petal[href] { display: none !important; }
-  .petal, .tip, .say, .written-down article { box-shadow: inset 0 0 0 1px #0006; }
-  .thing, .tip, .say, .long, .month, .weeks li, tr, .written-down article { break-inside: avoid; }
-}
+@media (max-width: 23.5rem) { .where { width: 6rem; } .story .garden .plant { --high: 5rem; } }

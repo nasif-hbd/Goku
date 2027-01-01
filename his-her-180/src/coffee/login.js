@@ -10,11 +10,11 @@ const door = ({ title, look = 'message', body }) => outside({ title, look: `door
 export const startPage = () => door({ title: 'Choose a password', body: saying('Choose a password', startForm) });
 export const passwordPage = ({ me }, to) => door({ title: 'Choose your own password', body: saying('Choose your own password', ownForm(me.who, to)) });
 
-/** Four shapes in each other, from strong coffee to milk. The one that is chosen turns them round. */
+/** Four steps down into a cup, from strong coffee to milk. The one that is chosen turns their colours round. */
 const SIZES = [100, 84, 68, 52];
 const RINGS = Object.fromEntries(['his', 'her'].map((who) => [who, raw(`<svg viewBox="0 0 100 100" aria-hidden="true">${SIZES.map((size, i) => {
   const top = (100 - size) * 0.7; // they rest near the foot, as in a cup that one looks into
-  return who === 'his' ? `<rect class="k${i + 1}" x="${(100 - size) / 2}" y="${top.toFixed(1)}" width="${size}" height="${size}"/>`
+  return who === 'his' ? `<rect class="k${i + 1}" x="${(100 - size) / 2}" y="${top.toFixed(1)}" width="${size}" height="${size}" rx="${(size * 0.15).toFixed(1)}"/>`
     : `<circle class="k${i + 1}" cx="50" cy="${(top + size / 2).toFixed(1)}" r="${size / 2}"/>`;
 }).join('')}</svg>`)]));
 

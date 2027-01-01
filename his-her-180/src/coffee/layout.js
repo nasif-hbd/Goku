@@ -8,7 +8,7 @@ import { html, together } from '../html.js';
 import { lookSwitch } from '../switch.js';
 
 /** Every page begins with this beige, and at night with this brown. It is --ground in public/coffee.css. */
-const page = documentOf({ css: 'coffee.css', font: 'albert-sans', ground: { light: '#e0cfb8', dark: '#3b2a1e' } });
+const page = documentOf({ css: ['coffee.css'], font: 'albert-sans', ground: { light: '#e0cfb8', dark: '#3b2a1e' } });
 
 /** A page that anyone can open. */
 export const outside = ({ title, look, passwords, body }) => page({

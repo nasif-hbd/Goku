@@ -2,7 +2,6 @@ import { DAYS, dateOf, days, PHOTO_DAYS, weekDays, weekOf } from '../calendar.js
 import { asPrinted, weekDates } from '../course.js';
 import { blocksOf, inline, lockedNote } from '../blocks.js';
 import { whole } from '../document.js';
-import { miniFlower } from '../flower.js';
 import { html, together } from '../html.js';
 import { icon } from '../icons.js';
 import { runLine } from '../daily-parts.js';
@@ -18,7 +17,7 @@ const along = (day) => html`<div class="along"><p><b>Day ${day}</b> of ${DAYS}</
 <svg viewBox="0 0 ${DAYS} 1" preserveAspectRatio="none" aria-hidden="true"><rect width="${day}" height="1"/></svg>
 <a class="more" href="/flower">My 180 days${icon('out')}</a></div>`;
 
-const flowerOf = (who, done, day) => html`<div class="where">${miniFlower({ who, done, days: [day] })}</div>`;
+const flowerOf = ({ drawing: { miniFlower } }, who, done, day) => html`<div class="where">${miniFlower({ who, done, days: [day] })}</div>`;
 
 /** One of the three things of a day. */
 const step = ({ day, open, on, what, name, art, title, says }) => html`<div class="step ${what}">
@@ -44,7 +43,7 @@ const stat = (title, art, big, small, more) => html`<section class="card stat"><
 
 export async function dayPage(context, day) {
   if (day > DAYS) return null;
-  const { env, me: { who }, course, book } = context;
+  const { env, me: { who }, course, book, skin } = context;
   const { title, body, tonight, move, mind } = book.days[day - 1];
   const date = course.dateOf(day);
   const week = weekOf(day);
@@ -52,7 +51,7 @@ export async function dayPage(context, day) {
   const { reached, current } = course;
   const open = day <= reached;
   const photo = PHOTO_DAYS.includes(day);
-  const [all, saved, own] = await Promise.all([marks(env, who), note(env, who, `day-${day}`), open ? daySections(context, day, 'garden', 'card') : {}]);
+  const [all, saved, own] = await Promise.all([marks(env, who), note(env, who, `day-${day}`), open ? daySections(context, day, skin.name, 'card') : {}]);
   const mine = all.get(day) ?? UNMARKED;
   const done = doneDays(all);
   const calendar = { course, reached, current, done, here: day };
@@ -70,7 +69,7 @@ export async function dayPage(context, day) {
       beside: pager(day > 1 && [`/day/${day - 1}`, `Day ${day - 1}`], day < DAYS ? [`/day/${day + 1}`, `Day ${day + 1}`] : ['/closing', 'The last page']),
     })}
 <section class="hero${photo && ' photo'}"><div class="words">
-<p class="label">${photo ? html`${icon('camera')}Photo day` : `${chapterOf(day).name} of your flower`}</p>
+<p class="label">${photo ? html`${icon('camera')}Photo day` : `${skin.drawing.nameOfPart(chapterOf(day))} of your flower`}</p>
 <h1>Day ${day} <em>${whole(title)}</em></h1>
 <p class="lead">${inline(body)}</p>
 <div class="record">
@@ -80,12 +79,12 @@ ${open ? html`<button type="button" class="button colour" data-mark="done" data-
 </div>
 ${along(day)}${day === current && html`
 <p class="small"><a class="onward" href="/plan">Pause for some days</a></p>`}</div>
-${flowerOf(who, done, day)}</section>
+${flowerOf(skin, who, done, day)}</section>
 <div class="stats">
 <section class="card stat"><h2>Week ${week}</h2><span class="square">${icon('week')}</span>
 <p class="says"><a href="/week/${week}">${weekTitle.join(' ')}</a></p>
 <ol class="seven">${weekDays(week).map((other) => cell(other, calendar, course.dateOf(other).short[0]))}</ol></section>
-${stat('Coloured in', 'flower', html`<span data-count="${done.size}">${done.size}</span> <small>${days(done.size)}</small>`, 'Each one is a dot in your flower.', runLine(done, reached, day))}
+${stat('Coloured in', 'flower', html`<span data-count="${done.size}">${done.size}</span> <small>${days(done.size)}</small>`, `Each one is a ${skin.drawing.oneDay} in your flower.`, runLine(done, reached, day))}
 ${stat(nextPhoto === day ? 'Photo day' : 'Next photo day', 'camera', `Day ${nextPhoto}`, together(course.dateOf(nextPhoto).long))}
 </div>${open && html`
 <div class="daily">${own.water}
@@ -103,7 +102,7 @@ ${own.rituals}
 ${open && noteCard(day, date, saved)}
 ${own.answers}
 </div><div>
-${monthCard(calendar)}
+${monthCard(skin, calendar)}
 ${askCard(ask)}
 </div></div>
 ${sectionCards(book)}`,
@@ -112,7 +111,7 @@ ${sectionCards(book)}`,
 
 /** Today's page while no day is open. Until Day 1 it has the book's own page for that time. */
 export async function beforePage(context) {
-  const { env, me: { who }, course, book } = context;
+  const { env, me: { who }, course, book, skin } = context;
   const { title: here, big: [large, small], heading, says, act, day, before, over } = waiting(context);
   const { title, blocks } = book.pages.before;
   const { title: next, body } = book.days[day - 1];
@@ -132,7 +131,7 @@ export async function beforePage(context) {
 <p class="lead"><b>${together(heading)}</b> ${says}</p>
 <div class="record">${act}${before && html`
 <p><a class="onward" href="/day/1">Read Day 1</a></p>`}</div></div>
-${flowerOf(who, done, day)}</section>
+${flowerOf(skin, who, done, day)}</section>
 <div class="columns"><div>
 ${before ? html`<section class="card">${over !== here && html`<p class="caps">${over}</p>
 `}<h2>${title.join(' ')}</h2>
@@ -141,7 +140,7 @@ ${blocksOf(blocks, { days: book.days, course, page: 'before' })}</section>` : ht
 <p>${inline(body)}</p>
 <p><a class="onward" href="/day/${day}">Read Day ${day}</a></p></section>`}
 </div><div>
-${monthCard({ course, ...course, done, here: day })}
+${monthCard(skin, { course, ...course, done, here: day })}
 ${askCard(book.weeks[weekOf(day) - 1].ask)}
 </div></div>
 ${sectionCards(book)}`,

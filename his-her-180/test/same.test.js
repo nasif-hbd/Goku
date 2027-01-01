@@ -1,6 +1,7 @@
 // What has to be the same in every look of the site: which pages there are, what the books say on them, what can be done
-// there and who can read it, and the one switch that changes the look. Garden is the measure for the others. What only one
-// of them has is in frame.test.js and pages.test.js for Garden, and in pine.test.js, dahlia.test.js and coffee.test.js.
+// there and who can read it, and the one switch that changes the look. Garden is the measure for the others. Pine and
+// Dahlia share its pages, which frame.test.js and pages.test.js look at in all three: see pine.test.js and dahlia.test.js.
+// Coffee has pages of its own, and what only they have is in coffee.test.js.
 //
 // In a browser, `LOOK=garden npm test`, for one, logs in and saves in another look than Pine.
 
@@ -8,25 +9,22 @@ import { after, before, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dateOf, DAYS } from '../src/calendar.js';
-import * as coffee from '../src/coffee/index.js';
-import * as dahlia from '../src/dahlia/index.js';
-import * as garden from '../src/pages/index.js';
-import * as pine from '../src/pine/index.js';
+import { LOOKS } from '../src/looks.js';
 import { books } from './fixture.js';
 import { at, plain, startApi, WAYS_IN } from './helpers.js';
 import { assertSays, assertSound, bookTexts, crawl, linksOf, SWITCH, tagsOf, textOf } from './html.js';
 
 const GARDEN = 'hh180-style=garden';
-/** The looks beside Garden, each with its pages, its font and the cookie of a device that has chosen it. Pine is what a device has that hasn't. */
+/** The looks beside Garden, each with its styles, its font and the cookie of a device that has chosen it. Pine is what a device has that hasn't. */
 const LATER = {
-  pine: { pages: pine, font: 'dm-sans', cookie: '' },
-  dahlia: { pages: dahlia, font: 'anek-latin', cookie: 'hh180-style=dahlia' },
-  coffee: { pages: coffee, font: 'albert-sans', cookie: 'hh180-style=coffee' },
+  pine: { css: ['app.css', 'pine.css'], font: 'dm-sans', cookie: '' },
+  dahlia: { css: ['app.css', 'dahlia.css'], font: 'anek-latin', cookie: 'hh180-style=dahlia' },
+  coffee: { css: ['coffee.css'], font: 'albert-sans', cookie: 'hh180-style=coffee' },
 };
 /** A test for each of them. */
 const inEach = (name, run, looks = Object.keys(LATER)) => { for (const look of looks) test(`${look}: ${name}`, () => run(look, LATER[look].cookie)); };
-/** These two have one menu of six entries. */
-const WITH_MENU = ['dahlia', 'coffee'];
+/** What has pages of its own, which have to say in their way what pages.test.js looks for in Garden's. */
+const BY_ITSELF = ['coffee'];
 const DARK = 'hh180-look=dark';
 
 let api;
@@ -60,15 +58,16 @@ const FOR_ALL = ['/', ...WAYS_IN, '/start', '/nope'];
 
 // Which look a page has
 
-/** Which style a page has, and what the site asks the browser to keep. */
+/** Which style a page has, the last one if it has two, and what the site asks the browser to keep. */
 async function lookOf(path, cookie) {
   const response = await api.get(path, { cookie });
-  const style = tagsOf(await response.text()).find((t) => t.attrs.rel === 'stylesheet').attrs.href;
+  const style = tagsOf(await response.text()).findLast((t) => t.attrs.rel === 'stylesheet').attrs.href;
   return [style.split('/').at(-1), ...response.headers.getSetCookie().map((set) => set.split(';')[0])];
 }
 
 test('every look has every page of the site', () => {
-  for (const { pages } of Object.values(LATER)) assert.deepEqual(Object.keys(pages).sort(), Object.keys(garden).sort());
+  assert.deepEqual(Object.keys(LOOKS), ['pine', 'garden', 'dahlia', 'coffee']);
+  for (const look of Object.keys(LATER)) assert.deepEqual(Object.keys(LOOKS[look]).sort(), Object.keys(LOOKS.garden).sort(), look);
 });
 
 test('every page is in Pine until a device has chosen another look', async () => {
@@ -80,7 +79,7 @@ test('every page is in Pine until a device has chosen another look', async () =>
   }
 });
 
-for (const [look, style, chosen] of [['garden', 'app.css', GARDEN], ...WITH_MENU.map((look) => [look, `${look}.css`, LATER[look].cookie])]) test(`${look}: a device that has chosen it gets it on every page, and is told to keep that for a year`, async () => {
+for (const [look, style, chosen] of [['garden', 'app.css', GARDEN], ...['dahlia', 'coffee'].map((look) => [look, `${look}.css`, LATER[look].cookie])]) test(`${look}: a device that has chosen it gets it on every page, and is told to keep that for a year`, async () => {
   for (const [path, login] of [['/'], ...WAYS_IN.map((path) => [path]), ['/start'], ['/nope'], ['/today', her], ['/settings', his], ['/book/nope', his]]) {
     // Safari forgets within a week what a script has kept, unless the site says it again.
     assert.deepEqual(await lookOf(path, all(login, chosen)), [style, chosen], path);
@@ -139,15 +138,12 @@ test('one switch has all four looks, light and dark. It is the same on every pag
 
 /** What the scripts find on a page: every button, box and form, and everything they need to know about it. */
 function controlsOf(html) {
-  const aboutTheLook = ['data-dark', 'data-style'];
+  const aboutTheLook = ['data-dark', 'data-style', 'data-solid'];
   return tagsOf(html).filter(({ attrs }) => Object.keys(attrs).some((key) => key.startsWith('data-') && !aboutTheLook.includes(key)))
     .map(({ name, attrs: { class: _, id: __, ...attrs } }) =>
       JSON.stringify(['data-count' in attrs ? 'a number' : name, ...Object.entries(attrs).sort()])).sort();
 }
 const titleOf = (html) => /<title>([^<]*)<\/title>/.exec(html)[1];
-/** Pine calls three of the pages something else. */
-const ITS_OWN = { 'My notes': 'Your notes', 'My 180 days': 'Your flower', 'All pages': 'Find a page' };
-const titleIn = (look, title) => (look === 'pine' ? title.replace(/^[^,]*/, (name) => ITS_OWN[name] ?? name) : title);
 
 inEach('every page of a book is there, with the same words from the book and the same things to do', async (look, chosen) => {
   for (const [who, cookie] of [['his', his], ['her', her]]) {
@@ -163,9 +159,9 @@ inEach('every page of a book is there, with the same words from the book and the
     for (const [path, html] of second) {
       assertSound(html, `${who} ${path}`);
       assert.deepEqual(controlsOf(html), controlsOf(first.get(path)), `${who} ${path}`);
-      assert.equal(titleOf(html), titleIn(look, titleOf(first.get(path))), `${who} ${path}`);
+      assert.equal(titleOf(html), titleOf(first.get(path)), `${who} ${path}`);
     }
-    for (const [path, texts] of bookTexts(books[who], { titlesFirst: look !== 'pine', dated: look !== 'pine' })) assertSays(second.get(path), texts, `${who} ${path}`);
+    for (const [path, texts] of bookTexts(books[who], { titlesFirst: BY_ITSELF.includes(look) })) assertSays(second.get(path), texts, `${who} ${path}`);
   }
 });
 
@@ -217,7 +213,7 @@ inEach('notes are found in the same places', async (look, chosen) => {
     assert.deepEqual(written(second), written(first), path);
     assertSound(second, path);
   }
-  assertSays(await open('/notes/january', her, chosen), [...(look === 'pine' ? ['Only shown to you', 'Your notes.'] : ['My notes', 'Only shown to you']), 'Day 9', 'Saturday 9 January', 'coloured in', 'ninth day', 'Day 10'], 'January');
+  assertSays(await open('/notes/january', her, chosen), ['Day 9', 'Saturday 9 January', 'coloured in', 'ninth day', 'Day 10'], 'January');
   assert.match(textOf(await open('/notes/march', her, chosen)), /Nothing written here yet/);
   assert.match(textOf(await open('/notes', his, chosen)), /Nothing written here yet/);
   for (const path of ['/notes/december', '/notes/January', '/notes/day-9', '/day/181', '/week/27', '/book/his-only']) {
@@ -242,7 +238,7 @@ inEach('the open page says nothing about anybody but the days of those who show 
   // To be heard, not seen: two numbers side by side would be a score.
   assert.deepEqual(both.match(/<span class="hide">[^<]*coloured in<\/span>/g), ['<span class="hide">2 days coloured in</span>', '<span class="hide">1 day coloured in</span>']);
   assert.ok(linksOf(await open('/', her, chosen)).includes('/today'), 'someone logged in goes on to their own page');
-});
+}, BY_ITSELF);
 
 inEach('no browser translates the names his180 and her180', async (look, chosen) => {
   for (const [path, cookie] of [['/'], ...WAYS_IN.map((path) => [path]), ['/start'], ['/today', her], ['/flower', her], ['/cover', his], ['/settings', her]]) {
@@ -268,7 +264,7 @@ inEach('every page has the menu, the mark and the foot', async (look, chosen) =>
       assert.equal(tagsOf(html).find((t) => t.name === 'body').attrs.class.split(' ')[0], who, 'whose it is, for the style');
     }
   }
-}, WITH_MENU);
+}, BY_ITSELF);
 
 inEach('the menu marks the page that is open, and the foot leads to the week that it is now', async (look, chosen) => {
   const marked = async (path) => tagsOf(part(await open(path, her, chosen), 'header')).filter((t) => t.attrs['aria-current']).map((t) => [t.attrs.href, t.attrs['aria-current']]);
@@ -280,7 +276,7 @@ inEach('the menu marks the page that is open, and the foot leads to the week tha
     await api.setNow(at(moment));
     assert.ok(linksOf(part(await open('/settings', her, chosen), 'footer')).includes(`/week/${week}`), moment);
   }
-}, WITH_MENU);
+}, BY_ITSELF);
 
 // A day
 
@@ -293,14 +289,13 @@ inEach('the number of coloured days stands where the script looks for it', async
     assert.match(count, /<b data-count="(\d+)">\1<\/b> <span>days?<\/span>/);
     assert.ok(says(await open('/flower', his, chosen)).includes(words));
   }
-});
+}, BY_ITSELF);
 
 inEach('a day to come is closed, and says from when it can be coloured in', async (look, chosen) => {
   const html = await open('/day/11', her, chosen);
-  assertSays(html, look === 'pine' ? ['Monday 11 January', 'Day 11', 'her title 11', 'her body 11', 'You can colour this day in and write a note from Monday 11 January.']
-    : ['Day 11', 'Monday 11 January', 'Colour it in from 11 January', 'her title 11', 'her body 11', 'Your note', 'from Monday 11 January'], '/day/11');
+  assertSays(html, ['Day 11', 'Monday 11 January', 'Colour it in from 11 January', 'her title 11', 'her body 11', 'Your note', 'from Monday 11 January'], '/day/11');
   assert.equal(having(html, 'data-mark').length + having(html, 'data-note').length, 0);
-});
+}, BY_ITSELF);
 
 inEach('a photo day says so, and every other day when the next one is', async (look, chosen) => {
   await api.setNow(at('2027-02-01 12:00'));
@@ -308,7 +303,7 @@ inEach('a photo day says so, and every other day when the next one is', async (l
     assert.equal(/ Photo day /.test(textOf(await open(`/day/${day}`, her, chosen))), isPhoto, `Day ${day}`);
   }
   assertSays(await open('/day/31', her, chosen), ['The next photo day is Day 60, Monday 1 March.'], '/day/31');
-});
+}, BY_ITSELF);
 
 inEach('a day’s page leads to its week, to the days around it and to the next photo day', async (look, chosen) => {
   const html = await open('/day/10', his, chosen);
@@ -320,19 +315,18 @@ inEach('a day’s page leads to its week, to the days around it and to the next 
     ['/week/26', '/week/25', undefined], ['/book/how', '/cover', '/book/before'], ['/book/his-only', '/book/second', '/week/1']]) {
     assert.deepEqual([await beside(path, 'prev'), await beside(path, 'next')], [before, next], path);
   }
-});
+}, BY_ITSELF);
 
 inEach('today moves through before, the days and after', async (look, chosen) => {
   const today = async (moment) => { await api.setNow(at(moment)); return open('/today', her, chosen); };
   const week = await today('2026-12-25 12:00');
-  assertSays(week, look === 'pine' ? ['her before kicker', 'her few jobs.', '7 days to go', 'Day 1 opens here on Friday 1 January', 'Read Day 1', 'her before text']
-    : ['7 days to go', 'Friday 25 December', 'Read Day 1', 'Day 1 opens here on Friday 1 January', 'her few jobs.', 'her before kicker', 'her before text'], 'a week before');
+  assertSays(week, ['7 days to go', 'Friday 25 December', 'Read Day 1', 'Day 1 opens here on Friday 1 January', 'her few jobs.', 'her before kicker', 'her before text'], 'a week before');
   assertSound(week, 'a week before');
   assertSays(await today('2026-12-31 23:59'), ['1 day to go'], 'the evening before');
-  assertSays(await today('2027-01-01 00:00'), [...(look === 'pine' ? ['Friday 1 January', 'Day 1'] : ['Day 1', 'Friday 1 January']), 'her body 1'], 'midnight');
+  assertSays(await today('2027-01-01 00:00'), ['Day 1', 'Friday 1 January', 'her body 1'], 'midnight');
   assertSays(await today('2027-06-29 23:59'), ['Day 180', 'her title 180'], 'the last evening');
   assertSays(await today('2027-06-30 00:00'), ['her closing words'], 'the day after');
-});
+}, BY_ITSELF);
 
 inEach('all days are there twice, in the picture and in the calendars, and both say the same', async (look, chosen) => {
   await api.setNow(at('2027-03-18 12:00'));
@@ -346,8 +340,7 @@ inEach('all days are there twice, in the picture and in the calendars, and both 
   for (const [i, [, classes, , label]] of cells.entries()) {
     const { date, month } = dateOf(i + 1);
     assert.equal(label, `${date} ${month}, ${dots[i][3]}`);
-    const looks = (names) => names.split(' ').slice(1).filter((name) => !['off', 'later'].includes(name)); // Pine's dots show that by themselves
-    assert.deepEqual(looks(classes), looks(dots[i][1]), label);
+    assert.equal(classes.replace('cell ', ''), dots[i][1].replace('dot ', ''), label);
   }
   assert.equal(dots[76][3], 'Day 77, today, coloured in');
 
@@ -356,7 +349,7 @@ inEach('all days are there twice, in the picture and in the calendars, and both 
   assert.deepEqual(months.map((month) => says(/<h3>[^]*?<\/h3>/.exec(month)[0])), ['January', 'February', 'March', 'April', 'May', 'June']);
   const starts = months.map((month) => Number(/<li class="from-(\d)">/.exec(month)?.[1] ?? 1));
   assert.deepEqual(starts, ['01', '02', '03', '04', '05', '06'].map((m) => (new Date(`2027-${m}-01T00:00Z`).getUTCDay() + 2) % 7 + 1));
-});
+}, BY_ITSELF);
 
 inEach('a week’s page lists its days, and says which of them are coloured in', async (look, chosen) => {
   for (const day of [8, 10]) await mark(her, day);
@@ -365,11 +358,11 @@ inEach('a week’s page lists its days, and says which of them are coloured in',
     ['/day/8', 'her title 8 Friday, Day 8, coloured in', true], ['/day/9', 'her title 9 Saturday, Day 9', false], ['/day/10', 'her title 10 Sunday, Day 10, today, coloured in', true],
     ['/day/11', 'her title 11 Monday, Day 11', false], ['/day/12', 'her title 12 Tuesday, Day 12', false], ['/day/13', 'her title 13 Wednesday, Day 13', false], ['/day/14', 'her title 14 Thursday, Day 14', false]]);
   assert.equal((await daysOf('/week/26')).length, 5);
-}, WITH_MENU);
+}, BY_ITSELF);
 
 inEach('the cover leads to today, and to the first page of the book', async (look, chosen) => {
   const page = await open('/cover', her, chosen);
-  const links = linksOf(WITH_MENU.includes(look) ? part(page, 'main') : page); // a menu leads to all pages anyway
+  const links = linksOf(BY_ITSELF.includes(look) ? part(page, 'main') : page); // a menu leads to all pages anyway
   for (const to of ['/today', '/book/how']) assert.ok(links.includes(to), to);
 });
 
@@ -382,7 +375,9 @@ inEach('the list of all pages marks the week it is now, and none before Day 1 or
 
 // The styles
 
-const styles = Object.fromEntries(['app', ...Object.keys(LATER)].map((name) => [name, readFileSync(new URL(`../public/${name}.css`, import.meta.url), 'utf8').replace(/\/\*[^]*?\*\//g, '')]));
+/** All of what each look has, without the comments. */
+const styles = Object.fromEntries([['garden', ['app.css']], ...Object.entries(LATER).map(([look, { css }]) => [look, css])]
+  .map(([look, css]) => [look, css.map((name) => readFileSync(new URL(`../public/${name}`, import.meta.url), 'utf8').replace(/\/\*[^]*?\*\//g, '')).join('\n')]));
 
 test('the styles keep clear of what old browsers get wrong', () => {
   for (const [name, style] of Object.entries(styles)) {
@@ -398,9 +393,22 @@ test('the styles keep clear of what old browsers get wrong', () => {
   }
 });
 
+test('no page is green, neither its ground nor what is large on it', () => {
+  for (const [name, style] of Object.entries(styles)) {
+    const large = [...style.matchAll(/--(?:ground|side|card|hero|sky|stage|page|h\d): ([^;]+);/g)].flatMap(([, colours]) => colours.match(/#[0-9a-f]{3,6}\b/g) ?? []);
+    assert.ok(large.length >= 6, name);
+    for (const colour of large) {
+      const [red, green, blue] = (colour.length === 4 ? colour.replace(/[^#]/g, '$&$&') : colour).match(/[0-9a-f]{2}/g).map((part) => parseInt(part, 16));
+      // Greenest of the three, and more than a hint of it: #f7f7f3 is white, #0b261f is a wood at night.
+      const isGreen = green > Math.max(red, blue) && green - Math.min(red, blue) > green * 0.12;
+      assert.ok(!isGreen, `${name}: ${colour}`);
+    }
+  }
+});
+
 test('the styles ask nothing of other sites, and all their files are there', () => {
   for (const [name, style] of Object.entries(styles)) {
-    const files = [...style.matchAll(/url\(([^)]*)\)/g)].map(([, to]) => to);
+    const files = [...style.matchAll(/url\(([^)]*)\)/g)].map(([, to]) => to).filter((to) => !to.startsWith('#')); // those are in the drawing itself
     assert.ok(files.length >= 5, name);
     for (const to of files) {
       assert.match(to, /^\/fonts\/[\w-]+\.woff2$/, name);
@@ -411,7 +419,7 @@ test('the styles ask nothing of other sites, and all their files are there', () 
 
 inEach('a page asks for its own style and font first, and for the same scripts as in Garden', async (look, chosen) => {
   const filesOf = (html) => tagsOf(html).filter((t) => t.name === 'link' || t.name === 'script').map(({ attrs }) => attrs.href ?? attrs.src);
-  const swap = (files) => files.map((file) => file.replace(/\bapp\.css$/, `${look}.css`).replace('/dm-sans.', `/${LATER[look].font}.`));
+  const swap = (files) => files.flatMap((file) => (file.endsWith('/app.css') ? LATER[look].css.map((css) => file.replace('app.css', css)) : file.replace('/dm-sans.', `/${LATER[look].font}.`)));
   for (const [path, cookie] of [['/'], ...WAYS_IN.map((path) => [path]), ['/start'], ['/nope'], ['/today', her], ['/settings', his]]) {
     const [first, second] = [filesOf(await open(path, cookie, GARDEN)), filesOf(await open(path, cookie, chosen))];
     assert.deepEqual(second, swap(first), path);

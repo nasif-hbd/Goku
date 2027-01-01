@@ -673,7 +673,7 @@ test('it answers the same as the site that a command puts online', async () => {
         assert.equal((await site.post('/api/course', { start: '2027-01-01' }, { cookie: cookies.at(-1), site: SITE, origin: SITE })).status, 200);
       }
     }
-    const FILES = ['pine.css', 'app.css', 'dahlia.css', 'coffee.css', 'frame.js', 'record.js', 'account.js', 'sw.js', 'manifest.json', 'robots.txt', 'licences.txt', 'fonts/dm-sans.woff2', 'fonts/lora-italic.woff2', 'fonts/anek-latin.woff2', 'fonts/albert-sans.woff2',
+    const FILES = ['pine.css', 'app.css', 'dahlia.css', 'coffee.css', 'frame.js', 'solid.js', 'hold.js', 'days.js', 'number.js', 'shapes.js', 'light.js', 'measure.js', 'record.js', 'account.js', 'sw.js', 'manifest.json', 'robots.txt', 'licences.txt', 'fonts/dm-sans.woff2', 'fonts/lora-italic.woff2', 'fonts/anek-latin.woff2', 'fonts/albert-sans.woff2',
       'icons/his-her.svg', 'icons/his-her-180.png', 'icons/his-her-512.png'];
     const print = (path, name) => path.replace('PRINT', name);
     for (const path of ['/', '/login', '/start', '/today', '/day/5', '/day/181', '/week/2', '/flower', '/book', '/book/second', '/cover', '/closing', '/notes', '/settings', '/plan', '/nope',

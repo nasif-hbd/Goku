@@ -1,5 +1,6 @@
-// Every kind of page in all four looks, letter for letter as it was when somebody last looked at it. What was changed
-// by mistake shows up here, also where nobody sees it: a label for a screen reader, a class, an icon.
+// Every kind of page in Garden and in Coffee, letter for letter as it was when somebody last looked at it, and those of
+// Pine and Dahlia where they aren't Garden's: their drawings. What was changed by mistake shows up here, also where
+// nobody sees it: a label for a screen reader, a class, an icon.
 //
 // After a change that was meant, write them anew and read what `git diff` says about them:
 //   LOOKS=new node --test test/looks.test.js
@@ -55,6 +56,9 @@ const PAGES = {
 };
 /** What the files of each look begin with, and what a device that has chosen it sends along. */
 const CHOSEN = { 'pine-': undefined, '': 'hh180-style=garden', 'dahlia-': 'hh180-style=dahlia', 'coffee-': 'hh180-style=coffee' };
+/** Pine and Dahlia have Garden's pages. These show all that is their own. */
+const DRAWN = ['open', 'login', 'lost', 'cover', 'day-10', 'flower', 'week-2', 'together'];
+const namesIn = (look) => (['pine-', 'dahlia-'].includes(look) ? DRAWN : Object.keys(PAGES));
 /** The parts of the copy she can save: the top, the pages she filled in, and her first ten days. */
 const COPY = ['copy-0', 'copy-1', 'copy-2'];
 
@@ -98,7 +102,8 @@ function asItWas(name, read) {
 }
 
 for (const [look, chosen] of Object.entries(CHOSEN)) {
-  for (const [name, [path, who, now = NOW]] of Object.entries(PAGES)) asItWas(look + name, async () => {
+  for (const name of namesIn(look)) asItWas(look + name, async () => {
+    const [path, who, now = NOW] = PAGES[name];
     await api.setNow(now);
     const answer = await api.get(path, { cookie: [cookies[who], chosen].filter(Boolean).join('; ') });
     await api.setNow(NOW);
@@ -109,7 +114,7 @@ COPY.forEach((name, part) => asItWas(name, async () => (await (await api.post('/
 
 test('no part of a page has a class that means a whole page somewhere else, or it would be drawn like that part', () => {
   for (const look of Object.keys(CHOSEN)) {
-    const pages = Object.keys(PAGES).map((name) => tagsOf(readFileSync(new URL(`${look}${name}.html`, LOOKS), 'utf8')).map(({ name, attrs }) => [name, (attrs.class ?? '').split(' ')]));
+    const pages = namesIn(look).map((name) => tagsOf(readFileSync(new URL(`${look}${name}.html`, LOOKS), 'utf8')).map(({ name, attrs }) => [name, (attrs.class ?? '').split(' ')]));
     const whole = new Set(pages.flatMap((tags) => tags.find(([name]) => name === 'body')[1]));
     const parts = new Set(pages.flatMap((tags) => tags.filter(([name]) => name !== 'body' && name !== 'html').flatMap(([, classes]) => classes)));
     // Whose it is means the same on both: the colours of his180 or her180.
@@ -118,6 +123,6 @@ test('no part of a page has a class that means a whole page somewhere else, or i
 });
 
 test('nothing is kept there that no test looks at', () => {
-  const pages = Object.keys(CHOSEN).flatMap((look) => Object.keys(PAGES).map((name) => look + name));
+  const pages = Object.keys(CHOSEN).flatMap((look) => namesIn(look).map((name) => look + name));
   assert.deepEqual(readdirSync(LOOKS).sort(), [...pages, ...COPY].map((name) => `${name}.html`).sort());
 });

@@ -1,150 +1,89 @@
-// What only the second look has, Dahlia: the flower that a person's days are petals of, and its colours.
-// same.test.js has what is the same in every look.
+// The flower of Dahlia, which has 180 petals, and all of pages.test.js and frame.test.js again in Dahlia.
 
-import { after, before, beforeEach, test } from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { DAYS, PHOTO_DAYS } from '../src/calendar.js';
-import { at, startApi, WAYS_IN } from './helpers.js';
-import { linksOf, nameOf, SWITCH, tagsOf, textOf } from './html.js';
+import { flower, garden, miniFlower, partOfFlower, PLACES, plant, ROWS } from '../src/dahlia.js';
+import { linksOf, tagsOf } from './html.js';
 
-let api;
-let his;
-let her;
-const DAY_TEN = at('2027-01-10 12:00');
-const CHOSEN = 'hh180-style=dahlia';
-
-before(async () => { api = await startApi({ now: DAY_TEN }); });
-beforeEach(async () => {
-  await api.clear();
-  await api.setNow(DAY_TEN);
-  [his, her] = await Promise.all([api.account('his'), api.account('her')]);
-});
-after(() => api.stop());
-
-const all = (...cookies) => cookies.filter(Boolean).join('; ');
-const open = async (path, ...cookies) => (await api.get(path, { cookie: all(CHOSEN, ...cookies) })).text();
-
-const ok = async (request) => assert.equal((await request).status, 200);
-const mark = (cookie, day, what = 'done') => ok(api.post('/api/mark', { day, what, on: true }, { cookie }));
-const showFlower = (cookie, on = true) => ok(api.post('/api/flower', { on }, { cookie }));
+process.env.LOOK = 'dahlia';
+await import('./frame.test.js');
+await import('./pages.test.js');
 
 const has = (tag, name) => (tag.attrs.class ?? '').split(' ').includes(name);
-/** The petals that are coloured in, in a drawing or a whole page. */
-const coloured = (html) => tagsOf(html).filter((t) => t.name === 'use' && has(t, 'on')).length;
-const drawing = (html, name) => new RegExp(`<svg class="${name}"[^]*?</svg>`).exec(html)?.[0] ?? '';
+const petalsOf = (svg) => tagsOf(String(svg)).filter((t) => t.name === 'use');
+const COURSE = { who: 'her', done: new Set([1, 2, 40]), current: 40 };
+/** The day that a petal stands for, from where it is. */
+const dayOf = ({ attrs }) => PLACES.findIndex(({ row, turn }) => attrs.href === `#petal-${row}` && attrs.transform === `rotate(${turn})`) + 1;
 
-const INSIDE = ['/today', '/day/3', '/day/30', '/day/99', '/week/2', '/week/5', '/flower', '/book', '/book/how', '/book/opening', '/cover', '/closing', '/notes', '/settings'];
-const FOR_ALL = ['/', ...WAYS_IN, '/start', '/nope'];
-
-const style = readFileSync(new URL('../public/dahlia.css', import.meta.url), 'utf8').replace(/\/\*[^]*?\*\//g, '');
-
-// The open page
-
-test('the open page says for whoever is logged in which day it is, or when Day 1 is', async () => {
-  for (const [moment, first, then] of [
-    ['2026-12-25 12:00', '7 days to go', 'Day 1 is Friday 1 January.'],
-    ['2026-12-31 23:59', '1 day to go', 'Day 1 is Friday 1 January.'],
-    ['2027-01-01 00:00', 'Day 1', 'Friday 1 January'],
-    ['2027-02-11 09:00', 'Day 42', 'Thursday 11 February'],
-    ['2027-06-29 23:59', 'Day 180', 'Tuesday 29 June'],
-    ['2027-06-30 00:00', 'Day 180', 'The last day was Tuesday 29 June.'],
-  ]) {
-    await api.setNow(at(moment));
-    assert.equal(textOf(await open('/', her)), `his & her 180 ${SWITCH} ${first} his180 Kept private her180 Kept private ${then} Open today’s page`, moment);
-    assert.equal(textOf(await open('/')), `his & her 180 ${SWITCH} 180 days his180 Kept private her180 Kept private Side by side, each at their own pace. Log in`, moment);
+test('there is a petal for each of the 180 days, in rows that open from the middle', () => {
+  assert.equal(PLACES.length, DAYS);
+  assert.deepEqual(ROWS.map(({ count }, row) => [count, PLACES.filter((place) => place.row === row).length]), ROWS.map(({ count }) => [count, count]));
+  const out = PLACES.map(({ x, y }) => Math.hypot(x, y));
+  for (let i = 1; i < DAYS; i++) {
+    const [before, place] = [PLACES[i - 1], PLACES[i]];
+    if (place.row === before.row) assert.ok(place.turn > before.turn && Math.abs(out[i] - out[i - 1]) < 0.1, `Day ${i + 1} is the next one round`);
+    else assert.ok(place.turn === 0 && out[i] > out[i - 1] + 5, `Day ${i + 1} begins the next row, at the top`);
   }
 });
 
-test('the flower on the open page has the coloured days of those who show them, and is in bloom while nobody does', async () => {
-  for (const day of [3, 5]) await mark(his, day);
-  await mark(her, 3);
-  assert.equal(coloured(await open('/')), 2 * DAYS);
-  await showFlower(his);
-  assert.equal(coloured(await open('/')), 2);
-  await showFlower(her);
-  assert.equal(coloured(await open('/')), 3);
+test('a day has room for its number everywhere in the flower', () => {
+  const near = PLACES.map((a) => Math.min(...PLACES.filter((b) => b !== a).map((b) => Math.hypot(a.x - b.x, a.y - b.y))));
+  assert.ok(Math.min(...near) > 10.4, `two days are only ${Math.min(...near)} apart`);
+  assert.ok(Math.max(...near) < 16, `a day is ${Math.max(...near)} away from all others`);
 });
 
-test('on the login page each half of the flower is a book to choose', async () => {
-  const html = await open('/login');
-  const [form] = /<form[^]*?<\/form>/.exec(html);
-  const radios = tagsOf(form).filter((t) => t.attrs.type === 'radio').map((t) => t.attrs);
-  const labels = tagsOf(form).filter((t) => t.name === 'label' && has(t, 'pick')).map((t) => [t.attrs.for, t.attrs.class]);
-  assert.deepEqual(labels, radios.map(({ id, value }) => [id, `pick ${value}`]));
-  assert.deepEqual(radios.map(({ value, disabled }) => [value, disabled]), [['his', undefined], ['her', undefined]]);
-  assert.equal(coloured(drawing(form, 'flower')), 360);
-  // The style turns the other half green, and that works only for what comes after the choice.
-  assert.ok(form.lastIndexOf('type="radio"') < form.indexOf('<svg'));
-  assert.equal(tagsOf(form).find((t) => t.name === 'fieldset').attrs['aria-labelledby'], tagsOf(html).find((t) => t.name === 'h1').attrs.id);
-
-  await api.clear();
-  await api.account('her');
-  const one = await open('/login');
-  assert.deepEqual(tagsOf(one).filter((t) => t.attrs.type === 'radio').map((t) => 'disabled' in t.attrs), [true, false]);
-  assert.match(textOf(one), /his180 has no password yet/);
+test('every petal leads to its day and says what is special about it, in the order of the days', () => {
+  const svg = String(flower({ ...COURSE, link: true, numbers: true }));
+  assert.deepEqual(linksOf(svg), Array.from({ length: DAYS }, (_, i) => `/day/${i + 1}`));
+  const says = tagsOf(svg).filter((t) => t.name === 'a').map((t) => t.attrs['aria-label']);
+  assert.deepEqual([1, 2, 3, 30, 40, 180].map((day) => says[day - 1]),
+    ['Day 1, photo day, coloured in', 'Day 2, coloured in', 'Day 3', 'Day 30, photo day', 'Day 40, today, coloured in', 'Day 180, photo day']);
+  assert.match(svg, /<svg [^>]*role="group" aria-label="The 180 days"/);
+  // Each number stands on its own petal.
+  assert.deepEqual([...svg.matchAll(/<text x="([-\d.]+)" y="[-\d.]+">(\d+)</g)].map(([, x, day]) => [Number(x), Number(day)]), PLACES.map(({ x }, i) => [x, i + 1]));
 });
 
-test('the phone’s own bar at the top has the colour that a page begins with', async () => {
-  const theme = async (path, ...cookies) => tagsOf(await open(path, ...cookies)).find((t) => t.attrs.name === 'theme-color').attrs.content;
-  const inStyle = (selector, name) => new RegExp(`[\\n}] ?${selector.replaceAll('.', '\\.')}(?:, [^{]*)? \\{[^}]*${name}: ([^;]+);`).exec(style)?.[1];
-  assert.equal(inStyle('.photo-day.photo-day', '--ground'), 'var(--on)');
-  for (const dark of [false, true]) {
-    for (const [who, cookie] of [['his', his], ['her', her]]) {
-      const look = dark && 'hh180-look=dark';
-      for (const path of [...FOR_ALL, ...INSIDE]) {
-        const photo = path === '/day/30';
-        const expected = photo ? (dark ? inStyle(`.dark .${who}.photo-day`, '--ground') : inStyle(`.${who}`, '--on'))
-          : inStyle(dark && FOR_ALL.includes(path) ? '.dark .outside' : ':root', '--ground');
-        assert.match(expected, /^#\w{6}$/);
-        assert.equal(await theme(path, FOR_ALL.includes(path) ? undefined : cookie, look), expected, `${who} ${path} ${dark ? 'at night' : 'by day'}`);
-      }
-    }
+test('a petal shows if its day is coloured in, today or a photo day, with and without links', () => {
+  for (const link of [false, true]) {
+    const svg = flower({ ...COURSE, link, label: 'Her flower' });
+    const petals = petalsOf(svg);
+    const days = (name) => petals.filter((t) => has(t, name)).map(dayOf).toSorted((a, b) => a - b);
+    assert.deepEqual(petals.map(dayOf).toSorted((a, b) => a - b), Array.from({ length: DAYS }, (_, i) => i + 1), 'one for each day');
+    assert.deepEqual([days('on'), days('now'), days('photo')], [[1, 2, 40], [40], PHOTO_DAYS]);
+    if (link) for (const a of tagsOf(String(svg)).filter((t) => t.name === 'a')) assert.equal(has(a, 'on'), a.attrs['aria-label'].endsWith('coloured in'), a.attrs.href);
+    else assert.match(String(svg), /<svg [^>]*role="img" aria-label="Her flower"/);
   }
 });
 
-// A day
-
-test('a day’s own petal is the button that colours it in, between the days before and after', async () => {
-  for (const day of [3, 9]) await mark(her, day);
-  const html = await open('/day/10', her);
-  const wheel = drawing(html, 'wheel');
-  assert.deepEqual(linksOf(wheel), [3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17].map((day) => `/day/${day}`));
-  assert.deepEqual([nameOf(html, '/day/9'), nameOf(html, '/day/8'), nameOf(html, '/day/11')], ['Day 9, coloured in', 'Day 8', 'Day 11']);
-  assert.ok(tagsOf(html).find((t) => 'data-mark' in t.attrs && has(t, 'petal')).attrs['data-mark'] === 'done');
-  assert.match(textOf(html), /Colour in Day 10/);
-
-  // The small flower in the middle has all days, and public/record.js colours in the one that is "here".
-  const heart = drawing(html, 'half');
-  assert.equal(coloured(heart), 2);
-  assert.equal(tagsOf(heart).filter((t) => t.name === 'use').length, DAYS);
-  assert.equal(tagsOf(html).filter((t) => has(t, 'here')).length, 1);
-  const own = /<use class="[^"]*\bhere\b[^"]*"[^>]*>/;
-  assert.doesNotMatch(own.exec(heart)[0], /\bon\b/);
-  await mark(her, 10);
-  assert.match(own.exec(await open('/day/10', her))[0], /\bon\b/);
+test('a private flower shows not a single day', () => {
+  const petals = petalsOf(flower({ who: 'his', done: null, label: 'his180, kept private' }));
+  assert.equal(petals.length, DAYS);
+  assert.ok(petals.every((t) => t.attrs.class === 'petal quiet'));
 });
 
-test('a day to come has a petal that can’t be tapped', async () => {
-  const petals = tagsOf(await open('/day/11', her)).filter((t) => has(t, 'petal'));
-  assert.deepEqual(petals.map((t) => [t.name, has(t, 'closed')]), [['p', true]]);
+test('the small flower shows coloured days and where you are, and is hidden from screen readers', () => {
+  const svg = miniFlower({ who: 'her', done: new Set([1, 9]), days: [8, 9, 10] });
+  const days = (name) => petalsOf(svg).filter((t) => has(t, name)).map(dayOf).toSorted((a, b) => a - b);
+  assert.deepEqual([days('on'), days('here')], [[1, 9], [8, 9, 10]]);
+  assert.match(String(svg), /<svg [^>]*aria-hidden="true"/);
+  assert.match(String(plant('his')), /<svg [^>]*aria-hidden="true"/);
 });
 
-test('the page of a photo day has the colour of the flower', async () => {
-  await api.setNow(at('2027-02-01 12:00'));
-  for (const day of [1, 2, 29, 30, 31, 60]) {
-    assert.equal(has(tagsOf(await open(`/day/${day}`, her)).find((t) => t.name === 'body'), 'photo-day'), PHOTO_DAYS.includes(day), `Day ${day}`);
+test('each of the six parts is a ring of its own, further out every time', () => {
+  const ringOf = (first) => tagsOf(String(partOfFlower('her', first))).filter((t) => t.attrs.class === 'is').map((t) => Number(t.attrs.r));
+  const rings = [1, 31, 61, 91, 121, 151].map(ringOf);
+  assert.ok(rings.every((ring) => ring.length === 1));
+  assert.deepEqual(rings.flat(), rings.flat().toSorted((a, b) => a - b));
+});
+
+test('every shape that two flowers on a page use is there, once', () => {
+  const both = ['his', 'her'].map((who) => flower({ who, done: new Set(), label: who, again: who === 'her' }));
+  for (const drawing of [both.join(''), String(garden), plant('his') + plant('her', true)]) {
+    const ids = tagsOf(drawing).map((t) => t.attrs.id).filter(Boolean);
+    assert.equal(new Set(ids).size, ids.length, 'an id is there twice');
+    const petals = petalsOf(drawing);
+    assert.equal(petals.length, 2 * DAYS);
+    for (const { attrs } of petals) assert.ok(ids.includes(attrs.href.slice(1)), `${attrs.href} is missing`);
   }
-});
-
-test('before Day 1 its petal stands among the first days', async () => {
-  await api.setNow(at('2026-12-25 12:00'));
-  assert.deepEqual(linksOf(drawing(await open('/today', her), 'wheel')), [2, 3, 4, 5, 6, 7, 8].map((day) => `/day/${day}`));
-});
-
-test('the cover shows the person’s half in bloom, and the last page shows it as it has become', async () => {
-  for (const day of [1, 9]) await mark(her, day);
-  assert.equal(coloured(drawing(await open('/cover', her), 'half')), DAYS);
-  assert.equal(coloured(drawing(await open('/closing', her), 'half')), 2);
-  assert.equal(coloured(drawing(await open('/closing', his), 'half')), 0);
 });

@@ -30,22 +30,27 @@ they are missing. Putting the site online needs them.
   (`src/app.js`). There is no front-end framework. `public/record.js` saves what is tapped
   and typed, `public/daily.js` everything that isn't a day or a note, `public/account.js`
   handles passwords, and `public/frame.js` opens the menu and changes the look.
-- **There are four looks**, and every device chooses one (`src/looks.js`). Each has all
-  pages and a style of its own:
+- **There are four looks**, and every device chooses one (`src/looks.js`). Three of them
+  have the same pages, each with colours, a landscape and a drawing of its own
+  (`src/skins.js`):
 
-  | Look | Pages | Style |
-  |---|---|---|
-  | Pine, which the site begins with | `src/pine/` | `public/pine.css` |
-  | Garden | `src/pages/` | `public/app.css` |
-  | Dahlia | `src/dahlia/` | `public/dahlia.css` |
-  | Coffee | `src/coffee/` | `public/coffee.css` |
+  | Look | Pages | Style | The 180 days | Landscape |
+  |---|---|---|---|---|
+  | Pine, which the site begins with | `src/pages/` | `app.css` and `pine.css` | `src/flower.js` | northern lights |
+  | Garden | `src/pages/` | `app.css` | `src/flower.js` | a meadow |
+  | Dahlia | `src/pages/` | `app.css` and `dahlia.css` | `src/dahlia.js` | blossoms |
+  | Coffee | `src/coffee/` | `coffee.css` | `src/coffee/numbers.js` | none |
+
+- **The 180 days are a solid thing** that turns under a finger or the mouse
+  (`public/solid.js`). It is made from the drawing on the page, which stays for the
+  keyboard, for paper, and for browsers without WebGL. Nothing turns by itself on devices
+  that are set to less motion.
 
 - **One switch changes the look, and light to dark** (`src/switch.js`). It is at the top of
   every page and in the settings. What was chosen is kept in two cookies on the device.
 - **The looks share everything that isn't drawing**: the scripts, the book's own parts
   (`src/blocks.js`), the forms (`src/forms.js`), the messages (`src/messages.js`) and the
-  notes of a month (`src/notebook.js`). All but Garden also share the calendars
-  (`src/months.js`) and the settings (`src/settings.js`).
+  notes of a month (`src/notebook.js`).
 - **One D1 database** holds the two accounts, the coloured days and the notes
   (`migrations/`).
 - **Dates** follow Bangladesh time (UTC+6) and are decided by the server. Each person has a

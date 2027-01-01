@@ -29,7 +29,7 @@ export async function settingsPage(context) {
 <div class="columns even"><div>
 <section class="card"><p class="caps">Your site</p>
 <h2>What it looks like</h2>
-<div class="look-open">${lookChoices('garden', dark)}</div>
+<div class="look-open">${lookChoices(context.skin.name, dark)}</div>
 ${flowerSwitch(isOn)}</section>
 <section class="card"><p class="caps">At your own pace</p>
 <h2>Your 180 days</h2>

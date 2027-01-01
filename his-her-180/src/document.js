@@ -6,7 +6,7 @@ import { html, raw } from './html.js';
 const tab = (title, site) => (title ? title.replace(/\.$/, '') + (title.endsWith('?') ? ' ' : ', ') + site : site);
 
 /**
- * Makes the pages of a look. `css` is its style, `font` the one that comes with every page, and `ground` the colour
+ * Makes the pages of a look. `css` are its styles, `font` the one that comes with every page, and `ground` the colour
  * at the top of its pages, light and dark, for the phone's own bar up there.
  *
  * Of a page, `look` is a class for the whole of it; `passwords` is true if there is one to type; `top` is the colour of
@@ -24,9 +24,10 @@ export const documentOf = ({ css, font, ground }) => ({ title, who, look, passwo
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/icons/his-her.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/his-her-180.png">
-<link rel="stylesheet" href="${files}/${css}">
-<script type="module" src="${files}/frame.js"></script>
+${css.map((name) => html`<link rel="stylesheet" href="${files}/${name}">
+`)}<script type="module" src="${files}/frame.js"></script>
 <script type="module" src="${files}/record.js"></script>
+<script type="module" src="${files}/solid.js"></script>
 ${who && html`<script type="module" src="${files}/daily.js"></script>
 `}${passwords && html`<script type="module" src="${files}/account.js"></script>
 `}<link rel="preload" href="/fonts/${font}.woff2" as="font" type="font/woff2" crossorigin>

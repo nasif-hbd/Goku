@@ -148,8 +148,8 @@ function blockTexts(block) {
 }
 
 /** Everything a book says, page by page, in reading order: [path, texts]. In some looks
- *  every page begins with its title. Pine's list of weeks is without their dates. */
-export function bookTexts(book, { titlesFirst = false, dated = true } = {}) {
+ *  every page begins with its title. */
+export function bookTexts(book, { titlesFirst = false } = {}) {
   const top = (small, title) => (titlesFirst ? [...title, small] : [small, ...title]);
   return [
     ['/cover', [...top(book.cover.kicker, [...book.cover.title, ...book.cover.lines]), book.cover.foot]],
@@ -157,7 +157,7 @@ export function bookTexts(book, { titlesFirst = false, dated = true } = {}) {
     ['/flower', book.flower.slice(0, 2)],
     ['/book', [...top(book.contents.kicker, book.contents.title), ...book.contents.items.map(([label]) => label),
       ...top(book.weekList.kicker, book.weekList.title),
-      ...book.weeks.flatMap((week, i) => (dated ? [`Week ${i + 1} ${week.title.join(' ')}`, `Day ${i * 7 + 1}, ${week.dates}`] : [`${i + 1}. ${week.title.join(' ')}`, `Day ${i * 7 + 1}`]))]],
+      ...book.weeks.flatMap((week, i) => [`Week ${i + 1} ${week.title.join(' ')}`, `Day ${i * 7 + 1}, ${week.dates}`])]],
     ...book.order.map((id) => [`/book/${id}`, [...top(book.pages[id].kicker, book.pages[id].title), ...book.pages[id].blocks.flatMap(blockTexts)]]),
     ...book.weeks.map((week, i) => [`/week/${i + 1}`, [`Week ${i + 1}`, week.dates, ...week.title, ...inline(week.intro), ...week.rows.flat(), ...week.ask]]),
     ...book.days.map((day, i) => [`/day/${i + 1}`, [...top(day.date, [`Day ${i + 1}`]), day.title, ...inline(day.body),

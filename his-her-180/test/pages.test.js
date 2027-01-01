@@ -1,11 +1,15 @@
+// Every page that Garden, Pine and Dahlia share, in one of the three: Garden, or the one that LOOK says. pine.test.js and
+// dahlia.test.js do all of this again for theirs.
+
 import { after, before, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { blocksOf, inline } from '../src/blocks.js';
 import { fileAt, folderOf } from '../src/files.js';
+import { PLACES } from '../src/dahlia.js';
 import { DOTS } from '../src/flower.js';
-import { page } from '../src/pages/layout.js';
+import * as skins from '../src/skins.js';
 import { books } from './fixture.js';
 import { at, plain, SITE, startApi, WAYS_IN } from './helpers.js';
 import { assertSays, assertSound, bookTexts, crawl, linksOf, nameOf, SWITCH, tagsOf, textOf, typedCells, typedNote } from './html.js';
@@ -15,7 +19,13 @@ let his;
 let her;
 const DAY_TEN = at('2027-01-10 12:00');
 
-before(async () => { api = await startApi({ now: DAY_TEN, look: 'garden' }); });
+const LOOK = process.env.LOOK ?? 'garden';
+const { page, drawing } = skins[LOOK];
+/** What a day is in the flower of this look. */
+const DAY_IS = drawing.oneDay;
+const STYLES = LOOK === 'garden' ? ['app.css'] : ['app.css', `${LOOK}.css`];
+
+before(async () => { api = await startApi({ now: DAY_TEN, look: LOOK }); });
 beforeEach(async () => {
   await api.clear();
   await api.setNow(DAY_TEN);
@@ -38,8 +48,11 @@ const showFlower = (cookie, on = true) => ok(api.post('/api/flower', { on }, { c
 /** The page itself, without the menu, the bar and the foot. test/frame.test.js looks at those. */
 const mainOf = (html) => /<main\b[^>]*>([^]*)<\/main>/.exec(html)[1];
 const having = (html, attribute) => tagsOf(html).filter((t) => attribute in t.attrs);
-const coloured = (html) => having(html, 'class').filter((t) => /^dot\b.* on\b/.test(t.attrs.class)).length;
-const plants = (html) => having(html, 'class').filter((t) => t.attrs.class === 'plant');
+/** The days in the flowers on a page that are marked as `what`. A flower that only stands beside a title has none. */
+const daysThatAre = (what, html) => having(html.replace(/<span class="plant [^]*?<\/svg><\/span>/g, ''), 'class')
+  .filter((t) => t.name !== (DAY_IS === 'dot' ? 'use' : 'a') && t.attrs.class.startsWith(`${DAY_IS} `) && t.attrs.class.split(' ').includes(what));
+const coloured = (html) => daysThatAre('on', html).length;
+const plants = (html) => [...html.matchAll(/<span class="plant solid" data-solid="(?:his|her)"><svg [^>]*>/g)].map(([tags]) => tagsOf(tags).at(-1));
 const flowerNamed = (html, start) => having(html, 'aria-label').find((t) => t.name === 'svg' && t.attrs['aria-label'].startsWith(start)).attrs['aria-label'];
 
 /** Every text in a value, however deep. */
@@ -127,10 +140,10 @@ test('each flower on the open page marks today, and only a private one says that
   await showFlower(her);
   const { html } = await open('/');
   const [his180, her180] = [...html.matchAll(/<figure class="card (\w+)">([^]*?)<\/figure>/g)].map(([, who, inside]) => ({
-    who, says: textOf(`<body>${inside}`), petals: inside.includes(`id="petals-${who}"`), today: having(inside, 'class').filter((t) => /^dot\b.* now\b/.test(t.attrs.class)).length,
+    who, says: textOf(`<body>${inside}`), solid: inside.includes(`data-solid="${who}"`), today: daysThatAre('now', inside).length,
   }));
-  assert.deepEqual(his180, { who: 'his', says: 'his180 Kept private', petals: true, today: 0 });
-  assert.deepEqual(her180, { who: 'her', says: 'her180', petals: true, today: 1 });
+  assert.deepEqual(his180, { who: 'his', says: 'his180 Kept private', solid: true, today: 0 });
+  assert.deepEqual(her180, { who: 'her', says: 'her180', solid: true, today: 1 });
 });
 
 test('the open page leads to the login, or to today’s page for someone logged in', async () => {
@@ -199,9 +212,11 @@ test('each book to choose on the login page shows its flower', async () => {
   for (const who of ['his', 'her']) {
     const [, choice] = html.match(new RegExp(`<label class="pick ${who}">([^]*?)</label>`));
     assert.deepEqual(plants(choice).map((t) => t.attrs['aria-hidden']), ['true']);
-    assert.ok(choice.includes(`url(#petals-${who})`));
-    assert.equal(html.split(`id="petals-${who}"`).length, 2, 'its colours are defined once, in the flower before it');
+    assert.ok(choice.includes(`data-solid="${who}"`));
   }
+  const ids = having(html, 'id').map((t) => t.attrs.id);
+  assert.equal(new Set(ids).size, ids.length, 'its colours and shapes are there once, in the flower before it');
+  for (const [, id] of html.matchAll(/(?:url\(|href=")#([\w-]+)/g)) if (id !== 'main') assert.ok(ids.includes(id), id);
 });
 
 test('before someone has used their set-up link, the login page says so', async () => {
@@ -289,7 +304,7 @@ test('the cover shows the person’s own flower, without its days, and no screen
     const { html } = await open('/cover', cookie);
     assertSound(html, '/cover');
     assert.deepEqual(plants(html).map((t) => t.attrs['aria-hidden']), ['true']);
-    assert.ok(html.includes(`id="petals-${who}"`));
+    assert.ok(html.includes(`<span class="plant solid" data-solid="${who}">`));
     assert.equal(coloured(html), 0);
   }
 });
@@ -398,8 +413,8 @@ test('the flower page explains today’s ring only while there is a today', asyn
   for (const [moment, today] of [['2026-12-31 23:59', false], ['2027-01-01 00:00', true], ['2027-06-29 23:59', true], ['2027-06-30 00:00', false]]) {
     await api.setNow(at(moment));
     const { html } = await open('/flower', her);
-    assert.equal(textOf(html).match(/A photo day [^.]*\./)[0], `A photo day has a ring around it${today ? ', and today has a dark one' : ''}.`, moment);
-    assert.equal(having(html, 'class').some((t) => /^dot\b.* now\b/.test(t.attrs.class)), today, moment);
+    assert.equal(textOf(html).match(/A photo day [^.]*\./)[0], `A photo day has a ring around it${today ? ', and today’s ring is thicker' : ''}.`, moment);
+    assert.equal(daysThatAre('now', html).length > 0, today, moment);
   }
 });
 
@@ -412,14 +427,14 @@ test('all days are there twice, in the flower and in six calendars of thirty, an
   const links = (part) => tagsOf(part).filter((t) => /^(dot|cell)\b/.test(t.attrs.class) && t.name === 'a').map(({ attrs }) => [attrs.href, attrs['aria-label']]);
   const parts = [...html.matchAll(/<section class="card (chapter[^"]*)">([^]*?)<\/section>/g)];
   assert.deepEqual(parts.map(([, look, inside]) => [look, textOf(`<body>${inside.slice(0, inside.indexOf('<ol'))}`)]), [
-    ['chapter now', 'Days 1 to 30 1 to 30 January The stem'],
-    ['chapter', 'Days 31 to 60 31 January to 1 March The leaves'],
-    ['chapter', 'Days 61 to 90 2 to 31 March The first petal'],
-    ['chapter', 'Days 91 to 120 1 to 30 April The second petal'],
-    ['chapter', 'Days 121 to 150 1 to 30 May The third petal'],
-    ['chapter', 'Days 151 to 180 31 May to 29 June The fourth petal'],
-  ]);
-  const inFlower = links(/<svg class="flower"[^]*?<\/svg>/.exec(html)[0]);
+    ['chapter now', 'Days 1 to 30 1 to 30 January The stem', 'Petals 1 to 30'],
+    ['chapter', 'Days 31 to 60 31 January to 1 March The leaves', 'Petals 31 to 60'],
+    ['chapter', 'Days 61 to 90 2 to 31 March The first petal', 'Petals 61 to 90'],
+    ['chapter', 'Days 91 to 120 1 to 30 April The second petal', 'Petals 91 to 120'],
+    ['chapter', 'Days 121 to 150 1 to 30 May The third petal', 'Petals 121 to 150'],
+    ['chapter', 'Days 151 to 180 31 May to 29 June The fourth petal', 'Petals 151 to 180'],
+  ].map(([look, says, petals]) => [look, DAY_IS === 'dot' ? says : says.replace(/The .*$/, petals)]));
+  const inFlower = links(/<span class="flower solid"[^]*?<\/svg><\/span>/.exec(html)[0]);
   assert.equal(inFlower.length, 180);
   assert.deepEqual(parts.flatMap(([, , inside]) => links(inside)), inFlower);
   assert.deepEqual([9, 10, 30, 60].map((day) => inFlower[day - 1][1]), ['Day 9, coloured in', 'Day 10, today', 'Day 30, photo day, coloured in', 'Day 60, photo day']);
@@ -535,10 +550,13 @@ test('the week’s page shows where its days are in the flower', async () => {
   await mark(her, 3);
   await mark(her, 9);
   const { html } = await open('/week/2', her);
-  const here = having(html, 'cx').filter((t) => /^dot here\b/.test(t.attrs.class));
-  assert.deepEqual(here.map((t) => [Number(t.attrs.cx), Number(t.attrs.cy)]), DOTS.slice(7, 14));
-  assert.deepEqual(here.map((t) => t.attrs.class === 'dot here on'), [false, true, false, false, false, false, false]);
-  assert.equal(having(html, 'cx').filter((t) => /^dot\b/.test(t.attrs.class)).length, 180);
+  // Where the dot of a day is, or its petal: in which row, and how far round.
+  const placeOf = ({ attrs }) => (DAY_IS === 'dot' ? [attrs.cx, attrs.cy] : [/\d+$/.exec(attrs.href)[0], /[\d.]+/.exec(attrs.transform)[0]]).map(Number);
+  const places = DAY_IS === 'dot' ? DOTS : PLACES.map(({ row, turn }) => [row, turn]);
+  const marked = (what) => daysThatAre(what, html).map((t) => places.findIndex((place) => String(place) === String(placeOf(t))) + 1).toSorted((a, b) => a - b);
+  assert.deepEqual(marked('here'), [8, 9, 10, 11, 12, 13, 14]);
+  assert.deepEqual(marked('on'), [3, 9]);
+  assert.equal(having(html, 'class').filter((t) => t.attrs.class.split(' ')[0] === DAY_IS).length, 180);
   assert.equal(coloured(html), 2);
 });
 
@@ -705,7 +723,7 @@ const filesOf = (html) => tagsOf(html).map(({ name, attrs }) => (name === 'scrip
 
 test('the style and the scripts have an address that changes when they do, so a browser can keep them', async () => {
   const files = filesOf((await open('/settings', her)).html);
-  assert.deepEqual(files, ['/files/v1/app.css', '/files/v1/frame.js', '/files/v1/record.js', '/files/v1/daily.js', '/files/v1/account.js']);
+  assert.deepEqual(files, [...STYLES.map((name) => `/files/v1/${name}`), '/files/v1/frame.js', '/files/v1/record.js', '/files/v1/solid.js', '/files/v1/daily.js', '/files/v1/account.js']);
   for (const path of files) {
     const response = await api.get(path);
     assert.equal(response.status, 200, path);
@@ -787,16 +805,17 @@ test('the head of a page has all that nobody sees', async () => {
 <title>Settings, her180</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#f7f7f3">
+<meta name="theme-color" content="${{ garden: '#f7f7f3', pine: '#f3f5ff', dahlia: '#fff6fa' }[LOOK]}">
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/icons/his-her.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/his-her-180.png">
-<link rel="stylesheet" href="/files/v1/app.css">
+${STYLES.map((name) => `<link rel="stylesheet" href="/files/v1/${name}">`).join('\n')}
 <script type="module" src="/files/v1/frame.js"></script>
 <script type="module" src="/files/v1/record.js"></script>
+<script type="module" src="/files/v1/solid.js"></script>
 <script type="module" src="/files/v1/daily.js"></script>
 <script type="module" src="/files/v1/account.js"></script>
-<link rel="preload" href="/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/${LOOK === 'dahlia' ? 'anek-latin' : 'dm-sans'}.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 `);
 });
