@@ -174,8 +174,8 @@ export function hold(place, make) {
   thing.paint();
   place.append(canvas);
   new ResizeObserver(fit).observe(place);
-  new IntersectionObserver(([{ isIntersecting }]) => {
-    isSeen = isIntersecting;
+  new IntersectionObserver((all) => {
+    isSeen = all[all.length - 1].isIntersecting; // the newest of what has happened since the last time
     before = 0;
     again();
   }, { rootMargin: '80px' }).observe(place);

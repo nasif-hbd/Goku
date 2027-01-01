@@ -263,3 +263,16 @@ test('logging out or saving a copy isn’t called saving', async () => {
   await expect(page.locator('.saved')).toHaveText('All saved');
   await says(page, 'Logged out everywhere else.');
 });
+
+test('a page opens at its top, also where its script is quicker than its style', async () => {
+  const context = await phone('her', { viewport: { width: 1366, height: 768 }, isMobile: false, hasTouch: false });
+  await context.route(/\.css$/, async (route) => {
+    await new Promise((resolve) => { setTimeout(resolve, 400); });
+    await route.continue();
+  });
+  for (const path of ['/flower', '/today', '/settings']) {
+    const page = await open(context, path);
+    await page.waitForTimeout(300);
+    assert.equal(await page.evaluate(() => scrollY), 0, path);
+  }
+});

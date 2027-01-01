@@ -11,7 +11,7 @@ const SEEN = { bypassCSP: true };
 const NIGHT = () => chosen('hh180-look', 'dark');
 
 const hasDepth = (page) => page.evaluate(() => Boolean(document.createElement('canvas').getContext('webgl')));
-const solid = (page, what) => page.locator(`${what}.solid canvas`).first();
+const solid = (page, what) => page.locator(`${what}.is-solid canvas`).first();
 
 /** Where two pictures of a page differ: the middle of it, and how many points do. `box` is the part that is looked at. */
 async function difference(page, one, other) {
@@ -54,13 +54,15 @@ async function shot(canvas) {
   return { clip, picture, everything };
 }
 
-/** The same once it has come to rest. */
+/** The same once it has come to rest: three times the same picture, as a slow browser may show one twice on its way. */
 async function rest(canvas) {
   let last = await shot(canvas);
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0, same = 0; i < 60; i++) {
+    await canvas.page().waitForTimeout(60);
     const before = last;
     last = await shot(canvas);
-    if (before.picture.equals(last.picture)) return last;
+    same = before.picture.equals(last.picture) ? same + 1 : 0;
+    if (same === 2) return last;
   }
   return assert.fail('it never comes to rest');
 }
@@ -215,6 +217,22 @@ test('the drawing stays until the solid flower is there, and a window of another
   await page.setViewportSize({ width: 820, height: 900 });
   await page.waitForFunction(() => globalThis.hasChanged);
   assert.deepEqual(await page.evaluate(() => globalThis.empty), []);
+});
+
+test('a flower that was out of sight for a moment while the page was laid out is drawn all the same', async () => {
+  const page = await (await phone('her', { look: 'garden', ...LAPTOP })).newPage();
+  // As when a browser is busy: it says both in one go, that it isn't to be seen and that it is.
+  await page.addInitScript(() => {
+    const Real = globalThis.IntersectionObserver;
+    globalThis.IntersectionObserver = class extends Real {
+      constructor(then, options) {
+        super((entries, self) => then([{ target: entries[0].target, isIntersecting: false }, ...entries], self), options);
+      }
+    };
+  });
+  await page.goto('/flower');
+  if (!await hasDepth(page)) return;
+  await expect(page.locator('.solid').first()).toHaveClass(/is-solid/);
 });
 
 test('a finger on a solid flower still scrolls the page up and down', async () => {

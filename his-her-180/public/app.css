@@ -24,16 +24,18 @@
   --side-width: 15rem; --edge: 2.5rem; --gap: 1.375rem; --wide: .55; /* how wide a flower is for its height */
   color-scheme: only light; /* browsers that darken pages by themselves would spoil the flower */
 }
-.dark {
-  --ground: #1b1d25; --side: #171920; --card: #252833; --text: #f1eeea; --muted: #c0bfc9; --soft: #a8a8b6;
-  --line: #373b49; --tap: #8a8ea3;
-  --accent: #ff9db2; --link: #ffb7c6; --fill: #ff9db2; --pressed: #ffb7c6; --on-fill: #2c0f19;
-  --hero: linear-gradient(120deg, #4a2b4d, #3a2c5c 60%, #2b3a63); --rose: #45303a; --peach: #47382c; --sage: #2c3b45; --blue: #283d50; --lavender: #3b3656; --tip: #302f3c;
-  --green: #b4cbd8; --done: #8fc3a5; --on-done: #14231b; --water: #7fc4e6;
-  --paint: linear-gradient(100deg, #ff9dc0, #ffb389); --deep: #b04f6d; --glow: #ff8fae66; --shine: #ffffff73; --edge-quiet: #15171d; --shine-quiet: #ffffff1f;
-  --shadow: inset 0 1px 0 #ffffff14, 0 .1rem 0 #14161c, 0 1.4rem 2.2rem -1.2rem #0008; --lifted: inset 0 1px 0 #ffffff26, 0 .1rem 0 #14161c, 0 1.9rem 2.4rem -1rem #000b;
-  --sunk: inset 0 .16rem .4rem #0006; --ball: #ffffff66;
-  color-scheme: dark;
+@media screen { /* paper is always light */
+  .dark {
+    --ground: #1b1d25; --side: #171920; --card: #252833; --text: #f1eeea; --muted: #c0bfc9; --soft: #a8a8b6;
+    --line: #373b49; --tap: #8a8ea3;
+    --accent: #ff9db2; --link: #ffb7c6; --fill: #ff9db2; --pressed: #ffb7c6; --on-fill: #2c0f19;
+    --hero: linear-gradient(120deg, #4a2b4d, #3a2c5c 60%, #2b3a63); --rose: #45303a; --peach: #47382c; --sage: #2c3b45; --blue: #283d50; --lavender: #3b3656; --tip: #302f3c;
+    --green: #b4cbd8; --done: #8fc3a5; --on-done: #14231b; --water: #7fc4e6;
+    --paint: linear-gradient(100deg, #ff9dc0, #ffb389); --deep: #b04f6d; --glow: #ff8fae66; --shine: #ffffff73; --edge-quiet: #15171d; --shine-quiet: #ffffff1f;
+    --shadow: inset 0 1px 0 #ffffff14, 0 .1rem 0 #14161c, 0 1.4rem 2.2rem -1.2rem #0008; --lifted: inset 0 1px 0 #ffffff26, 0 .1rem 0 #14161c, 0 1.9rem 2.4rem -1rem #000b;
+    --sunk: inset 0 .16rem .4rem #0006; --ball: #ffffff66;
+    color-scheme: dark;
+  }
 }
 
 /* The flowers: his is yellow and hers is pink. A petal runs from its first colour at the heart to its second, and "lit"
@@ -41,9 +43,11 @@
 :root { --stem: #8ed0a0; --stem-foot: #4f9f7c; --vein: #fffefa; --empty: #fffefa; --empty-edge: #7a6a4a; }
 .his { --petal: #ffe791; --petal-edge: #fbbd48; --lit: #b0620c; --lit-2: #bd7015; --lit-3: #9c5206; --on-lit: #fff; --heart: #e0788c; --own: #ffe7a3; --on-own: #65500f; }
 .her { --petal: #ffd3dc; --petal-edge: #f795ae; --lit: #b03f5f; --lit-2: #bd5070; --lit-3: #98304e; --on-lit: #fff; --heart: #ecb845; --own: #ffd3dc; --on-own: #8a2f48; }
-.dark { --stem: #5cb793; --stem-foot: #33705f; --vein: #c9ddd0; --empty: #12141b99; --empty-edge: #f1eeea; }
-.dark .his { --petal: #f2b44c; --petal-edge: #cf6f3f; --lit: #ffeaa3; --lit-2: #fff3c9; --lit-3: #ffdf7d; --on-lit: #2f1d08; --heart: #f08ba0; --own: #5c4e22; --on-own: #f5dc8c; }
-.dark .her { --petal: #ee829f; --petal-edge: #a8508f; --lit: #ffe1e6; --lit-2: #fff0f2; --lit-3: #ffcbd5; --on-lit: #3d0f20; --heart: #ffd470; --own: #613945; --on-own: #f8c5ce; }
+@media screen { /* paper is always light */
+  .dark { --stem: #5cb793; --stem-foot: #33705f; --vein: #c9ddd0; --empty: #12141b99; --empty-edge: #f1eeea; }
+  .dark .his { --petal: #f2b44c; --petal-edge: #cf6f3f; --lit: #ffeaa3; --lit-2: #fff3c9; --lit-3: #ffdf7d; --on-lit: #2f1d08; --heart: #f08ba0; --own: #5c4e22; --on-own: #f5dc8c; }
+  .dark .her { --petal: #ee829f; --petal-edge: #a8508f; --lit: #ffe1e6; --lit-2: #fff0f2; --lit-3: #ffcbd5; --on-lit: #3d0f20; --heart: #ffd470; --own: #613945; --on-own: #f8c5ce; }
+}
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 [hidden] { display: none !important; }

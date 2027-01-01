@@ -410,3 +410,18 @@ test('every screen works with the keyboard and has no sideways scroll at 320 px'
     }
   }
 });
+
+test('a page that is printed from the dark has the dark letters of the light', async () => {
+  const on = async (dark) => {
+    const context = await phone('his', STILL);
+    await context.addCookies([chosen('hh180-look', dark ? 'dark' : 'light')]);
+    const page = await open(context, '/day/9');
+    await page.emulateMedia({ media: 'print' });
+    return page.evaluate(() => ['h1', 'h2', '.hero p', '.step h3', 'em', '.card a', '.chips li', '.petals circle, .petal'].map((what) => {
+      const { color, fill, textShadow } = getComputedStyle(document.querySelector(what));
+      return [what, color, fill, textShadow];
+    }));
+  };
+  const [light, dark] = [await on(false), await on(true)];
+  assert.deepEqual(dark, light);
+});

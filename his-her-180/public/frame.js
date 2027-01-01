@@ -112,8 +112,15 @@ if (menu) {
   addEventListener('keydown', ({ key }) => { if (key === 'Escape') turn(false); });
   addEventListener('pageshow', () => turn(false)); // the browser may keep a page the way it was left
   matchMedia('(min-width: 43.76rem)').addEventListener('change', () => turn(false));
-  // In a low window the menu can be longer than the screen. Safari may get here before the style of the page.
-  const show = () => menu.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
+  // In a low window the menu can be longer than the screen. Safari may get here before the style of the page, when the menu
+  // is still a part of the page, so only the menu is moved and never what is around it.
+  const show = () => {
+    const here = menu.querySelector('[aria-current]')?.getBoundingClientRect();
+    if (!here) return;
+    const { top, bottom } = menu.getBoundingClientRect();
+    const [above, below] = [here.top - 16 - top, here.bottom + 16 - bottom];
+    if (above < 0 || below > 0) menu.scrollTop += above < 0 ? above : below;
+  };
   show();
   if (document.readyState !== 'complete') addEventListener('load', show);
 }

@@ -14,25 +14,29 @@
   --sunk: inset 0 .14rem .34rem #7a0c4424;
   --sans: 'Anek Latin', 'Hind Siliguri', system-ui, sans-serif; --serif: var(--sans); --wide: 1;
 }
-.dark {
-  --ground: #190a1d; --side: #1d0c22; --card: #2c1433; --text: #fff1f8; --muted: #e8c5da; --soft: #d3a8c4;
-  --line: #4d2756; --tap: #b07aa4;
-  --accent: #ff5fae; --link: #ff9acd; --fill: #ff6bb3; --pressed: #ff9acd; --on-fill: #2e0419;
-  --hero: linear-gradient(115deg, #7a1569, #971d50 55%, #93400f); --rose: #541d4d; --peach: #5c2b1c; --sage: #402162; --blue: #352766; --lavender: #432564; --tip: #37193e;
-  --green: #e2cbff; --done: #bd93ff; --on-done: #22073d; --water: #7fb2ff;
-  --paint: linear-gradient(100deg, #ff6bb8, #ff8375 55%, #ffb04a); --deep: #a4215f; --glow: #ff5fae80; --shine: #ffffffa6; --edge-quiet: #12060f; --shine-quiet: #ffffff24;
-  --shadow: inset 0 1px 0 #ffffff1a, 0 .1rem 0 #100612, 0 1.5rem 2.4rem -1.2rem #000a; --lifted: inset 0 1px 0 #ffffff38, 0 0 0 1px #ff5fae73, 0 1.2rem 2.6rem -1rem #ff5fae4d;
-  --sunk: inset 0 .16rem .42rem #0007;
+@media screen { /* paper is always light */
+  .dark {
+    --ground: #190a1d; --side: #1d0c22; --card: #2c1433; --text: #fff1f8; --muted: #e8c5da; --soft: #d3a8c4;
+    --line: #4d2756; --tap: #b07aa4;
+    --accent: #ff5fae; --link: #ff9acd; --fill: #ff6bb3; --pressed: #ff9acd; --on-fill: #2e0419;
+    --hero: linear-gradient(115deg, #7a1569, #971d50 55%, #93400f); --rose: #541d4d; --peach: #5c2b1c; --sage: #402162; --blue: #352766; --lavender: #432564; --tip: #37193e;
+    --green: #e2cbff; --done: #bd93ff; --on-done: #22073d; --water: #7fb2ff;
+    --paint: linear-gradient(100deg, #ff6bb8, #ff8375 55%, #ffb04a); --deep: #a4215f; --glow: #ff5fae80; --shine: #ffffffa6; --edge-quiet: #12060f; --shine-quiet: #ffffff24;
+    --shadow: inset 0 1px 0 #ffffff1a, 0 .1rem 0 #100612, 0 1.5rem 2.4rem -1.2rem #000a; --lifted: inset 0 1px 0 #ffffff38, 0 0 0 1px #ff5fae73, 0 1.2rem 2.6rem -1rem #ff5fae4d;
+    --sunk: inset 0 .16rem .42rem #0007;
+  }
 }
 .his { --petal: #ffe9c4; --petal-edge: #ffa06b; --lit: #ff8a00; --lit-2: #ffa31f; --lit-3: #f26a00; --on-lit: #3a1800; --heart: #e0147a; --own: #ffe2ae; --on-own: #7a3b00; }
 .her { --petal: #ffe0f1; --petal-edge: #d68cff; --lit: #f0208a; --lit-2: #ff4fa6; --lit-3: #d4086e; --on-lit: #fff; --heart: #ffa91f; --own: #ffd0e4; --on-own: #8c0b4c; }
-.dark .his { --petal: #8d3f9c; --petal-edge: #4a2172; --lit: #ffa72b; --lit-2: #ffc44d; --lit-3: #ff7d2b; --on-lit: #331500; --heart: #ff4fa3; --own: #64371a; --on-own: #ffcf85; }
-.dark .her { --petal: #6c46b8; --petal-edge: #3c2380; --lit: #ff5cab; --lit-2: #ff85c2; --lit-3: #ff3488; --on-lit: #35041c; --heart: #ffc93e; --own: #652056; --on-own: #ffb3d9; }
+@media screen { /* paper is always light */
+  .dark .his { --petal: #8d3f9c; --petal-edge: #4a2172; --lit: #ffa72b; --lit-2: #ffc44d; --lit-3: #ff7d2b; --on-lit: #331500; --heart: #ff4fa3; --own: #64371a; --on-own: #ffcf85; }
+  .dark .her { --petal: #6c46b8; --petal-edge: #3c2380; --lit: #ff5cab; --lit-2: #ff85c2; --lit-3: #ff3488; --on-lit: #35041c; --heart: #ffc93e; --own: #652056; --on-own: #ffb3d9; }
+}
 
 body { font-size: 1rem; }
 h1, .title { font-stretch: 112%; letter-spacing: -.03em; }
 em { font-stretch: 84%; font-style: normal; font-weight: 400; letter-spacing: -.02em; }
-.dark em { text-shadow: 0 0 1.5rem var(--glow); }
+@media screen { .dark em { text-shadow: 0 0 1.5rem var(--glow); } }
 .brand, .menu li a, .button { font-stretch: 105%; }
 .quote .says, .note h2 { font-style: normal; }
 .stats > :nth-child(1), .cards > :nth-child(5n + 3), .shelf > :nth-child(3), .cards > :nth-child(5n), .shelf > :nth-child(4) { --tone: #7a2fd0; }

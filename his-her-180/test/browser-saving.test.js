@@ -898,10 +898,10 @@ test('a login that has ended keeps the draft and asks to log in', async () => {
 // Coming back to a page
 
 test('going back to the flower shows the day that was just coloured in', async () => {
-  // Playwright scrolls to the dot and taps at once, so the page mustn't glide there.
   const page = await open(await phone('her', { keepsPages: true, reducedMotion: 'reduce' }), '/flower');
   const [dot, cell] = ['.flower, .half, .tiles', '.chapters, .months'].map((part) => page.locator(part));
-  await dot.getByRole('link', { name: 'Day 9', exact: true }).click({ force: true }); // the solid flower takes the tap for its drawing
+  await dot.getByRole('link', { name: 'Day 9', exact: true }).focus(); // taps on a solid flower: test/browser-solid.test.js
+  await page.keyboard.press('Enter');
   await page.waitForURL('/day/9');
   await colour(page).click();
   await becomes(async () => (await marksOf('her', 9)).done, true);

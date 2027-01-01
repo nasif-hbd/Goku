@@ -11,22 +11,26 @@
   --shadow: inset 0 1px 0 #fff, 0 .1rem 0 #dfe3f8, 0 1.5rem 2.4rem -1.5rem #3b31a466; --lifted: inset 0 1px 0 #fff, 0 .1rem 0 #cdd3f5, 0 2rem 2.6rem -1.2rem #3b31a48c;
   --sunk: inset 0 .14rem .34rem #1d1f6b24;
 }
-.dark {
-  --ground: #0b0c22; --side: #0e0f2c; --card: #171939; --text: #f1f2ff; --muted: #c0c5ee; --soft: #a5abdb;
-  --line: #2c3065; --tap: #7e84c8;
-  --accent: #52dcff; --link: #93e9ff; --fill: #52dcff; --pressed: #93e9ff; --on-fill: #061430;
-  --hero: linear-gradient(115deg, #41198f, #23318f 52%, #0d5781); --rose: #2a2468; --peach: #43205c; --sage: #14405a; --blue: #1b3474; --lavender: #33247a; --tip: #1b1d44;
-  --green: #b5e9ff; --done: #52dcff; --on-done: #04203a; --water: #6ea8ff;
-  --paint: linear-gradient(100deg, #5fecff, #86bcff 55%, #c3a2ff); --deep: #3c56b8; --glow: #63c8ff80; --shine: #ffffffa6; --edge-quiet: #080918; --shine-quiet: #ffffff24;
-  --shadow: inset 0 1px 0 #ffffff1a, 0 .1rem 0 #07081a, 0 1.5rem 2.4rem -1.2rem #000a; --lifted: inset 0 1px 0 #ffffff38, 0 0 0 1px #52dcff73, 0 1.2rem 2.6rem -1rem #52a8ff59;
-  --sunk: inset 0 .16rem .42rem #0007;
+@media screen { /* paper is always light */
+  .dark {
+    --ground: #0b0c22; --side: #0e0f2c; --card: #171939; --text: #f1f2ff; --muted: #c0c5ee; --soft: #a5abdb;
+    --line: #2c3065; --tap: #7e84c8;
+    --accent: #52dcff; --link: #93e9ff; --fill: #52dcff; --pressed: #93e9ff; --on-fill: #061430;
+    --hero: linear-gradient(115deg, #41198f, #23318f 52%, #0d5781); --rose: #2a2468; --peach: #43205c; --sage: #14405a; --blue: #1b3474; --lavender: #33247a; --tip: #1b1d44;
+    --green: #b5e9ff; --done: #52dcff; --on-done: #04203a; --water: #6ea8ff;
+    --paint: linear-gradient(100deg, #5fecff, #86bcff 55%, #c3a2ff); --deep: #3c56b8; --glow: #63c8ff80; --shine: #ffffffa6; --edge-quiet: #080918; --shine-quiet: #ffffff24;
+    --shadow: inset 0 1px 0 #ffffff1a, 0 .1rem 0 #07081a, 0 1.5rem 2.4rem -1.2rem #000a; --lifted: inset 0 1px 0 #ffffff38, 0 0 0 1px #52dcff73, 0 1.2rem 2.6rem -1rem #52a8ff59;
+    --sunk: inset 0 .16rem .42rem #0007;
+  }
 }
 :root { --stem: #86d9dd; --stem-foot: #5b8fe0; --vein: #fff; --empty: #fff; --empty-edge: #33307a; }
 .his { --petal: #ffe45c; --petal-edge: #ffa81f; --lit: #d63a00; --lit-2: #e84d0a; --lit-3: #c22f00; --on-lit: #fff; --heart: #ff4fa3; --own: #ffeb99; --on-own: #634300; }
 .her { --petal: #ffb3d9; --petal-edge: #ff62b0; --lit: #7a1fd6; --lit-2: #8f35ea; --lit-3: #6712bd; --on-lit: #fff; --heart: #ffd02e; --own: #ffcfe7; --on-own: #8c0d51; }
-.dark { --stem: #43a6c9; --stem-foot: #3f3fa8; --vein: #c8f8ff; --empty: #0d0e2aa6; --empty-edge: #f1f2ff; }
-.dark .his { --petal: #ffae2e; --petal-edge: #ff5a36; --lit: #fff59a; --lit-2: #fffbd1; --lit-3: #ffee66; --on-lit: #3a1f00; --heart: #ff4fa3; --own: #6f3212; --on-own: #ffdf8a; }
-.dark .her { --petal: #ff5fb0; --petal-edge: #a52be0; --lit: #ffe3f4; --lit-2: #fff3fb; --lit-3: #ffc9e9; --on-lit: #4a0537; --heart: #ffe04d; --own: #5e1d52; --on-own: #ffb5de; }
+@media screen { /* paper is always light */
+  .dark { --stem: #43a6c9; --stem-foot: #3f3fa8; --vein: #c8f8ff; --empty: #0d0e2aa6; --empty-edge: #f1f2ff; }
+  .dark .his { --petal: #ffae2e; --petal-edge: #ff5a36; --lit: #fff59a; --lit-2: #fffbd1; --lit-3: #ffee66; --on-lit: #3a1f00; --heart: #ff4fa3; --own: #6f3212; --on-own: #ffdf8a; }
+  .dark .her { --petal: #ff5fb0; --petal-edge: #a52be0; --lit: #ffe3f4; --lit-2: #fff3fb; --lit-3: #ffc9e9; --on-lit: #4a0537; --heart: #ffe04d; --own: #5e1d52; --on-own: #ffb5de; }
+}
 
 .stats > :nth-child(1), .cards > :nth-child(5n + 3), .shelf > :nth-child(3) { --tone: #0a6392; }
 .square { --tone: #5427d9; }
@@ -40,7 +44,7 @@
 .dark .where::before { border-color: #93e9ff33; background: radial-gradient(#52dcff2e, #52dcff00 68%); }
 .along svg:not(.icon) { background: #12143a1f; }
 .dark .menu [aria-current], .dark .look-names [aria-pressed=true], .dark .look-colours [aria-pressed=true], .dark .moods [aria-pressed=true] { box-shadow: inset 0 0 0 1px #52dcff8c, 0 0 1.1rem #52dcff33; }
-.dark em { text-shadow: 0 0 1.5rem var(--glow); }
+@media screen { .dark em { text-shadow: 0 0 1.5rem var(--glow); } }
 .meta::before { background: #ff5fae; } .move .meta::before { background: #1aa7c9; } .mind .meta::before { background: #8a5bff; }
 .saved::before { background: var(--done); }
 ::selection { background: #d5c8ff; color: #12143a; }
