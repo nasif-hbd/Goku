@@ -27,10 +27,10 @@ export const documentOf = ({ css, font, ground }) => ({ title, who, look, passwo
 ${css.map((name) => html`<link rel="stylesheet" href="${files}/${name}">
 `)}<script type="module" src="${files}/frame.js"></script>
 <script type="module" src="${files}/record.js"></script>
-<script type="module" src="${files}/solid.js"></script>
 ${who && html`<script type="module" src="${files}/daily.js"></script>
 `}${passwords && html`<script type="module" src="${files}/account.js"></script>
-`}<link rel="preload" href="/fonts/${font}.woff2" as="font" type="font/woff2" crossorigin>
+`}<script type="module" src="${files}/solid.js"></script>
+<link rel="preload" href="/fonts/${font}.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body class="${[who, look].filter(Boolean).join(' ')}"${who && html` data-who="${who}"`}>
 ${typeof body === 'function' ? body(dark) : body}

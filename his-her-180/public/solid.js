@@ -5,10 +5,7 @@
 //   - cards and landscapes, which lean towards the finger or the mouse. The styles say how far, see --x and --y there.
 // Nothing here moves by itself for somebody who asked their device for less motion.
 
-import { days } from './days.js';
-import { hold } from './hold.js';
 import { clamp } from './measure.js';
-import { number } from './number.js';
 
 // Cards and landscapes lean
 
@@ -53,14 +50,21 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
   document.documentElement.addEventListener('pointerleave', level);
 }
 
-// Each solid thing is made when it comes near the screen. Where colours are the device's own the drawing is better.
+// Each solid thing is made when it comes near the screen, and what that takes is fetched only then, so that nothing else
+// on the page waits for it. Where colours are the device's own the drawing is better.
+
+async function make(place) {
+  const isNumber = place.classList.contains('pour-in');
+  const [{ hold }, { days, number }] = await Promise.all([import('./hold.js'), isNumber ? import('./number.js') : import('./days.js')]);
+  if (place.isConnected) hold(place, isNumber ? number : days);
+}
 
 if (!matchMedia('(forced-colors: active)').matches && 'IntersectionObserver' in window && 'ResizeObserver' in window) {
   const coming = new IntersectionObserver((places) => {
     for (const { target, isIntersecting } of places) {
       if (!isIntersecting) continue;
       coming.unobserve(target);
-      hold(target, target.classList.contains('pour-in') ? number : days);
+      make(target).catch(() => {}); // Without a connection the drawing stays
     }
   }, { rootMargin: '300px' });
   for (const place of document.querySelectorAll('.solid')) coming.observe(place);

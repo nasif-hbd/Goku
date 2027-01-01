@@ -723,7 +723,7 @@ const filesOf = (html) => tagsOf(html).map(({ name, attrs }) => (name === 'scrip
 
 test('the style and the scripts have an address that changes when they do, so a browser can keep them', async () => {
   const files = filesOf((await open('/settings', her)).html);
-  assert.deepEqual(files, [...STYLES.map((name) => `/files/v1/${name}`), '/files/v1/frame.js', '/files/v1/record.js', '/files/v1/solid.js', '/files/v1/daily.js', '/files/v1/account.js']);
+  assert.deepEqual(files, [...STYLES.map((name) => `/files/v1/${name}`), '/files/v1/frame.js', '/files/v1/record.js', '/files/v1/daily.js', '/files/v1/account.js', '/files/v1/solid.js']);
   for (const path of files) {
     const response = await api.get(path);
     assert.equal(response.status, 200, path);
@@ -812,9 +812,9 @@ test('the head of a page has all that nobody sees', async () => {
 ${STYLES.map((name) => `<link rel="stylesheet" href="/files/v1/${name}">`).join('\n')}
 <script type="module" src="/files/v1/frame.js"></script>
 <script type="module" src="/files/v1/record.js"></script>
-<script type="module" src="/files/v1/solid.js"></script>
 <script type="module" src="/files/v1/daily.js"></script>
 <script type="module" src="/files/v1/account.js"></script>
+<script type="module" src="/files/v1/solid.js"></script>
 <link rel="preload" href="/fonts/${LOOK === 'dahlia' ? 'anek-latin' : 'dm-sans'}.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 `);

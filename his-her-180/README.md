@@ -44,7 +44,8 @@ they are missing. Putting the site online needs them.
 - **The 180 days are a solid thing** that turns under a finger or the mouse
   (`public/solid.js`). It is made from the drawing on the page, which stays for the
   keyboard, for paper, and for browsers without WebGL. Nothing turns by itself on devices
-  that are set to less motion.
+  that are set to less motion. What it takes is fetched last, and only when it comes near
+  the screen, so that no button waits for it.
 
 - **One switch changes the look, and light to dark** (`src/switch.js`). It is at the top of
   every page and in the settings. What was chosen is kept in two cookies on the device.

@@ -316,6 +316,35 @@ test('the drawing stays for browsers without WebGL, in high contrast, on paper, 
   }
 });
 
+test('on a slow connection no button waits for the solid things, and a page without one doesn’t ask for them', async () => {
+  const PARTS = /\/(hold|days|number|shapes|light)\.js$/;
+  for (const look of LOOKS) {
+    const page = await (await phone('her', { look, ...STILL })).newPage();
+    const asked = [];
+    let arrive;
+    const arrives = new Promise((done) => { arrive = done; });
+    await page.route(PARTS, async (route) => { asked.push(route.request().url()); await arrives; await route.continue(); });
+    const was = (await marksOf('her')).done;
+    await page.goto('/today', { waitUntil: 'commit' });
+    await page.locator('link[rel=preload]').waitFor({ state: 'attached' });
+    await page.waitForFunction(() => performance.getEntriesByType('resource').filter(({ name }) => /(record|solid)\.js$/.test(name)).length === 2);
+    await page.waitForTimeout(150);
+    await expect.poll(() => asked.length > 0, `${look}: they are on their way`).toBe(true);
+    await colour(page).click();
+    await becomes(async () => (await marksOf('her')).done, !was);
+    const drunk = page.waitForResponse('**/api/water', { timeout: 4000 });
+    await page.getByRole('button', { name: 'Add a glass' }).click();
+    assert.equal((await drunk).status(), 200, look);
+    arrive();
+    await page.locator('.solid').first().scrollIntoViewIfNeeded();
+    if (await hasDepth(page)) await solid(page, '.solid').waitFor({ state: 'attached' });
+    asked.length = 0;
+    await page.goto('/settings');
+    assert.equal(await page.locator('.solid').count(), 0);
+    assert.deepEqual(asked, [], look);
+  }
+});
+
 test('a solid thing takes the colours of the night as soon as somebody chooses them', async () => {
   for (const look of LOOKS) {
     const page = await open(await phone('her', { look, ...LAPTOP, ...STILL, ...SEEN }), '/flower');
