@@ -1,11 +1,11 @@
 // What stands around every page of Garden, in a real browser: the menu of small screens, and whether everything
-// is saved.
+// is saved. With LOOK=pine or LOOK=dahlia the same in the looks that share these pages.
 
 import assert from 'node:assert/strict';
-import { answer, becomes, box, colour, expect, LAPTOP, marksOf, NOT_SAVED, NOT_SAVED_YET, open, phone as anyPhone, press, saved,
+import { answer, becomes, box, colour, expect, FLAT, GARDEN, LAPTOP, marksOf, NOT_SAVED, NOT_SAVED_YET, open, phone as anyPhone, press, saved,
   says, site, test, tick, turn, write } from './browser.js';
 
-const phone = (who, options) => anyPhone(who, { look: 'garden', ...options });
+const phone = (who, options) => anyPhone(who, { look: GARDEN, ...options });
 const menuOf = (page) => page.getByRole('navigation', { name: 'Menu' });
 const opener = (page) => page.locator('.to-menu');
 
@@ -128,7 +128,7 @@ test('in a very low window the menu shows the entry of this page, also when its 
 });
 
 test('a dot at the very edge of the window opens its day with the first tap', async () => {
-  const context = await phone('her', { reducedMotion: 'reduce' });
+  const context = await phone('her', { reducedMotion: 'reduce', ...FLAT });
   for (const tool of ['mouse', 'touchscreen']) {
     for (const edge of ['upper', 'lower']) {
       const page = await open(context, '/flower');

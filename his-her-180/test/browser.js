@@ -30,11 +30,11 @@ export const ENGINE = process.env.TEST_BROWSER || 'chromium';
 export const test = (name, body, engine = ENGINE) => run(name,
   { skip: playwright ? engine !== ENGINE && `Only in ${engine}` : 'Playwright isn’t installed' }, body);
 
-/**
- * The look in which the tests log in and save: Pine, or with LOOK=garden, LOOK=dahlia or LOOK=coffee another one. What only
- * one of them has is tested in files of its own: browser-pine, browser-garden and browser-frame, browser-dahlia, browser-coffee.
- */
+/** The look in which the tests log in and save: Pine, or with LOOK=garden, LOOK=dahlia or LOOK=coffee another one. */
 const LOOK = ['garden', 'dahlia', 'coffee'].find((look) => look === process.env.LOOK) ?? 'pine';
+
+/** The same for what is only in Garden's pages, which Pine and Dahlia have as well: Garden, or with LOOK=pine or LOOK=dahlia one of those. */
+export const GARDEN = ['pine', 'dahlia'].find((look) => look === process.env.LOOK) ?? 'garden';
 
 /** The site's certificate is signed by nobody, and in Chromium a service worker needs the whole browser to accept that. */
 const CHROMIUM = { args: ['--ignore-certificate-errors'] };
@@ -83,9 +83,11 @@ export const SCREENS = [
 ];
 export const LAPTOP = { viewport: { width: 1366, height: 599 }, isMobile: false, hasTouch: false };
 export const STILL = { reducedMotion: 'reduce' };
+/** A browser that can't show solid things, and so has the drawings. */
+export const FLAT = { flat: true };
 
 /** A phone with nothing on it, or logged in as someone, whose Day 1 is 1 January 2027 or `start`. It is set to another time zone on purpose. */
-export async function phone(who, { keepsPages = false, look = LOOK, start, ...options } = {}) {
+export async function phone(who, { keepsPages = false, flat = false, look = LOOK, start, ...options } = {}) {
   if (keepsPages) keeping ??= await launch(KEEPING);
   const context = await (keepsPages ? keeping : browser).newContext({
     baseURL: site.url, ignoreHTTPSErrors: true, viewport: { width: 390, height: 844 }, hasTouch: true,
@@ -103,6 +105,7 @@ export async function phone(who, { keepsPages = false, look = LOOK, start, ...op
     // reports a font that was still on its way when a page was left (2152398850 stands for "aborted").
     if (message.type() === 'error' && !/^Failed to load resource|font: download failed .* status=2152398850 /.test(message.text())) errors.push(message.text());
   });
+  if (flat) await context.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
   if (look !== 'pine') await context.addCookies([chosen('hh180-style', look)]);
   if (who) await context.addCookies([await site.login(who, start)]);
   phones.push(context);

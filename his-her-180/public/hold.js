@@ -55,19 +55,20 @@ export function hold(place, make) {
     if (!isSeen) return;
     const step = Math.min((now - (before || now)) / 1000, 0.04);
     before = now;
+    let rests = true;
     if (!held.by && !isStill) {
       const home = held.wantsYaw + Math.round((held.yaw - held.wantsYaw) / (2 * Math.PI)) * 2 * Math.PI; // the short way round
       held.spin += ((home - held.yaw) * 26 - held.spin * 5.2) * step;
       held.tip += ((held.wantsPitch - held.pitch) * 26 - held.tip * 6) * step;
       held.yaw += held.spin * step;
       held.pitch += held.tip * step;
+      rests = Math.abs(held.spin) + Math.abs(held.tip) < 0.004 && Math.abs(held.yaw - home) + Math.abs(held.pitch - held.wantsPitch) < 0.004;
+      if (rests) Object.assign(held, { yaw: home, pitch: held.wantsPitch, spin: 0, tip: 0 }); // nobody sees the rest of the way
     }
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
     const moves = thing.draw(view(now));
-    const rests = held.by || isStill
-      || (Math.abs(held.spin) + Math.abs(held.tip) < 0.004 && Math.abs(Math.sin((held.yaw - held.wantsYaw) / 2)) < 0.002 && Math.abs(held.pitch - held.wantsPitch) < 0.004);
     if (moves || !rests) again();
     else before = 0;
   }
@@ -89,15 +90,18 @@ export function hold(place, make) {
     return thing.at?.(clientX - left, clientY - top, { ...view(), width, height });
   }
 
-  canvas.addEventListener('pointerdown', (event) => {
+  // The fingers are for the place of the drawing: the canvas is larger, and would lie over what is beside it.
+  const all = new AbortController(); // ends all of it
+  const listen = (what, then) => place.addEventListener(what, then, { signal: all.signal });
+  listen('pointerdown', (event) => {
     if (event.button > 0) return;
     held.by = { id: event.pointerId, x: event.clientX, y: event.clientY, at: event.timeStamp };
     [held.spin, held.tip, far] = [0, 0, 0];
-    canvas.classList.add('held');
+    place.classList.add('held');
   });
-  canvas.addEventListener('pointermove', (event) => {
+  listen('pointermove', (event) => {
     if (!held.by) {
-      if (event.pointerType === 'mouse') canvas.classList.toggle('on-day', Boolean(under(event)));
+      if (event.pointerType === 'mouse') place.classList.toggle('on-day', Boolean(under(event)));
       return;
     }
     if (event.pointerId !== held.by.id) return;
@@ -105,7 +109,7 @@ export function hold(place, make) {
     const time = Math.max((event.timeStamp - held.by.at) / 1000, 0.008);
     const turn = 3.4 / canvas.clientWidth;
     far += Math.hypot(dx, dy);
-    if (far >= TAP) canvas.setPointerCapture?.(event.pointerId); // it's held, also beside it
+    if (far >= TAP) place.setPointerCapture?.(event.pointerId); // it's held, also beside it
     Object.assign(held.by, { x: event.clientX, y: event.clientY, at: event.timeStamp });
     if (isStill) return;
     held.yaw += dx * turn;
@@ -114,16 +118,17 @@ export function hold(place, make) {
     again();
   });
   for (const end of ['pointerup', 'pointercancel', 'pointerleave']) {
-    canvas.addEventListener(end, (event) => {
-      if (event.pointerId !== held.by?.id || (end === 'pointerleave' && canvas.hasPointerCapture?.(event.pointerId))) return;
+    listen(end, (event) => {
+      if (event.pointerId !== held.by?.id || (end === 'pointerleave' && place.hasPointerCapture?.(event.pointerId))) return;
       held.by = null;
       held.spin = clamp(held.spin, -9, 9);
-      canvas.classList.remove('held');
+      place.classList.remove('held');
       again();
     });
   }
-  // A tap opens what is under it. Whoever has turned the flower didn't mean to tap, also where all of it is a link.
-  canvas.addEventListener('click', (event) => {
+  // A tap opens what is under it. Whoever has turned the flower didn't mean to tap, also where all of it is a button.
+  listen('click', (event) => {
+    if (svg.contains(event.target)) return; // opened by the keyboard, or just here
     if (far >= TAP) {
       event.preventDefault();
       event.stopPropagation();
@@ -153,13 +158,15 @@ export function hold(place, make) {
   const about = place.closest('button') ?? svg;
   new MutationObserver(() => { if (thing.changed()) again(); }).observe(about, { subtree: true, attributes: true, attributeFilter: ['class', 'aria-pressed'] });
   new MutationObserver(() => { thing.paint(); again(); }).observe(root, { attributes: true, attributeFilter: ['class'] });
-  svg.addEventListener('focusin', ({ target }) => { thing.reached?.(target); again(); });
-  svg.addEventListener('focusout', () => { thing.reached?.(null); again(); });
+  // Not on the drawing itself: Chromium makes one that listens for this a stop of the Tab key.
+  place.addEventListener('focusin', ({ target }) => { thing.reached?.(target); again(); });
+  place.addEventListener('focusout', () => { thing.reached?.(null); again(); });
   document.fonts?.ready.then(() => { thing.write?.(); again(); });
 
   canvas.addEventListener('webglcontextlost', () => {
+    all.abort();
     canvas.remove();
-    place.classList.remove('is-solid');
+    place.classList.remove('is-solid', 'held', 'on-day');
   });
 
   thing.paint();

@@ -4,11 +4,11 @@
 import assert from 'node:assert/strict';
 import { becomes, box, chosen, expect, isOn, noteOf, open, PASSWORD, phone, saved, site, STILL, test, turn } from './browser.js';
 
-/** The looks: the name on the button, the style, and the colour of a page and of the phone's own bar, by day and at night. */
+/** The looks: the name on the button, its own style, and the colour of a page and of the phone's own bar, by day and at night. */
 const LOOKS = {
-  pine: { name: 'Pine', css: 'pine.css', light: ['rgb(238, 242, 238)', '#0f3028'], dark: ['rgb(11, 38, 31)', '#0f3028'] },
-  garden: { name: 'Garden', css: 'app.css', light: ['rgb(247, 247, 243)', '#f7f7f3'], dark: ['rgb(30, 36, 33)', '#1e2421'] },
-  dahlia: { name: 'Dahlia', css: 'dahlia.css', light: ['rgb(231, 241, 223)', '#004b3a'], dark: ['rgb(0, 56, 43)', '#004b3a'] },
+  pine: { name: 'Pine', css: 'pine.css', light: ['rgb(243, 245, 255)', '#f3f5ff'], dark: ['rgb(11, 12, 34)', '#0b0c22'] },
+  garden: { name: 'Garden', css: 'app.css', light: ['rgb(247, 247, 243)', '#f7f7f3'], dark: ['rgb(27, 29, 37)', '#1b1d25'] },
+  dahlia: { name: 'Dahlia', css: 'dahlia.css', light: ['rgb(255, 246, 250)', '#fff6fa'], dark: ['rgb(25, 10, 29)', '#190a1d'] },
   coffee: { name: 'Coffee', css: 'coffee.css', light: ['rgb(255, 255, 255)', '#e0cfb8'], dark: ['rgb(0, 0, 0)', '#3b2a1e'] },
 };
 
@@ -16,7 +16,7 @@ const opener = (page) => page.getByRole('banner').locator('summary');
 const panel = (page) => page.locator('.look-panel');
 const inPanel = (page, name) => panel(page).getByRole('button', { name, exact: true });
 const inSettings = (page, name) => page.getByRole('main').getByRole('button', { name, exact: true });
-const isIn = (page, look) => expect(page.locator('link[rel=stylesheet]')).toHaveAttribute('href', new RegExp(`/${LOOKS[look].css}$`));
+const isIn = (page, look) => expect(page.locator('link[rel=stylesheet]').last()).toHaveAttribute('href', new RegExp(`/${LOOKS[look].css}$`));
 const colours = (page) => page.evaluate(() => [getComputedStyle(document.body).backgroundColor, document.querySelector('meta[name=theme-color]').content]);
 const areColours = (page, colour) => becomes(async () => String(await colours(page)), String(colour));
 const cookieOf = async (context, name) => (await context.cookies()).find((cookie) => cookie.name === name);
@@ -51,7 +51,7 @@ test('two taps give a device another look on every page from then on, from each 
 test('light and dark: at once, in every look, and on every page from then on', async () => {
   for (const [look, { light, dark }] of Object.entries(LOOKS)) {
     const context = await phone('her', { look });
-    const page = await open(context, '/notes'); // Pine's weeks are pages of the night in any case
+    const page = await open(context, '/notes');
     await areColours(page, light);
     await opener(page).click();
     await isOn(inPanel(page, 'Light'));

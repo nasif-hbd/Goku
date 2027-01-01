@@ -1,4 +1,4 @@
-// Colouring in days and writing notes in a real browser, on good and bad connections. With LOOK=dahlia or LOOK=coffee
+// Colouring in days and writing notes in a real browser, on good and bad connections. With LOOK=garden, LOOK=dahlia or LOOK=coffee
 // all of it is done in another look.
 
 import assert from 'node:assert/strict';
@@ -848,7 +848,7 @@ test('boxes grow with what is written in them, so nothing is cut off', async () 
     await site.sql('DELETE FROM notes');
     const context = await phone('her');
     // Browsers from before 2026 don't do this by themselves.
-    if (old) await context.route(/\/(app|dahlia|coffee)\.css$/, async (route) => {
+    if (old) await context.route(/\/(app|coffee)\.css$/, async (route) => {
       const response = await route.fetch();
       await route.fulfill({ response, body: (await response.text()).replaceAll('field-sizing: content;', '') });
     });

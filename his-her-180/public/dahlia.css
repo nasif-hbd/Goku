@@ -96,7 +96,7 @@ em { font-stretch: 84%; font-style: normal; font-weight: 400; letter-spacing: -.
 .ring-1 { fill-opacity: .55; } .ring-2 { fill-opacity: .7; } .ring-3 { fill-opacity: .85; } .blossoms .middle { fill: #fff; fill-opacity: .9; }
 .blossoms path { stroke: #fff; stroke-opacity: .35; stroke-width: .8; }
 .blossoms .far-1 { opacity: .55; } .blossoms .far-2 { opacity: .8; }
-.story .garden { padding-bottom: 3rem; }
+.story .garden { padding-bottom: 3rem; } .story .garden .plant { --high: min(17rem, 34vh, 18.5vw); }
 .door .pick .plant { --high: 6.6rem; margin: 1rem 0 .9rem; }
 
 @media (max-width: 73.75rem) { .where { width: 14rem; margin-right: 0; } .cover .plant, .closing .flower { width: 17rem; margin-right: 0; } }

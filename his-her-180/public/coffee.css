@@ -156,11 +156,12 @@ bdi b { font-weight: inherit; }
    possible the drawing stays, and for a keyboard or someone who listens to the page it's there in any case. */
 .solid { position: relative; display: block; }
 .solid svg { width: 100%; height: 100%; overflow: visible; }
-.solid canvas { position: absolute; left: -14%; top: -14%; width: 128%; height: 128%; cursor: grab; touch-action: pan-y; }
-.solid canvas.held { cursor: grabbing; }
-.solid canvas.on-day { cursor: pointer; }
-.pour .solid canvas { cursor: pointer; }
-.is-solid svg { opacity: 0; }
+.solid canvas { position: absolute; left: -14%; top: -14%; width: 128%; height: 128%; pointer-events: none; }
+.is-solid { cursor: grab; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+.is-solid.held { cursor: grabbing; }
+.is-solid.on-day { cursor: pointer; }
+.pour .is-solid { cursor: pointer; }
+.is-solid svg { opacity: 0; pointer-events: none; }
 .tiles { width: 100%; height: auto; }
 .s1 { stop-color: var(--first); } .s2 { stop-color: var(--middle); } .s3 { stop-color: var(--last); }
 .tile.off:not(.on), .tile.shut, .china { fill: var(--blank); }
@@ -175,6 +176,8 @@ bdi b { font-weight: inherit; }
 .dot:focus-visible .tile { stroke: var(--ink); stroke-width: .3; }
 
 /* A day. Its number is an empty cup, and a tap lets the coffee rise in it. */
+.both main { overflow: hidden; } /* the canvas of a solid thing is wider than its place */
+@media (max-width: 59.99rem) { .stage { overflow: hidden; } }
 .a-day .stage { display: grid; grid-template: 'when all' auto 'count all' 1fr 'pour pour' auto 'status status' auto / minmax(0, 1fr) auto; column-gap: .6rem; }
 .a-day .when { grid-area: when; }
 .a-day .count { grid-area: count; }
@@ -391,7 +394,9 @@ form input:not([type=radio], [type=checkbox], .hide) { display: block; width: 10
 .her form input:not(.hide) { padding-inline: 1.4rem; }
 form input:focus-visible { outline-offset: .12rem; }
 .reveal { display: flex; align-items: center; gap: .7rem; min-height: 2.75rem; margin-top: .4rem; }
-.reveal input { width: 1.5rem; height: 1.5rem; accent-color: var(--done); }
+.reveal input { position: relative; flex: none; width: 1.7rem; height: 1.7rem; border: .1rem solid var(--tap); border-radius: 50%; appearance: none; background: var(--page); box-shadow: var(--sunk); cursor: pointer; }
+.reveal input:checked { border-color: var(--done); background: var(--done); box-shadow: inset 0 .14rem .16rem var(--shine), 0 .3rem .6rem -.2rem var(--glow); }
+.reveal input:checked::after { content: ''; position: absolute; left: .54rem; top: .28rem; width: .42rem; height: .75rem; border: solid var(--on-done); border-width: 0 .16rem .16rem 0; transform: rotate(45deg); }
 form .button { margin-top: 1rem; }
 form .status:not(:empty) { margin-top: 1rem; padding: .9rem 1.2rem; border-radius: var(--corners); background: var(--ground); }
 
@@ -749,7 +754,7 @@ h1 em[translate=no] { display: block; font-size: min(1em, 9.8vw); white-space: n
   .button:not(.quiet), .label, .look-colours [aria-pressed=true] { background: ButtonText; color: ButtonFace; }
   .pour[aria-pressed=true] .label, .closed .label { color: CanvasText; }
   .solid canvas { display: none; }
-  .is-solid svg { opacity: 1; }
+  .is-solid svg { opacity: 1; pointer-events: auto; }
   .china path, .number path { stroke: CanvasText; stroke-width: 1.5px; vector-effect: non-scaling-stroke; } /* the ground behind them can be as white as they are */
   .tile { stroke: CanvasText; stroke-width: .05; }
   .night::before, ul.points li::before, .cell.photo::after, [role=switch]::before, [role=switch]::after { forced-color-adjust: none; }
@@ -791,6 +796,8 @@ h1 em[translate=no] { display: block; font-size: min(1em, 9.8vw); white-space: n
   .page { --blank: #ece3d6; }
   body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .skip, .top nav, .look-switch, .look-open, .saved, .end, .ways, .near, .status, .buttons, .button, .switch, .take, .adding, .timer, .onward, .stands, .away, form[data-daily]:not([data-daily=page]), .label { display: none !important; }
+  .solid canvas { display: none; }
+  .is-solid svg { opacity: 1; pointer-events: auto; }
   .tip, .say, .talk { box-shadow: inset 0 0 0 1px #0006; }
   .thing, .tip, .say, .long, .month, .weeks li, tr, .written-down article { break-inside: avoid; }
 }

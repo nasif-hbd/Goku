@@ -142,17 +142,17 @@ npx playwright install chromium webkit firefox
 They run in Chromium. For Safari's engine or Firefox, set `TEST_BROWSER` to `webkit`
 or `firefox`. Logging in, the first visits after an upload, and saving are tested in
 Pine, and so is everything about water, rituals, the notebook, the companion and the
-reminders. With `LOOK` set to `garden`, `dahlia` or `coffee` the same tests run in that look. The other
-files choose their look themselves:
+reminders. With `LOOK` set to `garden`, `dahlia` or `coffee` the same tests run in that look.
+The pages and the frame that Pine, Garden and Dahlia share are tested in Garden
+(`test/browser-garden.test.js`, `test/browser-frame.test.js`), or in the one that `LOOK` names.
+The other files choose their looks themselves:
 
 | File | What it tests |
 |---|---|
 | `test/browser-switch.test.js` | Changing between the looks, and between light and dark |
-| `test/browser-pine.test.js` | What only Pine has |
-| `test/browser-garden.test.js`, `test/browser-frame.test.js` | What only Garden has |
-| `test/browser-dahlia.test.js` | What only Dahlia has |
+| `test/browser-solid.test.js` | The flowers, tiles and numbers that can be held and turned, in all four looks |
 | `test/browser-coffee.test.js` | What only Coffee has |
-| `test/browser-windows.test.js` | Every page of Pine, Dahlia and Coffee, in windows of every size |
+| `test/browser-windows.test.js` | Every page in all four looks, in windows of every size |
 
 All tests run the site as the commands put it online. With `EDITION` set to `upload`
 they run the file for the dashboard instead, which has to pass the same ones.

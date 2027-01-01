@@ -53,19 +53,21 @@
 .dark .outside:not(.door) { background: radial-gradient(60rem 40rem at 12% 12%, #41198f, #41198f00 75%), radial-gradient(56rem 42rem at 92% 88%, #0d5781, #0d578100 75%) var(--ground); }
 .door {
   --sky: linear-gradient(#b4bdff, #d6c9ff 42%, #ffd3ea 70%, #fff0e0); --h1: #a7aff0; --h2: #7a83dc; --h3: #4a4fb5; --h4: #f2f4ff; --snow: #f6f7ff; --foot: #e6e9ff;
-  --tint: #fff0ad; --tint-2: #ffd3ea; --fill: #5f38e8; --pressed: #4a27c4; --on-fill: #fff; --accent: #6a3df5; --link: #5427d9;
+  --tint: #fff0ad; --tint-2: #ffd3ea; --fill: #5f38e8; --pressed: #4a27c4; --on-fill: #fff; --accent: #6a3df5; --link: #4318bd; --halo: #dcdcffd9;
 }
 .dark .door {
   --sky: linear-gradient(#060719, #14104a 46%, #2a1d80 76%, #4b2f9e); --h1: #2a2573; --h2: #1a185a; --h3: #0f0f3e; --h4: #23256b; --snow: #b9bdf5; --foot: #141549;
   --tint: #3a2b6e; --tint-2: #571f6b; --fill: #52dcff; --pressed: #93e9ff; --on-fill: #061430; --accent: #52dcff; --link: #93e9ff;
-  --card: #14163d; --ground: #0c0d2a; --line: #34387a; --tap: #8a90d6; --muted: #cdd1f5; --soft: #b3b8e6;
+  --card: #14163d; --ground: #0c0d2a; --line: #34387a; --tap: #8a90d6; --muted: #cdd1f5; --soft: #b3b8e6; --halo: #0a0b26;
 }
+/* The lights and the snow are bright. Words on them bring a little of the night, or of the day, along. */
+.story p, .dark .story em, .door .bar > .brand { text-shadow: 0 0 .15em var(--halo), 0 0 .35em var(--halo), 0 0 .8em var(--halo); }
 .door .his { --petal: #fff0a3; --petal-edge: #ffc31a; --heart: #ff4fa3; } .door .her { --petal: #ffb9de; --petal-edge: #ff4fa3; --heart: #ffd633; }
 .dark .door .his { --petal: #ffe64d; --petal-edge: #d98500; } .dark .door .her { --petal: #ff8ccd; --petal-edge: #c01f86; }
 .door .leaves { fill: url(#leaves-his); }
 .snow { fill: var(--snow); }
 .stars { display: none; fill: #e8ebff; } .dark .stars { display: block; }
 #light-1 stop { stop-color: #3fe0f0; } #light-2 stop { stop-color: #4d9dff; } #light-3 stop { stop-color: #c04dff; }
-.light { opacity: .5; } .dark .light { opacity: .95; }
+.light { opacity: .5; } .dark .light { opacity: .64; }
 .light-2, .light-3 { mix-blend-mode: screen; }
-.aurora stop { stop-opacity: .8; } .aurora stop + stop { stop-opacity: .34; } .aurora stop + stop + stop { stop-opacity: 0; }
+.aurora stop { stop-opacity: .8; } .aurora stop + stop { stop-opacity: .3; } .aurora stop + stop + stop { stop-opacity: 0; }

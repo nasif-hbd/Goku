@@ -1,6 +1,5 @@
-// Every page of Pine, Dahlia and Coffee, in windows of every size, in a real browser: whether each word is whole and free,
-// whether everything can be tapped, and whether it works with the keyboard. (browser-garden.test.js does the same for
-// Garden, whose pages are built from cards.)
+// Every page of every look, in windows of every size, in a real browser: whether each word is whole and free, whether
+// everything can be tapped, and whether it works with the keyboard.
 
 import assert from 'node:assert/strict';
 import { ENGINE, expect, filled, open, PASSWORD, phone as anyPhone, saved, SCREENS, site, STILL, test, write } from './browser.js';
@@ -21,9 +20,14 @@ const flawsOf = (page) => page.evaluate(() => {
 
   const flaws = new Set();
   const wide = document.documentElement.clientWidth;
-  const isShown = (e) => !e.closest('.hide, .skip') && e.getClientRects().length > 0 && e.checkVisibility({ visibilityProperty: true });
+  // A word that only a screen reader says takes up one pixel.
+  const isShown = (e) => !e.closest('.hide, .skip') && e.getClientRects().length > 0 && e.getBoundingClientRect().width > 1.5 && e.checkVisibility({ visibilityProperty: true });
+  // What sticks to the window, but isn't all in sight before the page has moved, stays in its place here.
+  for (const e of document.querySelectorAll('main *')) {
+    if (getComputedStyle(e).position === 'sticky' && e.getBoundingClientRect().bottom > innerHeight) e.style.position = 'static';
+  }
   for (const e of document.querySelectorAll('body *')) {
-    if (!(e instanceof HTMLElement) || !isShown(e)) continue;
+    if (!(e instanceof HTMLElement) || !isShown(e) || e.matches('canvas')) continue;
     const { left, right } = e.getBoundingClientRect();
     if (left < -1 || right > wide + 1) flaws.add(`${e.outerHTML.slice(0, 40)} sticks out`);
   }
@@ -41,6 +45,7 @@ const flawsOf = (page) => page.evaluate(() => {
     const text = texts.currentNode;
     const e = text.parentElement;
     if (e.closest('svg, textarea, noscript') || !isShown(e)) continue;
+    if (getComputedStyle(e).textOverflow === 'ellipsis' && e.scrollWidth > e.clientWidth) continue; // it's cut short on purpose
     for (const { 0: word, index } of text.data.matchAll(/\S+/g)) {
       // Only what has no space in it for more than 13 letters may have to be broken.
       if (word.length <= 13) for (const part of word.matchAll(/[\p{L}\p{N}]+/gu)) {
@@ -63,25 +68,23 @@ const flawsOf = (page) => page.evaluate(() => {
   /** Whether it stands still while the page moves. */
   const stays = (e) => e !== document.body && (/fixed|sticky/.test(getComputedStyle(e).position) || stays(e.parentElement));
   for (const one of words) one.isStill = stays(one.e);
-  // What stands still is looked at first, before the page has moved.
-  const own = words.filter(({ e }) => !isAtTheFoot || !menu.contains(e)).sort((one, other) => other.isStill - one.isStill);
-  const header = document.querySelector('.top');
-  const head = header && getComputedStyle(header).position === 'fixed' ? header.offsetHeight : 0;
-  const drawings = 'svg.half, .wheel, .flower, .plant, .tiles, .number, .cup';
+  // What stands still is looked at first, before the page has moved. The menu at the side can be scrolled by itself.
+  const own = words.filter(({ e, top, bottom }) => !(isAtTheFoot && menu.contains(e)) && !(e.closest('.menu') && (top < scrollY || bottom - scrollY > innerHeight - 4))).sort((one, other) => other.isStill - one.isStill);
+  const header = document.querySelector('.top, .bar');
+  const head = header && /fixed|sticky/.test(getComputedStyle(header).position) ? header.offsetHeight : 0;
+  const drawings = '.flower, .mini, .plant, .tiles, .number, .cup';
   for (const { word, e, isStill, left, right, top, bottom } of own) {
     const y = (part) => top + (bottom - top) * part - scrollY;
     if (!isStill && (y(0) < head || y(1) > innerHeight - (isAtTheFoot ? 110 : 0))) scrollTo({ top: top - innerHeight / 3, behavior: 'instant' });
     for (const x of [left + 2, (left + right) / 2, right - 2]) {
       const over = document.elementFromPoint(x, y(.5));
-      // Pine's line at the top is clear, and lies over the head of the cover.
-      if (!over || !(e.contains(over) || over.contains(e) || over.matches(`${drawings}, .bar`))) flaws.add(`“${word}” lies under ${over?.outerHTML.slice(0, 40)}`);
+      if (!over || !(e.contains(over) || over.contains(e) || over.matches(`${drawings}, canvas`))) flaws.add(`“${word}” lies under ${over?.outerHTML.slice(0, 40)}`);
     }
-    // What stands on a petal on purpose: the words of a button, and Dahlia's two on the first page, which begin and end at the flower.
-    // In Pine a flower goes on below the ground, and what stands on the ground lies over that.
-    if (e.closest('.petal, .tick, .both figcaption, .caption') || (e.closest('.both h1') && document.querySelector('.flower'))) continue;
-    const isDrawn = (under) => (under.closest(drawings) && !under.matches(drawings)) || (under.matches('.petal, .tick, .long') && !under.contains(e));
+    // A canvas is larger than what it shows, and what it shows is as large as the drawing below it.
+    const isDrawn = (under) => under.closest(drawings) && !under.matches(`${drawings}, svg, canvas, g`);
+    const isGround = (under) => under instanceof HTMLElement && /^rgb\(/.test(getComputedStyle(under).backgroundColor); // nothing shines through it
     for (let x = left + 1; x < right; x += 5) {
-      if ([.3, .5, .7].some((part) => document.elementsFromPoint(x, y(part)).some(isDrawn))) {
+      if ([.3, .5, .7].some((part) => { const first = document.elementsFromPoint(x, y(part)).find((under) => isDrawn(under) || isGround(under)); return first && isDrawn(first); })) {
         flaws.add(`“${word}” stands on a drawing`);
         break;
       }
@@ -93,6 +96,7 @@ const flawsOf = (page) => page.evaluate(() => {
   }
   scrollTo({ top: 0, behavior: 'instant' });
   document.adoptedStyleSheets = [];
+  for (const e of document.querySelectorAll('main [style*=position]')) e.style.position = '';
   return [...flaws];
 });
 
@@ -101,23 +105,26 @@ const coveredIn = (page) => page.evaluate(() => {
   const all = [...document.querySelectorAll('a[href], button, input, select, textarea, summary')].filter((e) => !e.closest('.hide, .skip, header nav, .foot')
     && !e.disabled && e.type !== 'radio' && e.getClientRects().length > 0 && e.checkVisibility({ visibilityProperty: true }));
   const middle = (e) => {
-    const boxes = (e.querySelector('text') ?? e).getClientRects();
+    const number = e.querySelector('text'); // a small flower has none
+    const boxes = (number?.getClientRects().length ? number : e).getClientRects();
     const { left, right, top, bottom } = boxes[Math.floor((boxes.length - 1) / 2)];
     return [(left + right) / 2, (top + bottom) / 2];
   };
-  const header = document.querySelector('.top');
-  const head = header && getComputedStyle(header).position === 'fixed' ? header.offsetHeight : 0;
+  const header = document.querySelector('.top, .bar');
+  const head = header && /fixed|sticky/.test(getComputedStyle(header).position) ? header.offsetHeight : 0;
   const covered = all.filter((e) => {
+    if (e.closest('.menu')) e.scrollIntoView({ block: 'nearest', behavior: 'instant' }); // it can be scrolled by itself
     const [, y] = middle(e);
-    if (y < head + 2 || y > innerHeight - 110) scrollBy({ top: y - innerHeight / 3, behavior: 'instant' });
+    if (!e.closest('.menu') && (y < head + 2 || y > innerHeight - 110)) scrollBy({ top: y - innerHeight / 3, behavior: 'instant' });
     const over = document.elementFromPoint(...middle(e));
-    return !over || !(e.contains(over) || over.closest('label')?.contains(e));
+    // A solid flower finds the day under a finger by itself: see browser-solid.test.js.
+    return !over || !(e.contains(over) || over.closest('label')?.contains(e) || over.closest('.is-solid')?.contains(e));
   });
   scrollTo({ top: 0, behavior: 'instant' });
   return [covered.map((e) => e.outerHTML.slice(0, 70)), all.length];
 });
 
-for (const [look, name] of [['pine', 'Pine'], ['dahlia', 'Dahlia'], ['coffee', 'Coffee']]) {
+for (const [look, name] of [['pine', 'Pine'], ['garden', 'Garden'], ['dahlia', 'Dahlia'], ['coffee', 'Coffee']]) {
   const phone = (who, options) => anyPhone(who, { look, ...options });
 
   for (const [part, sizes] of [['a phone', WINDOWS.slice(0, 7)], ['a larger screen', WINDOWS.slice(7)]]) {
@@ -201,8 +208,8 @@ for (const [look, name] of [['pine', 'Pine'], ['dahlia', 'Dahlia'], ['coffee', '
       assert.equal(days.length, 180);
       for (const [wide, high] of days) {
         assert.ok(wide >= 30 && high >= 30, `${wide} × ${high} px at ${width} px`);
-        // In Coffee, what is hers is as round as a cup. Dahlia has petals.
-        if (look === 'coffee') assert.ok(Math.abs(wide - high) < 1, `${wide} × ${high} px at ${width} px`);
+        // In Coffee hers are as round as a cup.
+        assert.ok(Math.abs(wide - high) < 1, `${wide} × ${high} px at ${width} px`);
       }
     }
   });
@@ -290,7 +297,7 @@ for (const [look, name] of [['pine', 'Pine'], ['dahlia', 'Dahlia'], ['coffee', '
             const on = document.querySelector(`label[for="${document.activeElement.id}"].pick`) ?? document.activeElement.closest('.pick') ?? document.activeElement;
             const [{ x, y, width, height }] = (on.querySelector('text') ?? on).getClientRects();
             const over = document.elementFromPoint(x + width / 2, y + Math.min(height / 2, 24));
-            return on.contains(over) || document.activeElement.contains(over);
+            return on.contains(over) || document.activeElement.contains(over) || Boolean(over?.closest('.is-solid')?.contains(on));
           }), `${path}: stop ${i + 1} is in sight`).toBe(true);
         }
       }
