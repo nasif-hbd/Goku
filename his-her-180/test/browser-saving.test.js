@@ -138,6 +138,8 @@ test('after the first page, the next one needs nothing but itself', async () => 
   const loaded = () => page.evaluate(() => performance.getEntriesByType('resource').filter((file) => file.transferSize > 0).map((file) => file.name));
   // Firefox gets the two icons a moment after the page.
   if (ENGINE === 'firefox') await becomes(async () => (await loaded()).filter((name) => name.includes('/icons/')).length, 2);
+  // What the solid flower takes comes last.
+  await page.waitForLoadState('networkidle');
   await page.goto('/flower');
   await expect(page.getByRole('link', { name: 'Day 10, today' }).first()).toBeVisible();
   await page.waitForTimeout(500);

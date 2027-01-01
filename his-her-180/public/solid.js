@@ -51,12 +51,12 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
 }
 
 // Each solid thing is made when it comes near the screen, and what that takes is fetched only then, so that nothing else
-// on the page waits for it. Where colours are the device's own the drawing is better.
+// on the page waits for it. It comes all at once, so that the next page has it, whatever is solid there. Where colours are
+// the device's own the drawing is better.
 
 async function make(place) {
-  const isNumber = place.classList.contains('pour-in');
-  const [{ hold }, { days, number }] = await Promise.all([import('./hold.js'), isNumber ? import('./number.js') : import('./days.js')]);
-  if (place.isConnected) hold(place, isNumber ? number : days);
+  const [{ hold }, { days }, { number }] = await Promise.all([import('./hold.js'), import('./days.js'), import('./number.js')]);
+  if (place.isConnected) hold(place, place.classList.contains('pour-in') ? number : days);
 }
 
 if (!matchMedia('(forced-colors: active)').matches && 'IntersectionObserver' in window && 'ResizeObserver' in window) {
