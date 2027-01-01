@@ -1,14 +1,15 @@
 // What every page of the third look has: the mark, the menu and the switch at the top, and the foot. And the two parts
 // that a page is made of: a number or a title on beige, and the words on white. A phone has them one below the other,
-// and a window with room has them side by side, like an open book.
+// and a window with room has the menu at the left, and then the two as cards beside each other.
 
 import { DAYS, weekOf } from '../calendar.js';
 import { documentOf, wordmark } from '../document.js';
 import { html, together } from '../html.js';
+import { icon } from '../icons.js';
 import { lookSwitch } from '../switch.js';
 
-/** Every page begins with this beige, and at night with this brown. It is --ground in public/coffee.css. */
-const page = documentOf({ css: ['coffee.css'], font: 'albert-sans', ground: { light: '#e0cfb8', dark: '#3b2a1e' } });
+/** Every page begins with this beige, and at night with this dark roast. It is --ground in public/coffee.css. */
+const page = documentOf({ css: ['coffee.css'], font: 'albert-sans', ground: { light: '#e6d5bd', dark: '#241b15' } });
 
 /** A page that anyone can open. */
 export const outside = ({ title, look, passwords, body }) => page({
@@ -25,15 +26,19 @@ ${body}
 const weekNow = ({ course }) => weekOf(Math.min(Math.max(course.reached, 1), DAYS));
 
 /** A small screen has no room for the ways that are `wide`. They are at the foot of every page too. */
-function menu(at) {
-  const way = (to, label, wide) => {
-    const current = to === at ? 'page' : to === '/book' && at.startsWith('/book/') && 'true';
-    return html`<li${wide && html` class="wide"`}><a href="${to}"${current && html` aria-current="${current}"`}>${label}</a></li>
+function menu(context, at) {
+  const { book, course: { current } } = context;
+  const week = weekNow(context);
+  const way = (to, picture, label, wide) => {
+    const isHere = to === at ? 'page' : to === '/book' && at.startsWith('/book/') && 'true';
+    return html`<li${wide && html` class="wide"`}><a href="${to}"${isHere && html` aria-current="${isHere}"`}>${icon(picture)}${label}</a></li>
 `;
   };
   return html`<nav aria-label="Menu"><ul>
-${way('/today', 'Today')}${way('/together', 'Together', true)}${way('/water', 'Water')}${way('/flower', '180 days')}${way('/notes', 'Notes')}${
-  way('/companion', 'Companion', true)}${way('/book', 'Book')}${way('/settings', 'Settings')}</ul></nav>`;
+${way('/today', 'today', 'Today')}${way(`/week/${week}`, 'week', current === null ? `Week ${week}` : 'This week', true)}${
+  way('/flower', 'days', '180 days')}${way('/together', 'heart', 'Together', true)}${book.cycle && way('/cycle', 'moon', 'Your cycle', true)}${
+  way('/water', 'water', 'Water')}${way('/notes', 'notes', 'Notes')}${way('/notebook', 'notebook', 'Notebook', true)}${
+  way('/companion', 'companion', 'Companion', true)}${way('/book', 'book', 'Book')}${way('/settings', 'settings', 'Settings')}</ul></nav>`;
 }
 
 /**
@@ -48,7 +53,7 @@ export const inside = (context, { title, at = '', look, passwords, stage, body, 
   body: (dark) => html`<a class="skip" href="#main">Skip the menu</a>
 <header class="top"><p class="mark"><a href="/cover">${wordmark(context.me.who)}</a></p>
 <p class="saved" hidden></p>
-${menu(at)}
+${menu(context, at)}
 ${lookSwitch('coffee', dark)}</header>
 <main id="main" tabindex="-1">
 <div class="stage">${stage}</div>

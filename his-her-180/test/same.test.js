@@ -256,8 +256,9 @@ inEach('every page has the menu, the mark and the foot', async (look, chosen) =>
       const html = await open(path, cookie, chosen);
       const header = part(html, 'header');
       assert.equal(linksOf(html)[0], '#main', `${path}: past the menu first`);
-      assert.deepEqual(linksOf(header), ['/cover', '/today', '/together', '/water', '/flower', '/notes', '/companion', '/book', '/settings'], path);
-      assert.equal(says(header), `${who}180 Today Together Water 180 days Notes Companion Book Settings ${SWITCH}`, path);
+      const isHers = who === 'her'; // only her book has the page about the cycle
+      assert.deepEqual(linksOf(header), ['/cover', '/today', '/week/2', '/flower', '/together', ...isHers ? ['/cycle'] : [], '/water', '/notes', '/notebook', '/companion', '/book', '/settings'], path);
+      assert.equal(says(header), `${who}180 Today This week 180 days Together ${isHers ? 'Your cycle ' : ''}Water Notes Notebook Companion Book Settings ${SWITCH}`, path);
       assert.match(says(part(html, 'footer')), /Only your login opens this book\./, path);
       // A small screen has no room for all of these in its menu.
       for (const to of ['/week/2', '/together', '/notebook', '/companion', '/']) assert.ok(linksOf(part(html, 'footer')).includes(to), `${path}: the way to ${to}`);
@@ -268,10 +269,10 @@ inEach('every page has the menu, the mark and the foot', async (look, chosen) =>
 
 inEach('the menu marks the page that is open, and the foot leads to the week that it is now', async (look, chosen) => {
   const marked = async (path) => tagsOf(part(await open(path, her, chosen), 'header')).filter((t) => t.attrs['aria-current']).map((t) => [t.attrs.href, t.attrs['aria-current']]);
-  for (const path of ['/today', '/flower', '/notes', '/book', '/settings', '/together', '/water', '/companion']) assert.deepEqual(await marked(path), [[path, 'page']], path);
+  for (const path of ['/today', '/week/2', '/flower', '/together', '/cycle', '/water', '/notes', '/notebook', '/companion', '/book', '/settings']) assert.deepEqual(await marked(path), [[path, 'page']], path);
   assert.deepEqual(await marked('/day/10'), [['/today', 'page']], 'today at its own address');
   for (const path of ['/book/opening', '/book/how']) assert.deepEqual(await marked(path), [['/book', 'true']], path);
-  for (const path of ['/day/9', '/week/2', '/week/3', '/cover', '/closing']) assert.deepEqual(await marked(path), [], path);
+  for (const path of ['/day/9', '/week/3', '/cover', '/closing']) assert.deepEqual(await marked(path), [], path);
   for (const [moment, week] of [['2026-12-29 12:00', 1], ['2027-01-07 23:59', 1], ['2027-01-08 00:00', 2], ['2027-06-29 23:59', 26], ['2027-06-30 00:00', 26]]) {
     await api.setNow(at(moment));
     assert.ok(linksOf(part(await open('/settings', her, chosen), 'footer')).includes(`/week/${week}`), moment);

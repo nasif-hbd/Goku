@@ -71,9 +71,12 @@ const flawsOf = (page) => page.evaluate(() => {
   // What stands still is looked at first, before the page has moved. The menu at the side can be scrolled by itself, up to its end.
   const end = document.querySelector('.menu ul:last-of-type');
   const low = (e) => (end && !end.contains(e) ? Math.min(innerHeight, end.getBoundingClientRect().top) : innerHeight);
-  const own = words.filter(({ e, top, bottom }) => !(isAtTheFoot && menu.contains(e)) && !(e.closest('.menu') && (top < scrollY || bottom - scrollY > low(e) - 4))).sort((one, other) => other.isStill - one.isStill);
+  // Coffee's menu is a list beside the page, which can be scrolled too.
+  const list = !isAtTheFoot && document.querySelector('.inside .top nav')?.getBoundingClientRect();
+  const isAway = ({ e, top, bottom }) => list && menu.contains(e) && (top - scrollY < list.top || bottom - scrollY > list.bottom);
+  const own = words.filter((one) => !isAway(one)).filter(({ e, top, bottom }) => !(isAtTheFoot && menu.contains(e)) && !(e.closest('.menu') && (top < scrollY || bottom - scrollY > low(e) - 4))).sort((one, other) => other.isStill - one.isStill);
   const header = document.querySelector('.top, .bar');
-  const head = header && /fixed|sticky/.test(getComputedStyle(header).position) ? header.offsetHeight : 0;
+  const head = header && /fixed|sticky/.test(getComputedStyle(header).position) && header.offsetWidth > innerWidth / 2 ? header.offsetHeight : 0;
   const drawings = '.flower, .mini, .plant, .tiles, .number, .cup';
   for (const { word, e, isStill, left, right, top, bottom } of own) {
     const y = (part) => top + (bottom - top) * part - scrollY;
@@ -113,7 +116,7 @@ const coveredIn = (page) => page.evaluate(() => {
     return [(left + right) / 2, (top + bottom) / 2];
   };
   const header = document.querySelector('.top, .bar');
-  const head = header && /fixed|sticky/.test(getComputedStyle(header).position) ? header.offsetHeight : 0;
+  const head = header && /fixed|sticky/.test(getComputedStyle(header).position) && header.offsetWidth > innerWidth / 2 ? header.offsetHeight : 0;
   const covered = all.filter((e) => {
     if (e.closest('.menu')) e.scrollIntoView({ block: 'nearest', behavior: 'instant' }); // it can be scrolled by itself
     const [, y] = middle(e);

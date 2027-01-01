@@ -82,6 +82,15 @@ addEventListener('pageshow', ({ persisted }) => { if (persisted) shut(); });
 
 // The menu
 
+// Coffee's menu beside a page can be longer than a low window too.
+const ways = document.querySelector('.top nav');
+const way = ways?.querySelector('[aria-current]');
+if (way) {
+  const show = () => { ways.scrollTop += Math.max(0, way.getBoundingClientRect().bottom + 8 - ways.getBoundingClientRect().bottom); };
+  show();
+  if (document.readyState !== 'complete') addEventListener('load', show);
+}
+
 const menu = document.querySelector('.menu');
 const opener = document.querySelector('.to-menu');
 if (menu) {

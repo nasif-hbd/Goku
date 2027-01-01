@@ -16,13 +16,13 @@
 }
 @media screen { /* paper is always light */
   .dark {
-    --ground: #190a1d; --side: #1d0c22; --card: #2c1433; --text: #fff1f8; --muted: #e8c5da; --soft: #d3a8c4;
-    --line: #4d2756; --tap: #b07aa4;
+    --ground: #0c0a0b; --side: #131011; --card: #1c1719; --text: #fff1f8; --muted: #dbcbd3; --soft: #bfacb6;
+    --line: #3a2d33; --tap: #9c838f;
     --accent: #ff5fae; --link: #ff9acd; --fill: #ff6bb3; --pressed: #ff9acd; --on-fill: #2e0419;
-    --hero: linear-gradient(115deg, #7a1569, #971d50 55%, #93400f); --rose: #541d4d; --peach: #5c2b1c; --sage: #402162; --blue: #352766; --lavender: #432564; --tip: #37193e;
+    --hero: linear-gradient(115deg, #4a1532, #33141f 52%, #2a1a10); --rose: #401a2c; --peach: #3d2417; --sage: #33212f; --blue: #43343c; --lavender: #35232f; --tip: #271c21;
     --green: #e2cbff; --done: #bd93ff; --done-deep: #7c50c6; --on-done: #22073d; --water: #7fb2ff;
-    --paint: linear-gradient(100deg, #ff6bb8, #ff8375 55%, #ffb04a); --deep: #a4215f; --glow: #ff5fae80; --shine: #ffffffa6; --edge-quiet: #12060f; --shine-quiet: #ffffff24;
-    --shadow: inset 0 1px 0 #ffffff1a, 0 .1rem 0 #100612, 0 1.5rem 2.4rem -1.2rem #000a; --lifted: inset 0 1px 0 #ffffff38, 0 0 0 1px #ff5fae73, 0 1.2rem 2.6rem -1rem #ff5fae4d;
+    --paint: linear-gradient(100deg, #ff6bb8, #ff8375 55%, #ffb04a); --deep: #a4215f; --glow: #ff5fae80; --shine: #ffffffa6; --edge-quiet: #060405; --shine-quiet: #ffffff24;
+    --shadow: inset 0 1px 0 #ffffff1a, 0 .1rem 0 #060405, 0 1.5rem 2.4rem -1.2rem #000a; --lifted: inset 0 1px 0 #ffffff38, 0 0 0 1px #ff5fae73, 0 1.2rem 2.6rem -1rem #ff5fae4d;
     --sunk: inset 0 .16rem .42rem #0007;
   }
 }
@@ -87,16 +87,16 @@ em { font-stretch: 84%; font-style: normal; font-weight: 400; letter-spacing: -.
 
 /* Before the login: blossoms in the evening light */
 .outside:not(.door) { background: radial-gradient(60rem 40rem at 12% 12%, #ffc9e1, #ffc9e100 75%), radial-gradient(56rem 42rem at 92% 88%, #ffe0a8, #ffe0a800 75%) var(--ground); }
-.dark .outside:not(.door) { background: radial-gradient(60rem 40rem at 12% 12%, #7a1569, #7a156900 75%), radial-gradient(56rem 42rem at 92% 88%, #93400f, #93400f00 75%) var(--ground); }
+.dark .outside:not(.door) { background: radial-gradient(60rem 40rem at 12% 12%, #43142d, #43142d00 75%), radial-gradient(56rem 42rem at 92% 88%, #3d2010, #3d201000 75%) var(--ground); }
 .door {
   --sky: linear-gradient(150deg, #ffd2e8, #ffc4d4 42%, #ffcfa6 78%, #ffe6a6); --foot: #ffe0ea; --tint: #ffe2ae; --tint-2: #ffcfe4;
   --fill: #cf0f6a; --pressed: #a80b55; --on-fill: #fff; --accent: #e0147a; --link: #a5085a;
   --c1: #ff5fae; --c2: #ffab2e; --c3: #a463ff; --c4: #ff7a5c; --c5: #ffd257;
 }
 .dark .door {
-  --sky: linear-gradient(150deg, #230b33, #5a1258 46%, #94204c 80%, #c5521f); --foot: #2c0f2f; --tint: #5d3014; --tint-2: #6b1a57;
+  --sky: linear-gradient(150deg, #0d090b, #2a0f1e 46%, #5a1830 80%, #8f3c18); --foot: #1a0e13; --tint: #5d3014; --tint-2: #6b1a57;
   --fill: #ff6bb3; --pressed: #ff9acd; --on-fill: #2e0419; --accent: #ff5fae; --link: #ffb0d8;
-  --card: #2a1231; --ground: #1a0a20; --line: #5c2f66; --tap: #c08ab4; --muted: #f0cfe2; --soft: #dcb4cf;
+  --card: #1d1519; --ground: #120d0f; --line: #49343e; --tap: #a98d99; --muted: #e6d3dc; --soft: #cdb5c0;
   --c1: #ff4fa3; --c2: #ffa01f; --c3: #a05cff; --c4: #ff6a4d; --c5: #ffcf3f;
 }
 .door .his { --petal: #ffd28a; --petal-edge: #ff8a00; --lit: #ff9a14; --lit-2: #ffb545; --lit-3: #f57200; } .door .her { --petal: #ffb0d6; --petal-edge: #ec1f86; --lit: #ff4fa3; --lit-2: #ff7fbd; --lit-3: #e5127d; }

@@ -12,8 +12,8 @@ import { meadow } from './scenes/meadow.js';
 /** `ground` is --ground in the style, for the phone's own bar at the top. */
 const skin = ({ name, css, font, ground, drawing, scene }) => ({ name, drawing, scene, page: documentOf({ css, font, ground }) });
 
-export const garden = skin({ name: 'garden', css: ['app.css'], font: 'dm-sans', ground: { light: '#f7f7f3', dark: '#1b1d25' }, drawing: flower, scene: meadow });
-/** Northern lights: midnight and snow, with neon in violet, blue and cyan. */
-export const pine = skin({ name: 'pine', css: ['app.css', 'pine.css'], font: 'dm-sans', ground: { light: '#f3f5ff', dark: '#0b0c22' }, drawing: flower, scene: aurora });
-/** A blossom in neon: aubergine and blush, with pink and orange. */
-export const dahlia = skin({ name: 'dahlia', css: ['app.css', 'dahlia.css'], font: 'anek-latin', ground: { light: '#fff6fa', dark: '#190a1d' }, drawing: petals, scene: blossoms });
+export const garden = skin({ name: 'garden', css: ['app.css'], font: 'dm-sans', ground: { light: '#f7f7f3', dark: '#0e0e0e' }, drawing: flower, scene: meadow });
+/** Northern lights: snow, or a black night, with neon in violet, blue and cyan. */
+export const pine = skin({ name: 'pine', css: ['app.css', 'pine.css'], font: 'dm-sans', ground: { light: '#f3f5ff', dark: '#0a0a0b' }, drawing: flower, scene: aurora });
+/** A blossom in neon: blush, or black, with pink and orange. */
+export const dahlia = skin({ name: 'dahlia', css: ['app.css', 'dahlia.css'], font: 'anek-latin', ground: { light: '#fff6fa', dark: '#0c0a0b' }, drawing: petals, scene: blossoms });

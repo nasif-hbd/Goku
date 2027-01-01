@@ -13,13 +13,13 @@
 }
 @media screen { /* paper is always light */
   .dark {
-    --ground: #0b0c22; --side: #0e0f2c; --card: #171939; --text: #f1f2ff; --muted: #c0c5ee; --soft: #a5abdb;
-    --line: #2c3065; --tap: #7e84c8;
+    --ground: #0a0a0b; --side: #101011; --card: #18181a; --text: #f5f5f6; --muted: #c8c8cc; --soft: #a9a9af;
+    --line: #2f2f33; --tap: #88888f;
     --accent: #52dcff; --link: #93e9ff; --fill: #52dcff; --pressed: #93e9ff; --on-fill: #061430;
-    --hero: linear-gradient(115deg, #41198f, #23318f 52%, #0d5781); --rose: #2a2468; --peach: #43205c; --sage: #14405a; --blue: #1b3474; --lavender: #33247a; --tip: #1b1d44;
-    --green: #b5e9ff; --done: #52dcff; --done-deep: #1b8fb8; --on-done: #04203a; --water: #6ea8ff;
-    --paint: linear-gradient(100deg, #5fecff, #86bcff 55%, #c3a2ff); --deep: #3c56b8; --glow: #63c8ff80; --shine: #ffffffa6; --edge-quiet: #080918; --shine-quiet: #ffffff24;
-    --shadow: inset 0 1px 0 #ffffff1a, 0 .1rem 0 #07081a, 0 1.5rem 2.4rem -1.2rem #000a; --lifted: inset 0 1px 0 #ffffff38, 0 0 0 1px #52dcff73, 0 1.2rem 2.6rem -1rem #52a8ff59;
+    --hero: linear-gradient(115deg, #2a2234, #1c1a20 50%, #151718); --rose: #262429; --peach: #32222e; --sage: #1c2a2c; --blue: #333a3e; --lavender: #2b2534; --tip: #1f1f22;
+    --green: #c4e6ec; --done: #52dcff; --done-deep: #1b8fb8; --on-done: #04203a; --water: #6ea8ff;
+    --paint: linear-gradient(100deg, #5fecff, #86bcff 55%, #c3a2ff); --deep: #3c56b8; --glow: #63c8ff80; --shine: #ffffffa6; --edge-quiet: #050505; --shine-quiet: #ffffff24;
+    --shadow: inset 0 1px 0 #ffffff1a, 0 .1rem 0 #050505, 0 1.5rem 2.4rem -1.2rem #000a; --lifted: inset 0 1px 0 #ffffff38, 0 0 0 1px #52dcff73, 0 1.2rem 2.6rem -1rem #52a8ff59;
     --sunk: inset 0 .16rem .42rem #0007;
   }
 }
@@ -27,7 +27,7 @@
 .his { --petal: #ffe45c; --petal-edge: #ffa81f; --lit: #d63a00; --lit-2: #e84d0a; --lit-3: #c22f00; --on-lit: #fff; --heart: #ff4fa3; --own: #ffeb99; --on-own: #634300; }
 .her { --petal: #ffb3d9; --petal-edge: #ff62b0; --lit: #7a1fd6; --lit-2: #8f35ea; --lit-3: #6712bd; --on-lit: #fff; --heart: #ffd02e; --own: #ffcfe7; --on-own: #8c0d51; }
 @media screen { /* paper is always light */
-  .dark { --stem: #43a6c9; --stem-foot: #3f3fa8; --vein: #c8f8ff; --empty: #0d0e2aa6; --empty-edge: #f1f2ff; }
+  .dark { --stem: #43a6c9; --stem-foot: #3f3fa8; --vein: #c8f8ff; --empty: #0a0a0ba6; --empty-edge: #f1f2ff; }
   .dark .his { --petal: #ffae2e; --petal-edge: #ff5a36; --lit: #fff59a; --lit-2: #fffbd1; --lit-3: #ffee66; --on-lit: #3a1f00; --heart: #ff4fa3; --own: #6f3212; --on-own: #ffdf8a; }
   .dark .her { --petal: #ff5fb0; --petal-edge: #a52be0; --lit: #ffe3f4; --lit-2: #fff3fb; --lit-3: #ffc9e9; --on-lit: #4a0537; --heart: #ffe04d; --own: #5e1d52; --on-own: #ffb5de; }
 }
@@ -54,15 +54,15 @@
 
 /* Before the login: the lights, the mountains and the forest */
 .outside:not(.door) { background: radial-gradient(60rem 40rem at 12% 12%, #e3d8ff, #e3d8ff00 75%), radial-gradient(56rem 42rem at 92% 88%, #c8eaff, #c8eaff00 75%) var(--ground); }
-.dark .outside:not(.door) { background: radial-gradient(60rem 40rem at 12% 12%, #41198f, #41198f00 75%), radial-gradient(56rem 42rem at 92% 88%, #0d5781, #0d578100 75%) var(--ground); }
+.dark .outside:not(.door) { background: radial-gradient(60rem 40rem at 12% 12%, #2a2037, #2a203700 75%), radial-gradient(56rem 42rem at 92% 88%, #142a2e, #142a2e00 75%) var(--ground); }
 .door {
   --sky: linear-gradient(#b4bdff, #d6c9ff 42%, #ffd3ea 70%, #fff0e0); --h1: #a7aff0; --h2: #7a83dc; --h3: #4a4fb5; --h4: #f2f4ff; --snow: #f6f7ff; --foot: #e6e9ff;
   --tint: #fff0ad; --tint-2: #ffd3ea; --fill: #5f38e8; --pressed: #4a27c4; --on-fill: #fff; --accent: #6a3df5; --link: #4318bd; --halo: #dcdcffd9;
 }
 .dark .door {
-  --sky: linear-gradient(#060719, #14104a 46%, #2a1d80 76%, #4b2f9e); --h1: #2a2573; --h2: #1a185a; --h3: #0f0f3e; --h4: #23256b; --snow: #b9bdf5; --foot: #141549;
-  --tint: #3a2b6e; --tint-2: #571f6b; --fill: #52dcff; --pressed: #93e9ff; --on-fill: #061430; --accent: #52dcff; --link: #93e9ff;
-  --card: #14163d; --ground: #0c0d2a; --line: #34387a; --tap: #8a90d6; --muted: #cdd1f5; --soft: #b3b8e6; --halo: #0a0b26;
+  --sky: linear-gradient(#050506, #0c0b0e 46%, #1b1721 76%, #32283c); --h1: #2b2731; --h2: #1e1c22; --h3: #131216; --h4: #29272d; --snow: #d6d4da; --foot: #18171b;
+  --tint: #3a3020; --tint-2: #4a2340; --fill: #52dcff; --pressed: #93e9ff; --on-fill: #061430; --accent: #52dcff; --link: #93e9ff;
+  --card: #17171a; --ground: #0f0f11; --line: #37363c; --tap: #918f99; --muted: #d4d3d9; --soft: #b8b6bf; --halo: #0a0a0c;
 }
 /* The lights and the snow are bright. Words on them bring a little of the night, or of the day, along. */
 .story p, .dark .story em, .door .bar > .brand { text-shadow: 0 0 .15em var(--halo), 0 0 .35em var(--halo), 0 0 .8em var(--halo); }

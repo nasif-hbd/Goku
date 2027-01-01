@@ -13,7 +13,7 @@ let her;
 const DAY_TEN = at('2027-01-10 12:00');
 
 const LOOK = process.env.LOOK ?? 'garden';
-const GROUND = { garden: ['#f7f7f3', '#1b1d25'], pine: ['#f3f5ff', '#0b0c22'], dahlia: ['#fff6fa', '#190a1d'] }[LOOK];
+const GROUND = { garden: ['#f7f7f3', '#0e0e0e'], pine: ['#f3f5ff', '#0a0a0b'], dahlia: ['#fff6fa', '#0c0a0b'] }[LOOK];
 
 before(async () => { api = await startApi({ now: DAY_TEN, look: LOOK }); });
 beforeEach(async () => {

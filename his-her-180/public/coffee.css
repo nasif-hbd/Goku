@@ -12,32 +12,35 @@
 
 :root {
   --page: #fff; --ink: #000; --soft: #5f5043; --hover: #3b2a1e;
-  --ground: #e0cfb8; --blank: #fff; --later: #f1e8db; /* the table, a day that is empty, and one that is still to come */
+  --desk: #f5eee4; --ground: #e6d5bd; --blank: #fff; --later: #f4ecdf; /* the table, a day that is empty, and one that is still to come */
   --tap: #7a6554; --done: #8a6143; --on-done: #fff; /* the edge of what can be tapped, and what is done */
   --first: #9a6c4b; --middle: #6f4e37; --last: #24170d; /* the coffee, which gets stronger from Day 1 to Day 180 */
   --paper: #f8f3ec; /* below the drawings of the books */
   --paint: linear-gradient(#3b2c22, #0e0906); --lip: #7a5a41; --glow: #24170d73; --shine: #ffffff4d; /* of the main buttons: their lower edge, the shadow they throw, and the light on them */
   --soften: linear-gradient(#f5ead9, #e4d3bb); --lip-quiet: #bfa888; --shine-quiet: #ffffffd9;
   --sunk: inset 0 .13rem .3rem #3b2a1e33;
+  --table: linear-gradient(155deg, #efe0ca, #d9c09c); --card: inset 0 0 0 1px #6f4e3714, 0 1.3rem 2.4rem -1.5rem #6f4e3766;
   --font: 'Albert Sans', 'Hind Siliguri', system-ui, sans-serif;
   --edge: 1.25rem; --left: calc(var(--edge) + env(safe-area-inset-left)); --right: calc(var(--edge) + env(safe-area-inset-right));
-  --head: 3.9rem; --bar: 3.4rem; /* how high the top of a page and the menu at the foot of a small screen are */
+  --head: 3.9rem; --bar: 4.1rem; /* how high the top of a page and the menu at the foot of a small screen are */
   --u: min(calc((100vw - 2.5rem) / 18), 1.7rem, max(.8rem, calc((100vh - 20rem) / 16))); /* the large number is 16 of these high, and up to 18 wide */
   color-scheme: only light; /* browsers that darken pages by themselves would spoil the coffee */
 }
 .both .person.her,
 .dark {
-  --page: #000; --ink: #fff; --soft: #c2b19e; --hover: #e0cfb8;
-  --ground: #3b2a1e; --blank: #000; --later: #261a12;
-  --tap: #9a8470; --done: #dcc6a8; --on-done: #000;
+  --page: #171412; --ink: #fbf7f1; --soft: #bdb0a2; --hover: #e0cfb8;
+  --desk: #0b0a09; --ground: #241b15; --blank: #4b3a2d; --later: #392c22;
+  --tap: #9a8470; --done: #dcc6a8; --on-done: #17100b;
   --first: #f1e6d7; --middle: #d6bd9b; --last: #b08a66;
   --paint: linear-gradient(#fff7ea, #e6cda6); --lip: #94683f; --glow: #e8bd8059; --shine: #fff; --soften: linear-gradient(#55402f, #392819); --lip-quiet: #1d130b; --shine-quiet: #ffffff26; --sunk: inset 0 .15rem .35rem #0009;
+  --table: linear-gradient(155deg, #2b2019, #17110d); --card: inset 0 0 0 1px #ffffff12, 0 1.3rem 2.4rem -1.5rem #000;
   --paper: #f1e6d7;
   color-scheme: dark;
 }
 @supports (height: 1svh) { :root { --u: min(calc((100vw - 2.5rem) / 18), 1.7rem, max(.8rem, calc((100svh - 20rem) / 16))); } }
 /* On white, a day that is empty is beige. */
-.page { --blank: var(--ground); }
+.page { --blank: #ecdfcc; }
+.dark .page { --blank: #403329; }
 
 /* His corners are a little rounder than a block's, hers are round. What can be pressed is round in both. */
 .his { --corners: 1rem; --dot: 30%; --nook: .5rem; }
@@ -49,9 +52,10 @@
 html { overflow-x: hidden; -webkit-text-size-adjust: 100%; background: var(--ground); scroll-padding: 1rem 0 calc(var(--bar) + 3rem + env(safe-area-inset-bottom)); }
 body {
   min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column;
-  background: var(--page); color: var(--ink); font: 400 1.125rem/1.55 var(--font); overflow-wrap: break-word;
+  background: var(--page); color: var(--ink); font: 400 1.0625rem/1.55 var(--font); overflow-wrap: break-word;
 }
 @media (pointer: fine) { html { scrollbar-color: var(--tap) var(--page); } }
+.inside { background: var(--desk); }
 main { flex: 1; }
 main:focus { outline: 0; }
 
@@ -104,11 +108,14 @@ em { font-style: normal; }
 bdi b { font-weight: inherit; }
 
 /* The menu is a bar at the foot of a small screen, in reach of a thumb. */
-.top nav { position: fixed; inset: auto 0 0; padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background: var(--ground); }
-.top nav ul { display: flex; justify-content: space-between; max-width: 34rem; margin-inline: auto; padding-inline: calc(var(--edge) - .35rem); }
-.top nav a { display: flex; align-items: center; min-height: var(--bar); padding: 0 .35rem; color: var(--soft); font-size: clamp(.78rem, 3.9vw, 1rem); font-weight: 500; line-height: 1; white-space: nowrap; text-decoration: none; }
+.top nav { position: fixed; inset: auto 0 0; padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background: var(--page); box-shadow: 0 -1px 0 #6f4e3726, 0 -.8rem 1.6rem -1rem #0005; }
+.top nav ul { display: flex; justify-content: space-between; max-width: 36rem; margin-inline: auto; padding-inline: .3rem; }
+.top nav li { flex: 1 1 auto; }
+.top nav a { display: grid; align-content: center; justify-items: center; gap: .3rem; min-height: var(--bar); padding: 0 .2rem; color: var(--soft); font-size: clamp(.75rem, 3.2vw, .875rem); font-weight: 600; line-height: 1; white-space: nowrap; text-decoration: none; }
+.top nav .icon { width: 1.4rem; height: 1.4rem; }
 .top nav a:hover { color: var(--ink); }
 .top nav [aria-current] { color: var(--ink); font-weight: 700; }
+.top nav [aria-current] .icon { box-sizing: content-box; margin-block: -.25rem; padding: .25rem .8rem; border-radius: 99rem; background: var(--paint); color: var(--page); }
 .top nav .wide { display: none; }
 /* A small label on top of it says that what was just tapped or typed is saved, and stays if it isn't. */
 .saved { position: fixed; left: 0; bottom: calc(var(--bar) + env(safe-area-inset-bottom)); padding: .6rem 1.2rem .6rem var(--left); border-radius: 0 99rem 99rem 0; background: var(--done); color: var(--on-done); font-size: 1rem; font-weight: 600; line-height: 1; }
@@ -141,10 +148,15 @@ bdi b { font-weight: inherit; }
 .look-panel p, .look-open p { margin-top: .9rem; color: var(--soft); font-size: 1rem; line-height: 1.4; }
 .look-open { max-width: 26rem; padding-top: .8rem; }
 
-/* The table, and the white beside or below it */
+/* The table, and below it or beside it the cards with the words */
 .stage { padding: calc(var(--head) + .7rem + env(safe-area-inset-top)) var(--right) 1.4rem var(--left); background: var(--ground); }
+.inside .stage { border-radius: 0 0 2rem 2rem; background: linear-gradient(var(--ground) 7rem, #0000), var(--table); }
 .page { padding: 2.1rem var(--right) 0 var(--left); }
+.inside .page { padding: 1rem calc(.8rem + env(safe-area-inset-right)) 0 calc(.8rem + env(safe-area-inset-left)); }
+.inside .page > :not(.ways, .rows, .written-down), .rows > section, .written-down > :not(.quiet), .near { padding: 1.5rem 1.35rem 1.6rem; border-radius: 1.6rem; background: var(--page); box-shadow: var(--card); }
+.inside .page > .ways, .written-down > .quiet { padding-inline: .6rem; }
 .page > * + * { margin-top: 2.6rem; }
+.inside .page > * + *, .inside .rows > * + *, .inside .written-down > * + * { margin-top: 1rem; }
 .when p { display: flex; flex-wrap: wrap; gap: 0 .6rem; overflow-wrap: anywhere; }
 .settings .when p { display: block; }
 .a-day .when h1, .a-week .when h1, .all-days .when h1 { font-size: 1.6rem; line-height: 1.15; }
@@ -203,6 +215,7 @@ bdi b { font-weight: inherit; }
 .stage > .status:not(:empty) { padding-top: .8rem; }
 
 .things > * + * { margin-top: 1.6rem; }
+.things > .hide + * { margin-top: 0; }
 .thing { display: grid; grid-template-columns: minmax(0, 1fr) 3rem; align-items: center; gap: 0 1.25rem; }
 .thing > div:only-child { grid-column: 1 / -1; }
 .chips li { display: inline; }
@@ -229,7 +242,7 @@ bdi b { font-weight: inherit; }
 
 /* All days: the tiles, and once more by their date */
 .all-days .tiles { margin-top: 1.4rem; }
-.months { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: 2.4rem 2rem; }
+.months { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 2.2rem 1.6rem; }
 .months > h2 { grid-column: 1 / -1; margin-bottom: -.8rem; }
 .month { max-width: 25.6rem; }
 .weekdays, .month ol { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .3rem; }
@@ -302,7 +315,8 @@ ol.points li::before { counter-increment: n; content: counter(n); position: abso
 .in-4 { grid-template-columns: repeat(4, 1fr); text-align: center; } /* a column is wider where a name is long */
 .swatches svg { width: 100%; height: 3.5rem; margin-bottom: .4rem; border: .06rem solid #0003; border-radius: var(--nook); }
 .in-4 svg { height: 2rem; }
-@media (max-width: 22.4rem) { .in-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .nights thead th { font-size: min(.85rem, 4.2vw); letter-spacing: -.02em; } } /* four long names, or seven days, need the width of most phones */
+@media (max-width: 27rem) { .in-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } } /* four long names need more than a phone has */
+@media (max-width: 22.4rem) { .nights thead th { font-size: min(.85rem, 4.2vw); letter-spacing: -.02em; } } /* and seven days that of most phones */
 figure { min-width: 0; }
 .drawing { width: 100%; height: auto; overflow: hidden; border-radius: var(--nook); background: var(--paper); font-family: var(--font); }
 .whole > .drawing { max-width: 34rem; }
@@ -343,7 +357,7 @@ figcaption b { display: block; }
 .fill textarea:focus-visible { outline-offset: -.2rem; }
 
 /* What belongs with a page */
-.near { padding: 2.8rem var(--right) 0 var(--left); }
+.near { margin: 1rem calc(.8rem + env(safe-area-inset-right)) 0 calc(.8rem + env(safe-area-inset-left)); }
 .near h2 { font-size: 1.2rem; }
 .near ul { margin-top: .4rem; }
 .near a { display: inline-block; max-width: 100%; line-height: 1.35; }
@@ -405,10 +419,10 @@ form .status:not(:empty) { margin-top: 1rem; padding: .9rem 1.2rem; border-radiu
 .run:empty { display: none; }
 .page [class^=day-] > h2 + *, .page [class^=day-] > h2 + * > :first-child { margin-top: .5rem; }
 .drunk b { font-size: 2.3rem; line-height: 1; letter-spacing: -.02em; }
-.glasses { width: 100%; max-width: 27rem; height: auto; margin: 1rem 0 .7rem; fill: var(--ground); }
+.glasses { width: 100%; max-width: 27rem; height: auto; margin: 1rem 0 .7rem; fill: var(--blank); }
 .glasses .full { fill: var(--done); }
 .glasses .in { stop-color: var(--done); }
-.glasses .over { stop-color: var(--ground); }
+.glasses .over { stop-color: var(--blank); }
 .day-water > p:last-child { margin-top: .6rem; }
 .onward { display: inline-block; padding-block: .35rem; }
 .moods { display: grid; grid-template-columns: repeat(auto-fit, minmax(3.2rem, 1fr)); gap: .3rem; max-width: 27rem; }
@@ -611,59 +625,80 @@ h1 em[translate=no] { display: block; font-size: min(1em, 9.8vw); white-space: n
   .both .button { justify-self: end; }
 }
 
-/* A window with room for both: the table on the left stays while the words on the right are read, like an open book. */
+/* A window with room: the menu at the left, then the table, which stays while the cards beside it are read. */
 @media (min-width: 60rem) {
   :root {
-    --edge: clamp(2rem, 3.6vw, 3.75rem); --pad: clamp(2.2rem, 5.2vw, 6rem); --head: 5.2rem; --bar: 0rem;
+    --edge: clamp(2rem, 3.6vw, 3.75rem); --pad: clamp(2.2rem, 5.2vw, 6rem); --head: 5.2rem; --bar: 0rem; --side: 14.5rem; --gap: 1.4rem;
     --u: min(2.6rem, calc((50vw - 2 * var(--edge)) / 18), max(.9rem, calc((100vh - 23rem) / 16)));
   }
-  html { scroll-padding: 6.5rem 0 2rem; }
-  body { background: linear-gradient(90deg, var(--ground) 50%, var(--page) 50%); }
-  .top { position: fixed; display: grid; grid-template-columns: 50% minmax(0, 1fr) auto; padding: 0; background: var(--page); }
-  .outside .top { position: absolute; background: none; }
-  .mark { grid-area: 1 / 1; padding-left: var(--left); font-size: 1.35rem; }
-  .inside .mark { align-self: stretch; display: grid; align-items: center; justify-items: start; background: var(--ground); } /* the same edge as the table's */
-  .top nav { grid-area: 1 / 2; position: static; padding: 0; background: none; }
-  .top nav ul { max-width: 29rem; margin: 0 .6rem 0 0; padding: 0 0 0 calc(var(--pad) - clamp(.2rem, .52vw, .5rem)); }
-  .top nav a { min-height: 2.75rem; padding-inline: clamp(.2rem, .52vw, .5rem); font-size: clamp(.85rem, 1.42vw, 1rem); }
-  .top .look-switch { grid-area: 1 / 3; margin-right: var(--right); }
-  .saved { grid-area: 1 / 1; position: static; justify-self: end; margin-right: var(--edge); padding: .6rem 1.1rem; border-radius: 99rem; }
+  html { scroll-padding: 2rem 0; }
+  .outside .top { position: absolute; }
+  .mark { font-size: 1.35rem; }
+  .outside .page h1 { font-size: 2.7rem; }
+  .log-in h1 { font-size: 2.6rem; }
+  .person p { font-size: 1.25rem; }
 
-  .inside main { display: grid; grid-template-columns: 50% 50%; align-items: start; }
-  .stage { grid-area: 1 / 1; position: sticky; top: 0; height: 100vh; padding: var(--head) var(--edge) 2rem var(--left); }
-  .page { grid-area: 1 / 2; padding: calc(var(--head) + 1.3rem) var(--right) 0 var(--pad); }
-  .page > *, .end > * { max-width: 36rem; }
-  .page > * + * { margin-top: 3rem; }
-  .end { margin-left: 50%; padding: 3.4rem var(--right) 2.4rem var(--pad); }
-  .words h2 { font-size: 2.7rem; }
+  .inside { --table-wide: min(42%, 34rem); --u: min(2.6rem, calc((min(.42 * (100vw - var(--side) - 2 * var(--gap)), 34rem) - 3.6rem) / 18), max(.9rem, calc((100vh - 21rem) / 16))); padding-left: calc(var(--side) + env(safe-area-inset-left)); }
+  .inside .top { position: fixed; inset: 0 auto 0 0; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; width: calc(var(--side) + env(safe-area-inset-left)); height: auto; padding: 1rem .9rem .9rem calc(.9rem + env(safe-area-inset-left)); background: var(--page); box-shadow: 1px 0 0 #6f4e3726, 1rem 0 2.4rem -2rem #0006; }
+  .inside .mark { padding-left: .75rem; font-size: 1.7rem; }
+  .top nav { position: static; flex: 0 1 auto; min-height: 0; margin: .5rem -.9rem 0; padding: .3rem .9rem; overflow-y: auto; background: none; box-shadow: none; }
+  .top nav ul { display: grid; justify-content: stretch; gap: .25rem; max-width: none; margin: 0; padding: 0; }
+  .top nav .wide { display: block; }
+  .top nav a { display: flex; align-items: center; justify-content: flex-start; gap: .75rem; min-height: 2.9rem; padding: .35rem .9rem .35rem .4rem; border-radius: 99rem; font-size: 1rem; line-height: 1.2; }
+  .top nav .icon, .top nav [aria-current] .icon { box-sizing: border-box; flex: none; width: 2.1rem; height: 2.1rem; margin: 0; padding: .45rem; border-radius: 50%; background: var(--soften); color: var(--ink); box-shadow: 0 .1rem .3rem -.1rem #0005; }
+  .top nav a:hover { background: var(--desk); }
+  .top nav [aria-current], .top nav [aria-current]:hover { background: var(--paint); color: var(--page); box-shadow: inset 0 .09rem .05rem var(--shine), 0 .5rem 1rem -.45rem var(--glow); }
+  .inside .top .look-switch { margin-top: auto; padding-top: .5rem; }
+  .inside .top .look-switch summary { justify-content: center; border-radius: 99rem; background: var(--soften); box-shadow: inset 0 .1rem .05rem var(--shine-quiet), 0 .15rem 0 var(--lip-quiet); font-size: 1rem; font-weight: 600; }
+  .inside .look-panel { inset: auto auto calc(100% + .4rem) 0; width: 26rem; border: 0; box-shadow: 0 0 0 1px var(--tap), 0 2rem 4rem -1rem #000a; }
+  .saved { left: auto; right: 1.4rem; bottom: 1.4rem; padding: .7rem 1.2rem; border-radius: 99rem; }
 
-  .a-day .stage { grid-template: 'when all' auto 'count all' auto 'pour pour' auto 'status status' auto / calc(18 * var(--u) - 6.8rem) 5.8rem; align-content: center; column-gap: 1rem; }
+  .inside main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 var(--gap); align-items: start; width: 100%; max-width: 88rem; margin-inline: auto; padding: var(--gap) calc(var(--gap) + env(safe-area-inset-right)) 0 var(--gap); }
+  .inside .stage { padding: 1.5rem .6rem 1.3rem; border-radius: 0; background: none; }
+  .inside .page { padding: 0; }
+  .inside .page > *, .near > * { max-width: none; }
+  .inside .page > :not(.ways, .rows, .written-down), .rows > section, .written-down > :not(.quiet), .near { padding: 1.7rem 1.8rem 1.8rem; }
+  .inside .page > * + *, .inside .written-down > * + * { margin-top: 1.2rem; }
+  .inside .near { margin: 0; }
+  .end { width: 100%; max-width: 88rem; margin-inline: auto; padding: 2.4rem 2rem 2rem; }
+  .words h2 { font-size: 2.3rem; }
+
+  /* The days: something large on the table */
+  .inside:is(.a-day, .all-days, .a-week, .cover, .closing, .together) main { grid-template-columns: var(--table-wide) minmax(0, 1fr); }
+  .inside:is(.a-day, .all-days, .a-week, .cover, .closing, .together) .stage { position: sticky; top: var(--gap); min-height: min(calc(100vh - 2 * var(--gap)), 52rem); padding: 1.6rem 1.8rem 1.7rem; border-radius: 2rem; background: var(--table); box-shadow: var(--card); }
+  .a-day .stage { grid-template: 'when all' auto 'count all' auto 'pour pour' auto 'status status' auto / minmax(0, 1fr) 5.8rem; align-content: center; column-gap: 1rem; }
   .a-day .when h1, .a-week .when h1, .all-days .when h1 { font-size: 1.9rem; }
   .pour { margin-top: 1.6rem; }
+  .inside .pour-in { margin-inline: auto; }
   .all { width: 5.8rem; margin: 0; }
   .all .ring { stroke-width: .5; }
-
-  .all-days .stage, .a-week .stage, .cover .stage { display: grid; align-content: center; justify-items: start; }
-  .all-days .tiles { width: min(100%, 100vh - 17rem); margin-top: 1.6rem; }
-  .seven { --high: calc(3.5 * var(--u)); grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(100%, 20 * var(--u)); gap: 1.8rem 0; margin-top: 1.8rem; }
-  .cover .when h1 { font-size: min(3.6rem, 4.5vw, 9vh); }
-  .cover .tiles { width: min(100%, 100vh - 22rem); }
+  .all-days .stage, .a-week .stage, .cover .stage, .closing .stage, .together .stage { display: grid; align-content: center; }
+  .all-days .stage, .a-week .stage, .cover .stage { justify-items: start; }
+  .all-days { --table-wide: min(47%, 36rem); } /* so that a tile is large enough for a finger */
+  .all-days .tiles { width: min(100%, 100vh - 15rem); margin-top: 1.6rem; }
+  .seven { --high: calc(3.5 * var(--u)); grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; gap: 1.8rem 0; margin-top: 1.8rem; }
+  .cover .when h1 { font-size: min(3.2rem, 3.6vw, 9vh); }
+  .cover .tiles { width: min(100%, 100vh - 20rem); }
   .cover .page, .closing .page { align-self: center; }
-  .closing .stage { display: grid; align-content: center; }
   .closing .tiles { width: min(100%, 100vh - 9rem); }
-  .closing h1 { font-size: 3rem; }
-  .log-in h1 { font-size: 2.6rem; }
-  .outside .page h1 { font-size: 2.7rem; }
+  .closing h1 { font-size: 2.8rem; }
+  .two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.6rem; margin-top: 2rem; }
 
-  .together .stage { display: grid; align-content: center; } .two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.4rem; margin-top: 2.4rem; }
-  .contents .stage, .a-page .stage, .all-notes .stage, .settings .stage, .room .stage { padding-top: calc(var(--head) + 1.2rem); }
-  .contents h1, .a-page h1, .all-notes h1, .settings h1, .room h1 { font-size: min(3.3rem, 4.4vw); }
-  .when h1 + p { margin-top: .8rem; }
-  .parts ul { display: block; margin-top: 2rem; }
-
-  .person p { font-size: 1.25rem; }
+  /* The others: a large title, and the cards below it */
+  .contents h1, .a-page h1, .all-notes h1, .settings h1, .room h1 { font-size: 3rem; }
+  .when h1 + p { margin-top: .6rem; }
+  .a-page main { grid-template-columns: minmax(0, 1fr) 15.5rem; }
+  .a-page .stage { grid-column: 1 / -1; }
+  .near { position: sticky; top: var(--gap); }
+  .read > * { max-width: 44rem; }
+  .all-notes .stage { padding-bottom: .8rem; }
 }
-/* What anyone can open is a book as well, on a phone on its side too. */
+@media (min-width: 75rem) {
+  :root { --side: 17rem; --gap: 1.75rem; }
+  .settings .rows, .room:not(.together) .rows, .contents .page { display: grid; grid-template-columns: repeat(auto-fit, minmax(24rem, 1fr)); gap: 1.2rem; align-items: start; }
+  .settings .rows > * + *, .room:not(.together) .rows > * + *, .contents.inside .page > * + * { margin-top: 0; }
+}
+/* What anyone can open is like an open book, on a phone on its side too. */
 @media (min-width: 60rem), (min-width: 40rem) and (max-height: 30rem) {
   .outside { background: linear-gradient(90deg, var(--ground) 50%, var(--page) 50%); }
   .log-in main, .message main, .door main { position: relative; display: grid; align-content: center; min-height: 100vh; padding: calc(var(--head) + .5rem) var(--right) 2rem calc(50% + var(--pad)); }
@@ -677,23 +712,17 @@ h1 em[translate=no] { display: block; font-size: min(1em, 9.8vw); white-space: n
   .message .stage .tiles, .door:not(.log-in) .stage .tiles { width: min(100%, 60vh); }
   .outside .page { grid-area: auto; padding: 0; }
 }
-/* The pages that belong together stand at the foot of the table, if the window is high enough for them and the title. */
-@media (min-width: 60rem) and (min-height: 44rem) {
-  .near { grid-area: 1 / 1; align-self: end; position: sticky; bottom: 0; padding: 0 var(--edge) 2.2rem var(--left); }
-}
-@media (min-width: 60rem) and (max-height: 43.99rem) { .near { grid-area: 2 / 2; padding: 3rem var(--right) 0 var(--pad); } }
 /* A low window can't hold the whole table, which then goes away with the page. */
-@media (min-width: 60rem) and (max-height: 37rem) { .inside .stage { position: static; height: auto; min-height: 100vh; } }
-
-/* With room for every way in the menu */
-@media (min-width: 82rem) {
-  .top nav .wide { display: block; }
-  .top nav ul { max-width: 38rem; }
-  .top nav a { padding-inline: clamp(.2rem, .42vw, .5rem); font-size: clamp(.875rem, 1.04vw, 1rem); }
-}
+@media (min-width: 60rem) and (max-height: 37rem) { .inside .stage.stage.stage.stage { position: static; } }
 
 /* A very large screen is looked at from further away. */
 @media (min-width: 130rem) { html { font-size: 125%; } }
+
+/* The tables of the books need all the width of a small phone. */
+@media (max-width: 23.5rem) {
+  .inside .page { padding-inline: .35rem; } .near { margin-inline: .35rem; }
+  .inside .page > :not(.ways, .rows, .written-down), .rows > section, .written-down > :not(.quiet), .near { padding-inline: .9rem; }
+}
 
 /* A window narrower than any phone, or a phone with letters twice as large: everything stands below the other, and the
    menu goes up to the name, all of it in view. */
@@ -711,6 +740,8 @@ h1 em[translate=no] { display: block; font-size: min(1em, 9.8vw); white-space: n
   .look-colours { grid-template-columns: minmax(0, 1fr); }
   .look-colours button:nth-child(n) { border-radius: 99rem; }
 
+  .inside .page { padding-inline: .4rem; } .near { margin-inline: .4rem; }
+  .inside .page > :not(.ways, .rows, .written-down), .rows > section, .written-down > :not(.quiet), .near { padding: 1.1rem .7rem 1.2rem; border-radius: 1.2rem; }
   .a-day .stage { display: block; }
   .all { display: block; margin-top: 1rem; }
   .thing, .switch, .pair { grid-template-columns: minmax(0, 1fr); }

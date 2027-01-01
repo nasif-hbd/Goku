@@ -6,10 +6,10 @@ import { becomes, box, chosen, expect, isOn, noteOf, open, PASSWORD, phone, save
 
 /** The looks: the name on the button, its own style, and the colour of a page and of the phone's own bar, by day and at night. */
 const LOOKS = {
-  pine: { name: 'Pine', css: 'pine.css', light: ['rgb(243, 245, 255)', '#f3f5ff'], dark: ['rgb(11, 12, 34)', '#0b0c22'] },
-  garden: { name: 'Garden', css: 'app.css', light: ['rgb(247, 247, 243)', '#f7f7f3'], dark: ['rgb(27, 29, 37)', '#1b1d25'] },
-  dahlia: { name: 'Dahlia', css: 'dahlia.css', light: ['rgb(255, 246, 250)', '#fff6fa'], dark: ['rgb(25, 10, 29)', '#190a1d'] },
-  coffee: { name: 'Coffee', css: 'coffee.css', light: ['rgb(255, 255, 255)', '#e0cfb8'], dark: ['rgb(0, 0, 0)', '#3b2a1e'] },
+  pine: { name: 'Pine', css: 'pine.css', light: ['rgb(243, 245, 255)', '#f3f5ff'], dark: ['rgb(10, 10, 11)', '#0a0a0b'] },
+  garden: { name: 'Garden', css: 'app.css', light: ['rgb(247, 247, 243)', '#f7f7f3'], dark: ['rgb(14, 14, 14)', '#0e0e0e'] },
+  dahlia: { name: 'Dahlia', css: 'dahlia.css', light: ['rgb(255, 246, 250)', '#fff6fa'], dark: ['rgb(12, 10, 11)', '#0c0a0b'] },
+  coffee: { name: 'Coffee', css: 'coffee.css', light: ['rgb(245, 238, 228)', '#e6d5bd'], dark: ['rgb(11, 10, 9)', '#241b15'] },
 };
 
 const opener = (page) => page.getByRole('banner').locator('summary');

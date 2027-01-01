@@ -1,5 +1,5 @@
-// The third look, Coffee, in a real browser: its menu, the number that fills, the table that stays beside the words like
-// the left page of an open book, and what high contrast makes of it. What windows of every size make of its pages is in
+// The third look, Coffee, in a real browser: its menu, the number that fills, the table that stays beside the words,
+// and what high contrast makes of it. What windows of every size make of its pages is in
 // browser-windows.test.js.
 
 import assert from 'node:assert/strict';
@@ -12,7 +12,7 @@ const menuOf = (page) => page.getByRole('navigation', { name: 'Menu' });
 
 // Around every page
 
-test('all of the menu is in view: at the foot of a phone however far one reads, at the top of a wide window', async () => {
+test('all of the menu is in view: at the foot of a phone however far one reads, at the left of a wide window', async () => {
   for (const who of ['his', 'her']) {
     const page = await open(await phone(who, STILL), '/day/9');
     for (const [width, height] of [[320, 568], [390, 844], [430, 932], [667, 375], [820, 1180], [960, 476], [1024, 640], [1366, 599]]) {
@@ -27,15 +27,32 @@ test('all of the menu is in view: at the foot of a phone however far one reads, 
           });
         }, down);
         const where = `${who} at ${width} × ${height}, ${down}`;
-        assert.equal(links.length, width >= 1312 ? 8 : 6, `${where}: the week and the companion only where there is room`);
-        assert.ok(width >= 960 ? bar.top >= 0 && bar.bottom < 100 : Math.abs(bar.bottom - height) < 1, `${where}: the menu is at ${bar.top} to ${bar.bottom}`);
+        const isWide = width >= 960;
+        assert.equal(links.length, isWide ? (who === 'her' ? 11 : 10) : 6, `${where}: every way where there is room`);
+        assert.ok(isWide ? bar.left >= 0 && bar.right < 280 && bar.bottom <= height : Math.abs(bar.bottom - height) < 1, `${where}: the menu is at ${bar.top} to ${bar.bottom}`);
+        if (isWide) {
+          assert.ok(links.every(({ top, bottom }) => bottom - top >= 44), `${where}: large enough for a finger`);
+          assert.ok(links.every(({ left, right }) => left === links[0].left && right === links[0].right), `${where}: one below the other`);
+          continue; // in a low window the menu can be scrolled, see the next test
+        }
         for (const [i, { left, right, bottom, onTop }] of links.entries()) {
-          assert.ok(onTop && left >= 0 && right <= width && bottom <= height, `${where}: entry ${i + 1}`);
+          assert.ok(onTop && left >= 0 && right <= width && bottom <= height + 0.5, `${where}: entry ${i + 1}`);
           assert.ok(!i || left >= links[i - 1].right - 1, `${where}: entries ${i} and ${i + 1} lie on top of each other`);
         }
       }
     }
   }
+});
+
+test('beside a page in a low window every entry of the menu can be reached, and the one of this page is in view', async () => {
+  const page = await open(await phone('her', { ...LAPTOP, ...STILL, viewport: { width: 1093, height: 420 } }), '/settings');
+  await expect(menuOf(page).getByRole('link', { name: 'Settings' })).toBeInViewport({ ratio: 1 });
+  const hidden = await menuOf(page).evaluate((nav) => [...nav.querySelectorAll('a')].filter((a) => {
+    a.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    const { left, top, bottom } = a.getBoundingClientRect();
+    return !a.contains(document.elementFromPoint(left + 40, (top + bottom) / 2));
+  }).map((a) => a.textContent));
+  assert.deepEqual(hidden, []);
 });
 
 test('the menu leads on, and stays where it is while the page changes', async () => {
@@ -72,7 +89,7 @@ test('a small label says that what was just tapped is saved, and goes; that some
       await expect(one.locator('.saved')).toHaveText('Not saved yet');
       await expect(one.locator('.saved')).toBeInViewport({ ratio: 1 });
       const [mark, bar] = await Promise.all([one.locator('.saved'), menuOf(one)].map((part) => part.boundingBox()));
-      assert.ok(mark.y + mark.height <= bar.y + 1 || mark.x + mark.width <= bar.x + 1, 'it stands on the menu or before it');
+      assert.ok(mark.y + mark.height <= bar.y + 1 || mark.x >= bar.x + bar.width, 'it stands above the menu or beside it');
     }
     await context.unrouteAll();
     await turn(page, 'visible');
@@ -176,37 +193,13 @@ test('on a laptop the table stays while the words beside it are read, and in a l
   await page.mouse.wheel(0, 400);
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(200);
   assert.deepEqual(await lookAt('.pour'), before);
-  assert.ok(before.right <= 683 && (await lookAt('.words')).left >= 683, 'the table on the left half, the words on the right');
+  assert.ok(before.left > 272 && before.right < (await lookAt('.words')).left, 'the menu, the table, and the words beside it');
 
   // The number would be too small in a window as low as this one, so the table goes away with the page.
   await page.setViewportSize({ width: 1093, height: 480 });
   await page.evaluate(() => scrollTo(0, 0));
   await page.locator('.pour .label').scrollIntoViewIfNeeded();
   await expect(page.locator('.pour .label')).toBeInViewport({ ratio: 1 });
-});
-
-test('what goes up under the bar at the top of a wide window can’t be seen or tapped there', async () => {
-  const page = await open(await phone('her', { ...LAPTOP, ...STILL, viewport: { width: 1093, height: 480 } }), '/flower');
-  const through = await page.evaluate(() => {
-    const bar = document.querySelector('.top');
-    const { height } = bar.getBoundingClientRect();
-    const found = new Set();
-    for (let y = 0; y < document.documentElement.scrollHeight - innerHeight; y += 60) {
-      scrollTo({ top: y, behavior: 'instant' });
-      for (let x = 10; x < innerWidth - 20; x += 20) for (const at of [10, height / 2, height - 5]) {
-        const over = document.elementFromPoint(x, at);
-        if (!bar.contains(over)) found.add(over.outerHTML.slice(0, 60));
-      }
-    }
-    return [...found];
-  });
-  assert.deepEqual(through, []);
-  const [colour, image] = await page.locator('.top').evaluate((bar) => {
-    const { backgroundColor, backgroundImage } = getComputedStyle(bar);
-    return [backgroundColor, backgroundImage];
-  });
-  assert.equal(colour, 'rgb(255, 255, 255)');
-  assert.doesNotMatch(image, /transparent|, 0\)/);
 });
 
 test('the first page and the login have their button in view on a laptop, and the two numbers are equally large', async () => {
