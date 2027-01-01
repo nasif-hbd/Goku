@@ -763,8 +763,8 @@ summary::-webkit-details-marker { display: none; }
 .moon > b { display: block; margin-bottom: .4rem; }
 .moon p { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .2rem 0; margin: 0; max-width: none; text-align: center; font-size: .8125rem; font-variant-numeric: tabular-nums; }
 .nights span { width: 2rem; max-width: 100%; margin-inline: auto; border: .1rem solid transparent; border-radius: 50%; line-height: 1.8rem; }
-.nights .red, .key .red::before { background: var(--lit); color: var(--on-lit); font-weight: 700; }
-.nights .due, .key .due::before { border: .1rem dashed var(--lit); }
+.nights .red, .key .red::before { background: var(--fill); color: var(--on-fill); font-weight: 700; }
+.nights .due, .key .due::before { border: .1rem dashed var(--fill); }
 .nights .now, .key .now::before { box-shadow: 0 0 0 .12rem var(--card), 0 0 0 .25rem var(--text); font-weight: 700; }
 .from-2 { grid-column-start: 2; } .from-3 { grid-column-start: 3; } .from-4 { grid-column-start: 4; } .from-5 { grid-column-start: 5; } .from-6 { grid-column-start: 6; } .from-7 { grid-column-start: 7; }
 .moons + .key { justify-content: flex-start; font-size: .8125rem; } .moons + .key span::before { border-radius: 50%; }
