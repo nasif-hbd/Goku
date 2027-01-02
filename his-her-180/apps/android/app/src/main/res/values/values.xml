@@ -1,11 +1,21 @@
 <resources>
   <string name="name" translatable="false">Holy Glow Up</string>
-  <string name="asset_statements" translatable="false">
-    [{ \"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": { \"namespace\": \"web\", \"site\": \"https://180.ylarena.online\" } }]
-  </string>
-  <!-- The grounds of the site's first look, by day and by night. -->
-  <color name="light">#f3f5ff</color>
-  <color name="dark">#0a0a0b</color>
-  <color name="ground">@color/light</color>
-  <style name="App" parent="@android:style/Theme.Translucent.NoTitleBar" />
+  <string name="offline">There’s no connection</string>
+  <string name="offline_more">Your days and notes are safe. The app goes on by itself once you’re online again.</string>
+  <string name="unsafe">This connection isn’t safe</string>
+  <string name="unsafe_more">So nothing was opened. Check that the date and time of this device are right, or try another network.</string>
+  <string name="broken">The page stopped working</string>
+  <string name="broken_more">If it happens again, open the Play Store and update “Android System WebView” and “Chrome”.</string>
+  <string name="again">Try again</string>
+  <string name="saved">Saved in Downloads</string>
+  <string name="not_saved">Not saved. There may be no room left on this device.</string>
+  <string name="channel">Water</string>
+  <string name="channel_more">When it’s time for a glass of water</string>
+  <color name="icon_ground">#000000</color>
+  <style name="App" parent="@android:style/Theme.DeviceDefault.DayNight">
+    <item name="android:windowNoTitle">true</item>
+    <item name="android:windowActionBar">false</item>
+    <item name="android:windowSplashScreenBackground">@color/icon_ground</item>
+    <item name="android:windowSplashScreenAnimatedIcon">@drawable/icon</item>
+  </style>
 </resources>

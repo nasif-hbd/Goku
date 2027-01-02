@@ -4,7 +4,7 @@
 // After a tap the site answers with that part of the page as it is now, and this puts it in its place. Every glass, ritual
 // and question has a name of its own. If an answer gets lost, the next tap uses the same one, so nothing counts twice.
 
-import { failed, lineAfter, link, notSaved, post, record, refresh, say, tellBar } from './record.js';
+import { app, failed, lineAfter, link, notSaved, planForApp, post, record, refresh, say, tellApp, tellBar } from './record.js';
 
 /** Twenty letters and digits. */
 const newName = () => [...crypto.getRandomValues(new Uint8Array(10))].map((byte) => byte.toString(36).padStart(2, '0')).join('');
@@ -185,6 +185,7 @@ const FORMS = {
     if (status !== 200) return notSaved(status);
     fill(partOf('times'), insideOf(html));
     settle(form);
+    tellApp();
     return ['Saved'];
   },
   async amounts(form) {
@@ -341,7 +342,7 @@ function startTimer(tapped) {
   };
 }
 
-// Reminders. public/reminders.js shows them, also while the site is closed.
+// Reminders. public/reminders.js shows them, also while the site is closed. In the Android app, the app does.
 
 const switchOf = document.querySelector('[data-do=remind]');
 const bytesOf = (key) => Uint8Array.from(atob(key.replaceAll('-', '+').replaceAll('_', '/')), (letter) => letter.charCodeAt(0));
@@ -358,7 +359,27 @@ function shown(on) {
   switchOf.querySelector('span').textContent = on ? 'Turn off for this device' : 'Turn on for this device';
 }
 
+/** Asks the Android app to remind. It asks the person first, and then says how that ended. */
+async function turnOnInApp() {
+  const plan = await planForApp();
+  if (!plan) return notSaved(0);
+  const answered = new Promise((done) => { addEventListener('app-reminders', ({ detail }) => done(detail), { once: true }); });
+  app.remind(plan);
+  return {
+    on: ['Reminders are on. A first one shows you what they look like.'],
+    off: ['Reminders are off, as the app wasn’t allowed to show any.'],
+    settings: ['Allow notifications for Holy Glow Up in the settings that have opened, then come back.'],
+  }[await answered];
+}
+/** Shows how things stand. That can also change in the device's settings, while this page is open. */
+function lookInApp() {
+  const stand = app.reminders(document.body.dataset.who);
+  shown(stand === 'on');
+  explain(stand === 'blocked' ? 'app' : null);
+}
+
 async function turnOn() {
+  if (app) return turnOnInApp();
   if (await Notification.requestPermission() !== 'granted') {
     if (Notification.permission === 'denied') explain('blocked');
     return ['Reminders are off, as this browser wasn’t allowed to show any.'];
@@ -378,6 +399,11 @@ async function turnOn() {
 }
 
 async function turnOff() {
+  if (app) {
+    app.stopReminders();
+    lookInApp();
+    return ['Reminders are off on this device.'];
+  }
   const subscription = await registered();
   if (subscription) {
     const { status } = await post('/api/reminders/off', { endpoint: subscription.endpoint });
@@ -400,7 +426,11 @@ async function remind(tapped) {
   tapped.removeAttribute('aria-busy');
 }
 
-if (switchOf) {
+if (switchOf && app) {
+  switchOf.disabled = false; // it needs no key
+  lookInApp();
+  for (const event of ['app-reminders', 'visibilitychange']) addEventListener(event, lookInApp);
+} else if (switchOf) {
   const isApple = 'standalone' in navigator && !navigator.standalone && navigator.maxTouchPoints > 0; // in Safari on an iPhone, not from its Home Screen
   if (!canRemind) {
     explain(isApple ? 'home' : 'never');
@@ -414,3 +444,4 @@ if (switchOf) {
 }
 // "I drank a glass", tapped on a reminder while this page is open.
 navigator.serviceWorker?.addEventListener('message', refresh);
+addEventListener('app-drunk', refresh);

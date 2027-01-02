@@ -5,7 +5,7 @@
 // reminder that has become due since, once.
 
 import { digest } from './accounts.js';
-import { BANGLADESH_MS } from './calendar.js';
+import { BANGLADESH_MS, DAYS, startOfDay } from './calendar.js';
 import { courseOf, startOf } from './course.js';
 import { drawers } from './drawers.js';
 import { NO_WAY_ON, reply } from './http.js';
@@ -168,5 +168,14 @@ async function look(context) {
   return reply(200, { on: row !== null });
 }
 
+/** What the Android app goes by. It reminds by itself: see Reminders.java in apps/android, which says what this is. */
+async function planned({ env, course, me }) {
+  return reply(200, {
+    who: me.who, times: timesOf(await planOf(env, me.who)),
+    pauses: course.pauses.map(([from, to]) => [startOfDay(from), to === null ? null : startOfDay(to)]),
+    days: [startOfDay(course.realDay(1)), startOfDay(course.realDay(DAYS) + 1)],
+  });
+}
+
 /** Requests that need a login; handlers get it as `me`. */
-export const members = { '/api/reminders': on, '/api/reminders/off': off, '/api/reminders/look': look };
+export const members = { '/api/reminders/plan': planned, '/api/reminders': on, '/api/reminders/off': off, '/api/reminders/look': look };

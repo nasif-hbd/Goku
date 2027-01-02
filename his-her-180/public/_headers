@@ -8,5 +8,8 @@
 /icons/*
   Cache-Control: public, max-age=604800
 
+/holy-glow-up.apk
+  Content-Type: application/vnd.android.package-archive
+
 /manifest.json
   Cache-Control: public, max-age=86400

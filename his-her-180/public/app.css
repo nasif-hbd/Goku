@@ -686,6 +686,7 @@ form .button { margin-top: 1.3rem; }
 form .status:not(:empty) { margin-top: 1rem; padding: .75rem .95rem; border-radius: 1rem; background: var(--rose); color: var(--text); }
 fieldset { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; border: 0; }
 legend { margin-bottom: .5rem; font-size: .875rem; font-weight: 700; white-space: nowrap; }
+.pick.his { grid-area: 1 / 1; } .pick.her { grid-area: 1 / 2; }
 form .pick { position: relative; margin: 0; }
 .pick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .pick > span { display: flex; flex-direction: column; align-items: center; overflow: hidden; border: 1px solid var(--tap); border-radius: 1.4rem; background: var(--ground); }
@@ -796,7 +797,7 @@ summary::-webkit-details-marker { display: none; }
 form .small { margin-top: .7rem; }
 form select, form textarea { display: block; width: 100%; margin-top: .4rem; border: 1px solid var(--tap); border-radius: 1.3rem; background: var(--ground); font: inherit; font-size: 1rem; color: inherit; box-shadow: var(--sunk); }
 /* An arrow of its own, because the browser's sits right at the edge. It's two lines, drawn as gradients. */
-form select { min-height: 3.1rem; padding: .5rem 2.6rem .5rem 1.25rem; border-radius: 99rem; appearance: none; background-image: linear-gradient(45deg, transparent 44%, currentColor 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, currentColor 44% 56%, transparent 56%);
+form select { min-height: 3.1rem; padding: .5rem 2.6rem .5rem 1.25rem; border-radius: 99rem; overflow: hidden; text-overflow: ellipsis; appearance: none; background-image: linear-gradient(45deg, transparent 44%, currentColor 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, currentColor 44% 56%, transparent 56%);
   background-size: .4rem .4rem; background-position: right calc(1.25rem + .4rem) center, right 1.25rem center; background-repeat: no-repeat; }
 form textarea { min-height: 7rem; padding: .85rem 1rem; line-height: 1.7; resize: none; field-sizing: content; }
 form textarea:focus-visible, form select:focus-visible { outline-offset: 1px; }

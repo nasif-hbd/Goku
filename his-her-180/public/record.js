@@ -531,6 +531,7 @@ if (who) {
 
 /** Removes what shows reminders in this browser, but for the script at the address `but`. */
 async function stopReminders(but) {
+  if (!but) window.HolyGlowUp?.stopReminders(); // the Android app
   const workers = await navigator.serviceWorker?.getRegistrations().catch(() => []) ?? []; // a browser that keeps nothing for this site has none
   for (const worker of workers) {
     const { scriptURL } = worker.active ?? worker.waiting ?? worker.installing ?? {};
@@ -539,6 +540,23 @@ async function stopReminders(but) {
     await worker.unregister();
   }
 }
+
+// Inside the Android app: what it goes by may have changed on this page or on another device.
+
+/** Whether the page is open in the Android app, which reminds by itself. See apps/android. */
+export const app = window.HolyGlowUp;
+if (app) for (const part of document.querySelectorAll('[data-browser]')) part.hidden = true; // what only browsers need
+
+/** What the Android app needs to remind somebody, or null. */
+export async function planForApp() {
+  const { status, ...plan } = await post('/api/reminders/plan');
+  return status === 200 ? JSON.stringify(plan) : null;
+}
+export async function tellApp() {
+  const plan = app && who && app.reminders(who) !== 'off' && await planForApp();
+  if (plan) app.plan(plan);
+}
+tellApp();
 
 // The app that was at this address before left one of its own. public/reminders.js is this site's.
 stopReminders('/reminders.js');

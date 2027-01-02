@@ -128,25 +128,35 @@ as the key is a free one. Your notes and your notebook are never sent.
 
 ## 7. Put it on phones, tablets and PCs as an app, if you like
 
-Both apps open https://180.ylarena.online in a window of their own, without an address
-bar. Everything stays on the site, so a day coloured in on the phone is there on the PC
-too. Do step 3 with the newest zip first: the site has to say that the Android app is its
-own.
+Both apps show https://180.ylarena.online in a window of their own, without an address bar.
+Everything stays on the site, so a day coloured in on the phone is there on the PC too.
 
-**Android phone or tablet**, Android 7 or newer, with Chrome or another usual browser.
-Send `holy-glow-up.apk` to the device and open it there. Android asks whether the app that
-you opened it from may install others. Allow that, and choose **Install**. If Play Protect
-says that it doesn't know the app, choose **More details**, then **Install anyway**.
+**Android phone or tablet**, Android 12 or newer. The app is complete by itself: it needs no
+Chrome, and reminds you to drink without the clock of step 5. Do step 3 with the newest zip
+first, as the site has to know the app.
 
-If the phone says "The app wasn't installed", it blocks the file. From January 2027 on, Android
-does that with more and more apps whose maker isn't registered with Google. Then there are two
-other ways:
+1. If there is an older Holy Glow Up or his & her 180 on the device, remove it.
+2. Open https://180.ylarena.online/holy-glow-up.apk in Chrome on the device. That downloads the
+   app. Its link is also in **Settings** on the site.
+3. Open the file from Chrome's downloads. Android asks whether Chrome may install apps. Tap
+   **Settings**, not **Cancel**, and switch on **Allow from this source**. If Android doesn't go on
+   by itself, go back and open the file again.
+4. Tap **Install**. If Play Protect says that it doesn't know the app, choose **More details**,
+   then **Install anyway**.
 
-- **From a PC, over a USB cable.** Android allows apps that come this way. Extract
-  `holy-glow-up-phone-from-pc.zip` on the PC, double-click `install-on-phone` in it, and do what
-  its window says. It gets a tool from Google for this.
-- **From Chrome, without any file.** Open https://180.ylarena.online in Chrome on the phone.
-  Choose the three dots at the top right, then **Add to home screen**, then **Install**.
+If the device still says that the app wasn't installed, allow it there by hand and do step 3
+again. The setting is called **Install unknown apps**. Look for that in the search of the
+Settings app, choose the app that you open the file from, such as Chrome or Files, and switch
+it on. On a Xiaomi it's under **Security & privacy**, **More security & privacy**, **Special
+permissions**.
+
+A cable is the other way, as Google asks less of apps that come through one. Extract
+`holy-glow-up-phone-from-pc.zip` on a PC, double-click `install-on-phone` in it, and do what its
+window says. It gets a tool from Google for this.
+
+Some phones stop apps that haven't been open for a while, above all those from vivo and Xiaomi.
+If reminders stay away, open the phone's settings for Holy Glow Up, allow **Autostart**, and set
+its battery use to **No restrictions**.
 
 **PC**, Windows 10 or 11. Open `holy-glow-up-pc-setup.zip` and double-click `holy-glow-up-setup.exe`
 in it. Windows may say that it protected your PC, as it doesn't know who made the program.

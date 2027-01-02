@@ -50,9 +50,9 @@ const steps = (origin) => html`<details class="how"><summary>How to make it tick
 
 /** Whether reminders can come at all. They can’t while nothing tells the site what time it is. */
 function clockLine({ now, origin }, ticked) {
-  if (ticked && now - ticked < TICKING) return html`<p class="small ticks">The site’s clock is ticking, so they come on time.</p>`;
+  if (ticked && now - ticked < TICKING) return html`<p class="small ticks" data-browser>The site’s clock is ticking, so they come on time.</p>`;
   const since = ticked && new Date(ticked + BANGLADESH_MS).toISOString().slice(11, 16).replace(/^0/, '');
-  return html`<div class="stands"><p><b>${ticked ? `The site’s clock hasn’t ticked since ${since} on ${dateOf(today(ticked)).long}.` : 'Nothing makes the site’s clock tick yet.'}</b> Until something does, you can turn reminders on, but none will come at its time.</p>
+  return html`<div class="stands" data-browser><p><b>${ticked ? `The site’s clock hasn’t ticked since ${since} on ${dateOf(today(ticked)).long}.` : 'Nothing makes the site’s clock tick yet.'}</b> Until something does, you can turn reminders on, but none will come at its time.</p>
 ${steps(origin)}</div>`;
 }
 
@@ -62,6 +62,7 @@ function reminders(context, plan, key, ticked) {
 <p class="status" role="status"></p>
 <p class="small" data-when="home" hidden>On an iPhone or iPad, reminders only work from the Home Screen. Tap <b>Share</b>, then <b>Add to Home Screen</b>. Open the site from there, log in, and come back to this page.</p>
 <p class="small" data-when="blocked" hidden>This browser blocks notifications from this site. Allow them in the browser’s settings for the site, then load this page again.</p>
+<p class="small" data-when="app" hidden>Your device shows no notifications from Holy Glow Up. Tap the button, and allow them in the settings that open.</p>
 <p class="small" data-when="never" hidden>This browser can’t show reminders. Try another one, such as Chrome, Edge, Firefox or Samsung Internet.</p>
 <p class="small">Each phone and computer is turned on by itself. A reminder only says that it’s time to drink, and nothing about you.</p>
 ${clockLine(context, ticked)}

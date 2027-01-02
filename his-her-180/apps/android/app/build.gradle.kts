@@ -3,17 +3,17 @@ plugins { id("com.android.application") version "8.13.2" }
 val site = "180.ylarena.online"
 
 android {
-  namespace = "online.ylarena.hisher180"
+  namespace = "online.ylarena.holyglowup"
   compileSdk = 36
   defaultConfig {
-    applicationId = "online.ylarena.hisher180" // public/.well-known/assetlinks.json names it too
-    minSdk = 24 // Android 7
-    targetSdk = 36
-    versionCode = 3 // one more for every version that is handed out
-    versionName = "1.2"
-    resValue("string", "site", "https://$site")
-    manifestPlaceholders["site"] = site
+    applicationId = "online.ylarena.holyglowup"
+    minSdk = 31 // Android 12
+    targetSdk = 34 // Android 14
+    versionCode = 1 // one more for every version that is handed out
+    versionName = "2.0"
+    buildConfigField("String", "SITE", "\"https://$site\"")
   }
+  buildFeatures { buildConfig = true }
   // build.mjs beside this says where the key is. Without it the app isn't signed, and no device installs it.
   val key = System.getenv("APP_KEY")
   if (key != null) signingConfigs.create("own") {
@@ -27,15 +27,15 @@ android {
     enableV3Signing = true
   }
   buildTypes {
-    release {
-      isMinifyEnabled = true
-      isShrinkResources = true
-      proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-      signingConfig = signingConfigs.findByName("own")
+    release { signingConfig = signingConfigs.findByName("own") }
+    // The same app for trying it out on an emulated device, with a copy of the site: see src/trial.
+    create("trial") {
+      initWith(getByName("release"))
+      isDebuggable = true
+      matchingFallbacks += "release"
     }
   }
   compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
   dependenciesInfo { includeInApk = false; includeInBundle = false }
+  lint { disable += "OldTargetApi" }
 }
-
-dependencies { implementation("com.google.androidbrowserhelper:androidbrowserhelper:2.8.0") }

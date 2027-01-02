@@ -22,6 +22,9 @@ export function today(ms) {
   return Math.floor((ms + BANGLADESH_MS - DAY_ONE) / DAY_MS) + 1;
 }
 
+/** The moment at which a day begins in Bangladesh. */
+export const startOfDay = (day) => DAY_ONE + (day - 1) * DAY_MS - BANGLADESH_MS;
+
 export function dateOf(day) {
   const d = new Date(DAY_ONE + (day - 1) * DAY_MS);
   const weekday = WEEKDAYS[d.getUTCDay()];

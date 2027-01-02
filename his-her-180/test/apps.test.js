@@ -5,32 +5,15 @@ import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { SITE } from '../scripts/cloudflare.mjs';
 import { NAME } from '../src/document.js';
-import { startApi } from './helpers.js';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const host = new URL(SITE).host;
-
-test('the site says that the Android app is its own, to anyone who asks', async () => {
-  const api = await startApi();
-  try {
-    const response = await api.get('/.well-known/assetlinks.json', { site: SITE });
-    assert.deepEqual([response.status, response.headers.get('Content-Type')], [200, 'application/json']);
-    const [{ relation, target }, ...others] = await response.json();
-    assert.deepEqual(others, []);
-    assert.deepEqual(relation, ['delegate_permission/common.handle_all_urls']);
-    assert.equal(target.package_name, /applicationId = "([\w.]+)"/.exec(read('apps/android/app/build.gradle.kts'))[1]);
-    for (const print of target.sha256_cert_fingerprints) assert.match(print, /^[\dA-F]{2}(:[\dA-F]{2}){31}$/);
-  } finally {
-    await api.stop();
-  }
-});
 
 test('both apps open the page of today, on this site', () => {
   const { start_url: start } = JSON.parse(read('public/manifest.json'));
   assert.ok(read('apps/windows/main.c').includes(`#define SITE L"${SITE}${start}"`));
   assert.ok(read('apps/android/app/build.gradle.kts').includes(`val site = "${host}"`));
-  assert.ok(read('apps/android/app/src/main/AndroidManifest.xml').includes(`android:value="https://\${site}${start}"`));
-  assert.ok(read('apps/android/app/src/main/res/values/values.xml').includes(`\\"site\\": \\"${SITE}\\"`));
+  assert.ok(read('apps/android/app/src/main/java/online/ylarena/holyglowup/MainActivity.java').includes(`"${start}"`));
 });
 
 test('the site and both apps have one name', () => {
@@ -49,5 +32,12 @@ test('every icon that is named is there', () => {
 
 test('what installs the Android app from a PC looks for the file that is built', () => {
   assert.ok(read('apps/android/from-pc/install-on-phone.cmd').includes('set "APK=%~dp0holy-glow-up.apk"\r\n'));
-  assert.ok(read('apps/android/build.mjs').includes("join(here, 'holy-glow-up.apk')"));
+  assert.ok(read('apps/android/build.mjs').includes('public/holy-glow-up.apk'));
+});
+
+test('the Android app is for Android 12 and newer, and needs no other app', () => {
+  const gradle = read('apps/android/app/build.gradle.kts');
+  assert.match(gradle, /minSdk = 31\b/);
+  assert.doesNotMatch(gradle, /implementation\(/, 'nobody else’s code is in it');
+  assert.doesNotMatch(read('apps/android/app/src/main/AndroidManifest.xml'), /<queries|trusted/i);
 });

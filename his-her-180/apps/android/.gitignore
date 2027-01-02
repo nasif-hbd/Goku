@@ -1,5 +1,5 @@
 build/
 .gradle/
 local.properties
-*.apk
 *.zip
+app/src/trial/res/raw/

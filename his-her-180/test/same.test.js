@@ -389,6 +389,8 @@ test('the styles keep clear of what old browsers get wrong', () => {
     assert.doesNotMatch(style.replace(/^@supports \(scrollbar-gutter: stable\) \{.*\}$/gm, ''), /overflow(?:-[xy])?: *clip/, name);
     // Safari before 16.4 draws outlines with square corners. They are only for the focus.
     for (const [, selector] of style.matchAll(/([^{}]*)\{[^{}]*outline: (?!none|0)[^{}]*\}/g)) assert.match(selector, /:focus|forced|\[aria-current\]/, `${name}: ${selector.trim()}`);
+    // Chrome 91 counts the line above the two books as a cell, and moves them along. So each has its place, unless nothing stands above.
+    if (/^legend \{/m.test(style)) assert.match(style, /^\.pick\.his \{ grid-area: 1 \/ 1; \} \.pick\.her \{ grid-area: 1 \/ 2; \}$/m, name);
     // These need Safari 16 to 17.5, which older iPhones never get.
     assert.doesNotMatch(style, /subgrid|color-mix|@container|&:|light-dark|@scope/, name);
   }

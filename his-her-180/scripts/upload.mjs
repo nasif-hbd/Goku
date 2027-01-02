@@ -38,6 +38,7 @@ function unseal(key, about, sealed) {
 const TYPES = {
   '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json',
   '.txt': 'text/plain; charset=utf-8', '.woff2': 'font/woff2', '.png': 'image/png', '.svg': 'image/svg+xml',
+  '.apk': 'application/vnd.android.package-archive',
 };
 
 /** Everything in public/, with what Cloudflare sends along with it: its own headers and the ones in public/_headers. */

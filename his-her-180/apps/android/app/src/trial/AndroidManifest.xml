@@ -1,0 +1,4 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Trusts a certificate beside this, which whoever tries the app out puts there. The app that people get does not. -->
+  <application android:networkSecurityConfig="@xml/net" />
+</manifest>

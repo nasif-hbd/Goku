@@ -48,6 +48,10 @@ ${cycleSwitch(who, cycle)}
 <h2>Water reminders</h2>
 <p>A short message when it’s time to drink, on the phones and computers you choose.</p>
 <div class="buttons"><a class="button quiet" href="/water#reminders">${icon('bell')}Set up reminders</a></div></section>
+<section class="card" data-browser><p class="caps">On your phone or tablet</p>
+<h2>The Android app</h2>
+<p>For Android 12 or newer. It has a window of its own, and reminds you to drink by itself.</p>
+<div class="buttons"><a class="button quiet" href="/holy-glow-up.apk" download>${icon('file')}Get the Android app</a></div></section>
 <section class="card" id="copy"><p class="caps">Your records</p>
 <h2>Save a copy</h2>
 <p>One file with everything you’ve recorded and written. Anyone who has the file can read it, so keep it somewhere private.</p>

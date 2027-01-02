@@ -117,14 +117,17 @@ pauses and the fourth look in
 
 ## The apps
 
-Both show the site itself, in the browser that the device has, so a newer site needs no newer
-app. Neither keeps anything.
+Both show the site itself, so a newer site needs no newer app.
 
-- **Android** (`apps/android/`): a Trusted Web Activity. It fills the screen because
-  `public/.well-known/assetlinks.json` names it, and the site's reminders come from it.
-  `node apps/android/build.mjs` makes `his-her-180.apk`. The key it is signed with is in
-  `private/keys.json` and in the zip beside the passwords. Without that key no device takes a
-  newer version over an older one.
+- **Android** (`apps/android/`): one window with Android's own web view in it, and no library.
+  It is for Android 12 and newer. It reminds people to drink by itself, as Web Push doesn't
+  reach an app's window: the site tells it when with `/api/reminders/plan`, and
+  `public/daily.js` talks to it through `window.HolyGlowUp`. It also saves the files that a page
+  makes. It keeps the login, as a browser would, and the times of the reminders.
+  `node apps/android/build.mjs` makes `public/holy-glow-up.apk`, which the site hands out. The
+  key it is signed with is in `private/keys.json` and in the zip beside the passwords. Without
+  that key no device takes a newer version over an older one. `--trial` also makes one that
+  trusts the certificate `app/src/trial/res/raw/trial.pem`, for trying it with a copy of the site.
 - **Windows** (`apps/windows/`): a small program that opens Chrome, or else Edge, as an app.
   `apps/windows/setup.nsi` is its installer, for one person and without an administrator.
   `apps/windows/build.sh` makes both, and `his-her-180-pc-setup.zip` with the installer inside.

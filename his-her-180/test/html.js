@@ -119,7 +119,7 @@ export async function crawl(get, start) {
       assert.equal(response.status, 200, path);
       pages.set(path, await response.text());
     }
-    const found = opened.flatMap(([path]) => linksOf(pages.get(path))).filter((to) => to.startsWith('/')).map((to) => to.split('#')[0]);
+    const found = opened.flatMap(([path]) => linksOf(pages.get(path))).filter((to) => to.startsWith('/') && !to.endsWith('.apk')).map((to) => to.split('#')[0]); // the app is no page
     next = [...new Set([...next, ...found])].filter((path) => !pages.has(path));
   }
   for (const to of new Set([...pages.values()].flatMap(linksOf).filter((to) => /^\/.*#/.test(to)))) {

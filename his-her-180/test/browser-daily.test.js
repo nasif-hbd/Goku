@@ -316,19 +316,22 @@ test('either of them can stop sharing, in the settings or where both are shown',
   const hers = await open(await phone('her'), '/today');
   await colour(hers).click();
   await isOn(colour(hers));
-  await expect((await elsewhere('his', '/together')).locator('.each.her')).toContainText('1 day coloured in');
+  // One window for him throughout: many at once, each with two solid flowers, are too much without a graphics card.
+  const his = await elsewhere('his', '/together');
+  const hersThere = async () => (await his.reload(), his.locator('.each.her'));
+  await expect(his.locator('.each.her')).toContainText('1 day coloured in');
   await hers.goto('/settings');
   const share = (page) => page.getByRole('switch', { name: 'Share your progress with his180' });
   await expect(share(hers)).toBeChecked();
   await share(hers).click();
   await expect(share(hers)).not.toBeChecked();
-  await becomes(async () => (await elsewhere('his', '/together')).locator('.each.her .facts').count(), 0);
-  await expect((await elsewhere('his', '/together')).locator('.each.her')).toHaveText('her180 isn’t sharing at the moment.');
+  await becomes(async () => (await hersThere()).locator('.facts').count(), 0);
+  await expect(await hersThere()).toHaveText('her180 isn’t sharing at the moment.');
   await hers.goto('/together');
   await share(hers).click();
   await expect(share(hers)).toBeChecked();
-  await becomes(async () => (await elsewhere('his', '/together')).locator('.each.her .facts').count(), 1);
-  await expect((await elsewhere('his', '/together')).locator('.each.her')).toContainText('1 day coloured in');
+  await becomes(async () => (await hersThere()).locator('.facts').count(), 1);
+  await expect(await hersThere()).toContainText('1 day coloured in');
 });
 
 test('her cycle: a tap says that a period started, and another that it’s over', async () => {
@@ -615,6 +618,77 @@ test('on an iPhone the page says that the site has to be on the Home Screen', as
   });
   const page = await open(context, '/water');
   await says(page, 'On an iPhone or iPad, reminders only work from the Home Screen.');
+});
+
+/** What the Android app puts into its window, see apps/android. It notes down what it's asked for. */
+const inApp = (context, answer) => context.addInitScript((detail) => {
+  delete globalThis.PushManager; // there is none in an app
+  const kept = (name, value) => (value === undefined ? sessionStorage.getItem(name) : sessionStorage.setItem(name, value));
+  globalThis.HolyGlowUp = {
+    reminders: (who) => (kept('who') === who ? 'on' : 'off'),
+    remind: (plan) => {
+      if (detail === 'on') { kept('who', JSON.parse(plan).who); kept('plan', plan); }
+      setTimeout(() => dispatchEvent(new CustomEvent('app-reminders', { detail })));
+    },
+    plan: (plan) => kept('plan', plan),
+    stopReminders: () => sessionStorage.clear(),
+  };
+}, answer);
+const plannedIn = (page) => page.evaluate(() => JSON.parse(sessionStorage.getItem('plan')));
+
+test('in the Android app the reminders come from the app itself', async () => {
+  const context = await phone('his');
+  await inApp(context, 'on');
+  const page = await open(context, '/water');
+  await expect(page.locator('[data-browser]')).toBeHidden();
+  await press(page, 'Turn on for this device');
+  await says(page, 'Reminders are on.');
+  await expect(reminders(page)).toHaveText('Turn off for this device');
+  const { who, times } = await plannedIn(page);
+  assert.deepEqual([who, times.length], ['his', 10]);
+
+  await page.reload();
+  await expect(reminders(page)).toHaveText('Turn off for this device');
+  await page.getByText('Change the times').click();
+  await page.getByLabel('How many a day').fill('4');
+  await page.locator('[data-daily=times]').getByRole('button', { name: 'Save' }).click();
+  await becomes(async () => (await plannedIn(page)).times.length, 4);
+
+  await press(page, 'Turn off for this device');
+  await says(page, 'Reminders are off on this device.');
+  assert.equal(await plannedIn(page), null);
+});
+
+test('where the phone shows nothing of the Android app, the page says what to do', async () => {
+  const context = await phone('her');
+  await inApp(context, 'settings');
+  const page = await open(context, '/water');
+  await press(page, 'Turn on for this device');
+  await says(page, 'Allow notifications for Holy Glow Up in the settings that have opened');
+  await isOn(reminders(page), false);
+});
+
+test('the settings offer the Android app, but not inside it', async () => {
+  const offer = (page) => page.getByRole('link', { name: 'Get the Android app' });
+  const page = await open(await phone('his'), '/settings');
+  await expect(offer(page)).toHaveAttribute('href', '/holy-glow-up.apk');
+  const response = await page.request.get('/holy-glow-up.apk');
+  assert.equal(response.headers()['content-type'], 'application/vnd.android.package-archive');
+  const context = await phone('his');
+  await inApp(context, 'on');
+  await expect(offer(await open(context, '/settings'))).toBeHidden();
+});
+
+test('logging out ends the reminders of the Android app', async () => {
+  const context = await phone('her');
+  await inApp(context, 'on');
+  const page = await open(context, '/water');
+  await press(page, 'Turn on for this device');
+  await says(page, 'Reminders are on.');
+  await page.goto('/settings');
+  await press(page, 'Log out');
+  await page.waitForURL('/');
+  assert.equal(await plannedIn(page), null);
 });
 
 test('the settings lead to the reminders', async () => {

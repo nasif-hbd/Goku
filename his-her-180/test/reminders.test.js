@@ -192,6 +192,25 @@ test('each person has their own hours, for all of their devices', async () => {
   }
 });
 
+test('the Android app is told when to remind, so that it can do that by itself', async () => {
+  const planned = async (cookie) => (await post(cookie, 'reminders/plan', {})).json();
+  const ms = (day) => at(`${new Date(Date.UTC(2027, 0, day)).toISOString().slice(0, 10)} 00:00`);
+  const days = [ms(1), ms(181)];
+  assert.deepEqual(await planned(her), { who: 'her', times: timesOf(PLAN), pauses: [], days });
+
+  await post(his, 'plan', { first: 22 * 60, last: 60, times: 4 });
+  const { times } = await planned(his);
+  assert.deepEqual(times, [1320, 1380, 1440, 1500], 'a day may end after midnight');
+
+  await post(her, 'course', { start: 'today' });
+  await post(her, 'course', { pause: 3 });
+  assert.deepEqual((await planned(her)).pauses, [[ms(10), ms(13)]]);
+  await post(his, 'course', { start: 'today' });
+  await post(his, 'course', { pause: 0 });
+  assert.deepEqual((await planned(his)).pauses, [[ms(10), null]], 'nobody knows the end yet');
+  assert.equal((await api.post('/api/reminders/plan', {})).status, 401);
+});
+
 test('they end when they are switched off, and when the login that switched them on ends', async () => {
   const phone = await turnOn(her);
   const look = async (cookie, { endpoint } = phone) => (await (await post(cookie, 'reminders/look', { endpoint })).json()).on;
