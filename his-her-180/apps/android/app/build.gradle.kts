@@ -9,8 +9,8 @@ android {
     applicationId = "online.ylarena.hisher180" // public/.well-known/assetlinks.json names it too
     minSdk = 24 // Android 7
     targetSdk = 36
-    versionCode = 2 // one more for every version that is handed out
-    versionName = "1.1"
+    versionCode = 3 // one more for every version that is handed out
+    versionName = "1.2"
     resValue("string", "site", "https://$site")
     manifestPlaceholders["site"] = site
   }
@@ -21,6 +21,10 @@ android {
     storePassword = System.getenv("APP_KEY_PASSWORD")
     keyAlias = "app"
     keyPassword = System.getenv("APP_KEY_PASSWORD")
+    // All the ways there are: some installers on phones are older than the Android they run on.
+    enableV1Signing = true
+    enableV2Signing = true
+    enableV3Signing = true
   }
   buildTypes {
     release {

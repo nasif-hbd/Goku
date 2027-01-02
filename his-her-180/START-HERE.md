@@ -138,11 +138,15 @@ Send `holy-glow-up.apk` to the device and open it there. Android asks whether th
 you opened it from may install others. Allow that, and choose **Install**. If Play Protect
 says that it doesn't know the app, choose **More details**, then **Install anyway**.
 
-**Android, without any file.** This is the easier way, and it also works where the phone says
-"The app wasn't installed". From January 2027 on, Android blocks more and more apps whose maker
-isn't registered with Google. Open https://180.ylarena.online in Chrome on the phone. Choose
-the three dots at the top right, then **Add to home screen**, then **Install**. It has the
-same name and icon, and opens without an address bar too.
+If the phone says "The app wasn't installed", it blocks the file. From January 2027 on, Android
+does that with more and more apps whose maker isn't registered with Google. Then there are two
+other ways:
+
+- **From a PC, over a USB cable.** Android allows apps that come this way. Extract
+  `holy-glow-up-phone-from-pc.zip` on the PC, double-click `install-on-phone` in it, and do what
+  its window says. It gets a tool from Google for this.
+- **From Chrome, without any file.** Open https://180.ylarena.online in Chrome on the phone.
+  Choose the three dots at the top right, then **Add to home screen**, then **Install**.
 
 **PC**, Windows 10 or 11. Open `holy-glow-up-pc-setup.zip` and double-click `holy-glow-up-setup.exe`
 in it. Windows may say that it protected your PC, as it doesn't know who made the program.

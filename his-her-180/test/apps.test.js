@@ -46,3 +46,8 @@ test('every icon that is named is there', () => {
   assert.ok(named.length > 6);
   for (const path of named) assert.ok(existsSync(new URL(`../public${path}`, import.meta.url)), path);
 });
+
+test('what installs the Android app from a PC looks for the file that is built', () => {
+  assert.ok(read('apps/android/from-pc/install-on-phone.cmd').includes('set "APK=%~dp0holy-glow-up.apk"\r\n'));
+  assert.ok(read('apps/android/build.mjs').includes("join(here, 'holy-glow-up.apk')"));
+});
