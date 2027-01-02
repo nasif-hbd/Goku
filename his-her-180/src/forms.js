@@ -8,8 +8,8 @@ import { icon } from './icons.js';
 import { LONGEST_NOTE } from './records.js';
 
 /** One password to type. It can be shown as plain text, so keyboards and spelling checks are kept off it. */
-const passwordBox = (id, { label, isNew = false }) => html`<label for="${id}">${label}</label>
-<input id="${id}" name="${id}" type="password" autocomplete="${isNew ? 'new' : 'current'}-password"${isNew && html` minlength="10"`} autocapitalize="none" autocorrect="off" spellcheck="false" required>`;
+const passwordBox = (name, { label, isNew = false, id = name }) => html`<label for="${id}">${label}</label>
+<input id="${id}" name="${name}" type="password" autocomplete="${isNew ? 'new' : 'current'}-password"${isNew && html` minlength="10"`} autocapitalize="none" autocorrect="off" spellcheck="false" required>`;
 
 const needsScript = html`<noscript><p>This needs JavaScript. Turn it on for this site, then reload the page.</p></noscript>`;
 
@@ -116,6 +116,17 @@ ${passwordBox('new', { label: 'New password, at least 10 characters', isNew: tru
 <p class="status" role="alert"></p>
 <button class="button">Change password</button>
 </form>`;
+
+/** Something that can't be undone, below what there is to choose about it: it asks for the password again. */
+export const confirmForm = (name, { who, salt, button, fields }) => html`<form method="post" data-form="${name}" data-salt="${salt}">
+${fields}
+<input class="hide" name="username" autocomplete="username" value="${who}180" tabindex="-1" aria-hidden="true">
+${passwordBox('password', { label: 'Your password', id: `${name}-password` })}
+<label class="reveal"><input type="checkbox" data-act="reveal"> Show password</label>
+<p class="status" role="alert"></p>
+<button class="button">${button}</button>
+</form>
+${needsScript}`;
 
 /** The box for the note of a day, below its label. `saved` is what is in it. Garden has a card for it. */
 export const noteBox = (day, { text, rev, locked }) => html`${locked ? lockedNote : html`<textarea id="note" aria-describedby="hint" autocomplete="off" maxlength="${LONGEST_NOTE}" data-note="day-${day}" data-rev="${rev}">

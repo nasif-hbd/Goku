@@ -8,11 +8,11 @@ import { html, raw } from './html.js';
 import { reply } from './http.js';
 import { icon } from './icons.js';
 
-const AHEAD = 90; // days that somebody can choose their Day 1 in advance
+export const AHEAD = 90; // days that somebody can choose their Day 1 in advance
 const LONGEST_PAUSE = 365;
 const PAUSES = 200;
 
-const isoOf = (real) => new Date(Date.UTC(2027, 0, real)).toISOString().slice(0, 10);
+export const isoOf = (real) => new Date(Date.UTC(2027, 0, real)).toISOString().slice(0, 10);
 
 // What can be tapped. public/daily.js does it and then opens today's page.
 
@@ -24,7 +24,7 @@ ${line}`;
 
 /** A date to choose for Day 1. */
 const dayForm = ({ real, start }, label) => html`<form data-daily="start"><label for="start">${label}</label>
-<input id="start" name="start" type="date" min="${isoOf(real - DAYS + 1)}" max="${isoOf(real + AHEAD)}"${start !== null && html` value="${isoOf(start)}"`} required>
+<input id="start" name="start" type="date" min="${isoOf(real - DAYS + 1)}" max="${isoOf(real + AHEAD)}" value="${isoOf(start)}" required>
 <p class="status" role="alert"></p>
 <button class="button quiet">Set Day 1</button></form>`;
 
@@ -61,33 +61,24 @@ export function waiting({ course, book, me: { who } }) {
       day: next, before: false,
     };
   }
-  if (start === null) {
-    return {
-      title: 'Before Day 1', over: 'Before Day 1', big: ['Ready', 'to start'], heading: 'Day 1 is the day you start.',
-      says: html`From then on each day opens by itself. You and ${nameOf(who === 'his' ? 'her' : 'his')} can start on different days. Until then you can read any page, and nothing can be coloured in yet.`,
-      act: html`${startToday}
-${another(course)}`,
-      day: 1, before: true,
-    };
-  }
   const left = 1 - reached;
   return {
     title: 'Before Day 1', over: start === 1 ? book.pages.before.kicker : 'Before Day 1', big: [`${left} ${days(left)}`, 'to go'], heading: `Day 1 opens here on ${course.dateOf(1).long}.`,
-    says: 'Until then you can read any page. Nothing can be coloured in yet.',
-    act: html`<p><a class="onward" href="/plan">Change the day</a></p>`,
+    says: html`Until then you can read any page, and nothing can be coloured in yet. If you don’t want to wait, start earlier. You and ${nameOf(who === 'his' ? 'her' : 'his')} can start on different days.`,
+    act: html`${startToday}
+${another(course)}`,
     day: 1, before: true,
   };
 }
 
 /** From when a day can be coloured in that hasn't come yet: "from Wednesday 13 January". */
-export const opens = (course, day) => (course.start === null ? 'once you’ve started' : `from ${course.dateOf(day).long}`);
+export const opens = (course, day) => `from ${course.dateOf(day).long}`;
 
 /** The open page's words, for somebody who is logged in or for whoever comes along: two short pieces, and a line. */
 export function standing(course) {
   if (!course) return ['180', 'days', 'Side by side, each at their own pace.'];
-  const { start, reached, paused } = course;
+  const { reached, paused } = course;
   if (paused) return ['Day', paused.next, 'waits. Your plan is paused.'];
-  if (start === null) return ['180', 'days', 'Day 1 is the day you start.'];
   if (reached < 1) return [`${1 - reached} ${days(1 - reached)}`, 'to go', `Day 1 is ${course.dateOf(1).long}.`];
   if (reached > DAYS) return ['Day', DAYS, `The last day was ${course.dateOf(DAYS).long}.`];
   return ['Day', reached, course.dateOf(reached).long];
@@ -95,14 +86,13 @@ export function standing(course) {
 
 // The page
 
-function where({ start, reached, current, paused, coming, dateOf: dated }) {
-  if (start === null) return html`<p><b>You haven’t started yet.</b> Day 1 is the day you start. From then on each day opens by itself.</p>
-${startToday}`;
+function where({ reached, current, paused, coming, dateOf: dated }) {
   if (paused) return html`<p class="stands-at"><b>Day ${paused.next} waits for you.</b></p>
 <p>Paused since ${dateOf(paused.from).long}. ${until(paused)} ${STILL}</p>
 ${goOn}`;
   if (reached < 1) return html`<p class="stands-at"><b>${1 - reached} ${days(1 - reached)} to go</b></p>
-<p>Day 1 is ${dated(1).long}.</p>`;
+<p>Day 1 is ${dated(1).long}. If you don’t want to wait, you can start earlier.</p>
+${startToday}`;
   if (current === null) return html`<p><b>The 180 days are over.</b> The last one was ${dated(DAYS).long}. Every day can still be read and coloured in.</p>`;
   return html`<p class="stands-at"><b>Day ${current} of ${DAYS}</b></p>
 <p>Day 1 was ${dated(1).long}. If you don’t pause again, Day 180 is ${dated(DAYS).long}.</p>${coming && html`
@@ -118,7 +108,7 @@ const about = ({ current }, isUsed) => html`<p>For a trip, an illness or a week 
 
 export async function planPage(look, context) {
   const { env, me: { who }, course } = context;
-  const { start, reached, current, paused, coming, pauses } = course;
+  const { reached, current, paused, coming, pauses } = course;
   const isUsed = current !== null && (await lastUsed(env, who)) >= current;
   const now = paused ?? coming;
   const left = now?.to ? now.to - Math.max(now.from, course.real) : 0;
@@ -133,18 +123,19 @@ export async function planPage(look, context) {
 ${pauseForm('Change it', left)}` }]
         : current !== null ? [{ kicker: 'Whenever you need to', title: 'Pause', body: html`${about(course, isUsed)}${!(isUsed && current === DAYS) && html`
 ${pauseForm('Pause', 3)}`}` }] : []),
-      ...(reached <= DAYS ? [{ kicker: 'Day 1', title: start === null ? 'Another day' : 'Move Day 1', side: true, body: html`${dayForm(course, 'Which day is your Day 1?')}
-<p class="small">${start === null ? 'It can be a day that has been, or one that is to come.' : `What you’ve recorded stays with its day, and all dates move along.${pauses.length > 0 ? ' The pauses you’ve had are forgotten then.' : ''}`}</p>
+      ...(reached <= DAYS ? [{ kicker: 'Day 1', title: 'Move Day 1', side: true, body: html`${dayForm(course, 'Which day is your Day 1?')}
+<p class="small">What you’ve recorded stays with its day, and all dates move along.${pauses.length > 0 && ' The pauses you’ve had are forgotten then.'}</p>
 <p class="small">The book’s weeks begin on a Friday, so with a Friday the weekdays it names are yours too.</p>` }] : []),
+      { kicker: 'Start over', title: 'Reset', side: true, body: html`<p>Go back to a day of your choice, or delete all progress. It asks for your password.</p>
+<div class="buttons"><a class="button quiet" href="/reset">Reset</a></div>` },
     ],
   });
 }
 
 /** For the settings: where somebody is, in one line. */
 export function placeOf(course) {
-  const { start, reached, current, paused } = course;
+  const { reached, current, paused } = course;
   if (paused) return `Paused. Day ${paused.next} waits for you.`;
-  if (start === null) return 'You haven’t started yet.';
   if (reached < 1) return `Day 1 is ${course.dateOf(1).long}.`;
   return current === null ? 'The 180 days are over.' : `Day ${current} of ${DAYS}. Day 1 was ${course.dateOf(1).long}.`;
 }
@@ -162,16 +153,23 @@ async function lastUsed(env, who) {
   return last ?? 0;
 }
 
-const keep = (env, who, start, pauses) => env.DB.prepare(
+/** The change that sets where somebody's plan is. */
+export const keep = (env, who, start, pauses) => env.DB.prepare(
   'INSERT INTO courses (who, start, pauses) VALUES (?1, ?2, ?3) ON CONFLICT (who) DO UPDATE SET start = excluded.start, pauses = excluded.pauses')
-  .bind(who, start, JSON.stringify(pauses)).run();
+  .bind(who, start, JSON.stringify(pauses));
 
-async function begin({ env, now, me, course: { real } }, wanted) {
-  const start = wanted === 'today' ? real : dayOf(wanted);
-  if (start === null || start < real - DAYS + 1 || start > real + AHEAD) return reply(400);
+/** The real day that somebody wants as their Day 1, or null if it can't be that. */
+export function startFrom({ real }, wanted) {
+  const start = wanted === 'today' ? real : typeof wanted === 'string' ? dayOf(wanted) : null;
+  return start === null || start < real - DAYS + 1 || start > real + AHEAD ? null : start;
+}
+
+async function begin({ env, now, me, course }, wanted) {
+  const start = startFrom(course, wanted);
+  if (start === null) return reply(400);
   const used = await lastUsed(env, me.who);
   if (used > Math.max(0, courseOf({ start, pauses: [] }, now).reached)) return reply(409, { day: used });
-  await keep(env, me.who, start, []);
+  await keep(env, me.who, start, []).run();
   return reply(200);
 }
 
@@ -179,13 +177,13 @@ async function begin({ env, now, me, course: { real } }, wanted) {
 async function pause({ env, me, course: { real, start, pauses, current, paused, coming } }, length) {
   if (!Number.isInteger(length) || length < 0 || length > LONGEST_PAUSE) return reply(400);
   const to = (from) => (length === 0 ? null : from + length);
-  if (paused) await keep(env, me.who, start, [...pauses.slice(0, -1), [paused.from, to(real)]]);
-  else if (coming) await keep(env, me.who, start, [...pauses.slice(0, -1), [coming.from, to(coming.from)]]);
+  if (paused) await keep(env, me.who, start, [...pauses.slice(0, -1), [paused.from, to(real)]]).run();
+  else if (coming) await keep(env, me.who, start, [...pauses.slice(0, -1), [coming.from, to(coming.from)]]).run();
   else {
     if (current === null || pauses.length >= PAUSES) return reply(403);
     const from = real + ((await lastUsed(env, me.who)) >= current ? 1 : 0);
     if (from > real && current === DAYS) return reply(403);
-    await keep(env, me.who, start, [...pauses, [from, to(from)]]);
+    await keep(env, me.who, start, [...pauses, [from, to(from)]]).run();
   }
   return reply(200);
 }
@@ -194,7 +192,7 @@ async function pause({ env, me, course: { real, start, pauses, current, paused, 
 async function goingOn({ env, me, course: { real, start, pauses, paused, coming } }) {
   const now = paused ?? coming;
   if (!now) return reply(403);
-  await keep(env, me.who, start, [...pauses.slice(0, -1), ...(now.from < real ? [[now.from, real]] : [])]);
+  await keep(env, me.who, start, [...pauses.slice(0, -1), ...(now.from < real ? [[now.from, real]] : [])]).run();
   return reply(200);
 }
 

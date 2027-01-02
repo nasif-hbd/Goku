@@ -29,10 +29,10 @@ async function progressOf(env, now, who, { done, course }) {
   };
 }
 
-const facts = ({ done, course: { start, current, reached, paused }, water, goal, cycle }, whose) => html`<ul class="facts">
+const facts = ({ done, course: { current, reached, paused, dateOf: dated }, water, goal, cycle }, whose) => html`<ul class="facts">
 <li><b>${done.size}</b> ${days(done.size)} coloured in</li>
 ${runOf(done, reached) > 1 && html`<li>${runText(runOf(done, reached))}</li>
-`}${start === null && html`<li>Not started yet</li>
+`}${reached < 1 && !paused && html`<li>Day 1 is ${dated(1).long}</li>
 `}${paused && html`<li>Paused before Day ${paused.next}</li>
 `}${current !== null && html`<li>Day ${current} is ${done.has(current) ? 'coloured in' : 'still open'}</li>
 ${water !== null && html`<li>${litres(water)} of ${litres(goal)} litres today</li>

@@ -472,3 +472,52 @@ test('the old app’s service worker is removed, and its reminders with it', asy
   await never.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
   await expect.poll(() => workers(never)).toBe(0);
 });
+
+test('back to a day, with the password: a wrong one deletes nothing, the right one makes it today’s day', async () => {
+  await site.account('her', PASSWORD);
+  const page = await open(await phone(), '/login');
+  await logIn(page, 'her');
+  await page.waitForURL('/today');
+  await page.goto('/day/4');
+  await colour(page).click();
+  await isOn(colour(page));
+  await page.goto('/day/8');
+  await colour(page).click();
+  await isOn(colour(page));
+  await page.goto('/settings');
+  await page.getByRole('link', { name: 'Reset', exact: true }).click();
+  await page.getByLabel('Which day?').selectOption('5');
+  const form = page.locator('[data-form=reset-day]');
+  const tick = await form.getByLabel('Show password').boundingBox();
+  assert.ok(Math.abs(tick.width - tick.height) < 1, 'the box to tick is round');
+  await form.getByLabel('Your password').fill('not the right one');
+  await form.getByRole('button').click();
+  await says(page, 'That isn’t your password. Nothing has been deleted.');
+  await becomes(async () => (await marksOf('her', 8)).done, true);
+  await form.getByLabel('Your password').fill(PASSWORD);
+  await form.getByRole('button').click();
+  await page.waitForURL('/today');
+  await expect(colour(page)).toHaveText(/Day.5/);
+  await becomes(async () => (await marksOf('her', 8)).done ?? false, false);
+  await becomes(async () => (await marksOf('her', 4)).done, true);
+});
+
+test('all progress deleted, with a new Day 1 on 15 January', async () => {
+  await site.account('his', PASSWORD);
+  const page = await open(await phone(), '/login');
+  await logIn(page, 'his');
+  await page.waitForURL('/today');
+  await colour(page).click();
+  await isOn(colour(page));
+  await page.goto('/reset');
+  await expect(page.getByLabel('Your new Day 1')).toHaveValue('2027-01-15');
+  const form = page.locator('[data-form=reset-all]');
+  await form.getByText('Also delete what I wrote').click();
+  await expect(form.getByRole('checkbox', { name: /^Also delete/ })).toBeChecked();
+  await form.getByLabel('Your password').fill(PASSWORD);
+  await form.getByRole('button').click();
+  await page.waitForURL('/today');
+  await expect(page.getByText(/opens here on Friday 15.January/)).toBeVisible();
+  await expect(colour(page)).toHaveCount(0);
+  await becomes(async () => (await marksOf('his', 10)).done ?? false, false);
+});

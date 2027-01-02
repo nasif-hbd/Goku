@@ -213,6 +213,10 @@ const dropDraft = (page) => {
 };
 const draftPages = () => Object.keys(localStorage)
   .filter((key) => key.startsWith(DRAFTS)).map((key) => key.slice(DRAFTS.length));
+/** Drops what is still kept here of notes that are deleted on the site. */
+export function forgetDrafts(isGone) {
+  for (const page of draftPages()) if (isGone(page)) dropDraft(page);
+}
 
 /** A few digits instead of the text, so that hours of typing without signal fit on the phone. */
 function fingerprint(text) {

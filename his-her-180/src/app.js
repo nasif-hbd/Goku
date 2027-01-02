@@ -15,12 +15,13 @@ import { broken, lost } from './messages.js';
 import * as pace from './pace.js';
 import * as records from './records.js';
 import * as reminders from './reminders.js';
+import * as resets from './reset.js';
 import { togetherPage } from './together.js';
 import * as water from './water.js';
 
 const OPEN = new Map(Object.entries(accounts.open));
 const MEMBERS = new Map(Object.entries({
-  ...accounts.members, ...records.members, ...pace.members, ...copies.members, ...daily.members, ...cycle.members, ...reminders.members, ...water.members, ...entries.members, ...companion.members,
+  ...accounts.members, ...records.members, ...pace.members, ...resets.members, ...copies.members, ...daily.members, ...cycle.members, ...reminders.members, ...water.members, ...entries.members, ...companion.members,
 }));
 const LONGEST_REQUEST = 50_000; // bytes; the longest this site makes is a note of 4,000 letters
 
@@ -43,6 +44,7 @@ const PAGES = [
   [/^\/closing$/, (look, context) => look.closingPage(context)],
   [/^\/notes(?:\/([a-z-]+))?$/, (look, context, part) => look.notesPage(context, part)],
   [/^\/plan$/, pace.planPage],
+  [/^\/reset$/, resets.resetPage],
   [/^\/together$/, togetherPage],
   [/^\/cycle$/, cycle.cyclePage],
   [/^\/water$/, water.waterPage],

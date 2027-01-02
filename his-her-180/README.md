@@ -55,7 +55,7 @@ they are missing. Putting the site online needs them.
 - **One D1 database** holds the two accounts, the coloured days and the notes
   (`migrations/`).
 - **Dates** follow Bangladesh time (UTC+6) and are decided by the server. Each person has a
-  Day 1 and pauses of their own (`src/course.js`, `src/pace.js`). The books are printed for a
+  Day 1 and pauses of their own (`src/course.js`, `src/pace.js`), and can start over (`src/reset.js`). The books are printed for a
   Day 1 on 1 January 2027. Days still to come can be read and not recorded.
 - **Passwords** are stretched in the browser, because Cloudflare's free plan allows
   10 ms of processing per request. The server stores a hash of the result.
@@ -168,6 +168,7 @@ The other files choose their looks themselves:
 | `test/browser-solid.test.js` | The flowers, tiles and numbers that can be held and turned, in all four looks |
 | `test/browser-coffee.test.js` | What only Coffee has |
 | `test/apps.test.js` | That the apps for Android and Windows fit the site |
+| `test/reset.test.js` | Starting over, from a day or from the beginning, with the password |
 | `test/browser-windows.test.js` | Every page in all four looks, in windows of every size |
 
 All tests run the site as the commands put it online. With `EDITION` set to `upload`

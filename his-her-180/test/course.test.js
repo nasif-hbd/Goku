@@ -12,11 +12,10 @@ const noon = (date) => at(`${date} 12:00`);
 /** Day N and its date, for some moments. */
 const seen = (course) => (date) => { const { reached, current, paused } = courseOf(course, noon(date)); return [reached, current, Boolean(paused)]; };
 
-test('without a start no day has come, and dates are those of a start today', () => {
-  const course = courseOf(null, noon('2027-03-05'));
-  assert.deepEqual([course.start, course.reached, course.current, course.paused], [null, 0, null, null]);
-  assert.equal(course.dateOf(1).long, 'Friday 5 March');
-  assert.equal(course.dateOf(180).long, 'Tuesday 31 August');
+test('whoever hasn’t chosen a Day 1 has Friday 15 January 2027, which begins by itself', () => {
+  assert.deepEqual(['2027-01-02', '2027-01-14', '2027-01-15', '2027-01-16', '2027-07-13', '2027-07-14'].map(seen(null)),
+    [[-12, null, false], [0, null, false], [1, 1, false], [2, 2, false], [180, 180, false], [181, null, false]]);
+  assert.equal(courseOf(null, noon('2027-01-02')).dateOf(1).long, 'Friday 15 January');
 });
 
 test('the days count from the start, at midnight in Bangladesh', () => {
@@ -80,11 +79,12 @@ const open = async (cookie, path = '/today') => { const response = await api.get
 const h1 = (html) => /<h1[^>]*>([^]*?)<\/h1>/.exec(html)?.[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 const mark = (cookie, day, what = 'done') => post(cookie, 'mark', { day, what, on: true });
 
-test('nothing counts until somebody starts, and each starts for themselves', async () => {
+test('the days begin on 15 January, or earlier for whoever starts earlier', async () => {
   for (const [look, chosen] of Object.entries(LOOKS)) {
     const { html } = await open(her + chosen);
     assertSound(html, look);
-    assert.match(textOf(html), /Day 1 is (the day you start|when you start)/, look);
+    assertSays(html, ['Friday 15 January', 'start earlier'], look);
+    assert.match(textOf(html), /5 days to go/, look);
     assert.equal(tagsOf(html).filter((t) => t.attrs['data-do'] === 'start').length, 1, look);
     assert.equal((await open(her + chosen, '/day/1')).status, 200, 'every page can be read');
     assert.doesNotMatch((await open(her + chosen, '/day/1')).html, /data-mark/, look);
@@ -101,6 +101,9 @@ test('nothing counts until somebody starts, and each starts for themselves', asy
   assert.equal((await mark(her, 3)).status, 200);
   assert.match((await open(her)).html, /data-mark="done" data-day="3"/);
   assert.match(textOf((await open(her)).html), /Tuesday 12 January/);
+  await api.setNow(noon('2027-01-16'));
+  assert.equal((await mark(his, 2)).status, 200, 'his began without a tap');
+  assert.equal((await mark(his, 3)).status, 403);
 });
 
 test('somebody can say which day was Day 1, or will be', async () => {
@@ -210,7 +213,7 @@ test('the page about it says where somebody is in every state', async () => {
       assertSays(html, texts, `${name}, ${look}`);
     }
   };
-  await says(['You haven’t started yet.'], 'not started');
+  await says(['5 days to go', 'Friday 15 January'], 'nothing chosen');
   await course(her, { start: '2027-01-20' });
   await says(['10 days to go', 'Wednesday 20 January'], 'before');
   await course(her, { start: '2027-01-08' });

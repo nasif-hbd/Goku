@@ -50,7 +50,7 @@ ${count(done.size, days(done.size), true, runLine(done, reached, day))}
 ${all(who, { reached, current, done, here: day })}
 ${open ? html`<button type="button" class="pour" data-mark="done" data-day="${day}" aria-pressed="${String(mine.done)}">${solid('pour-in', cup(day, who), who)}<span class="label"><span class="undone">Colour in ${together(`Day ${day}`)}</span> <span class="done">Coloured in <small>Undo</small></span></span></button>
 <p class="status" role="status"></p>`
-    : html`<p class="pour closed">${solid('pour-in', number(day, who), who)}<span class="label">Colour it in ${course.start === null ? 'once you’ve started' : together(`from ${date.date} ${date.month}`)}</span></p>`}`,
+    : html`<p class="pour closed">${solid('pour-in', number(day, who), who)}<span class="label">Colour it in ${together(`from ${date.date} ${date.month}`)}</span></p>`}`,
     body: html`<div class="words"><h2>${whole(title)}</h2>
 <p>${inline(body)}</p>${asPrinted(course, day) && html`
 <p class="small">${asPrinted(course, day)}</p>`}${day === current && html`
@@ -87,7 +87,7 @@ export async function beforePage(context) {
     look: 'a-day before',
     stage: html`${when(big.join(' '), together(dateOf(course.real).long))}
 ${all(who, { ...course, done: await coloured(env, who) })}
-<a class="pour" href="/day/${day}">${solid('pour-in', number(before && course.start !== null ? 1 - course.reached : day, who), who)}<span class="label">${together(`Read Day ${day}`)}</span></a>`,
+<a class="pour" href="/day/${day}">${solid('pour-in', number(before ? 1 - course.reached : day, who), who)}<span class="label">${together(`Read Day ${day}`)}</span></a>`,
     body: html`<div class="words"><h2>${together(heading)}</h2>
 <p>${says}</p>
 ${act}</div>

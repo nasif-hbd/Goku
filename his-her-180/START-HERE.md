@@ -53,9 +53,13 @@ An iPhone may ask for the password once more there. If the old app is still on t
 home screen, delete its icon. It opens the new site too, but can keep its old name
 and picture.
 
-**Each of you starts when you want to.** Open **Today** and press **Start today**, and that
-day is your Day 1. You can also choose another day there. Whoever has recorded something in an
-earlier version of the site goes on from 1 January 2027.
+**The 180 days start on Friday 15 January 2027** by themselves. Whoever wants to start earlier
+opens **Today** and presses **Start today**, or chooses another day there. Whoever has started
+or recorded something already goes on as before.
+
+**You can start over**, with **Reset** in **Settings** and your own password. Either a day you
+choose is today's day again, and everything from it on is deleted, or all progress is deleted
+and you choose a new Day 1. Nothing brings back what is deleted, so save a copy first.
 
 **You can pause for several days**, with **Pause for some days** on the day's page or in
 **Settings**. No day counts then and no reminders come. It goes on by itself, or when you press

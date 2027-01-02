@@ -201,6 +201,20 @@ async function choose(context) {
   return reply(isNow && await changeTo(context, 'salt', given[me.who]) ? 200 : 403);
 }
 
+/** Asks for the password of whoever `me` is once more, before something that can't be undone. Returns what to answer if `key` isn't it, or null. */
+export async function confirmed(context) {
+  const { env, body, me } = context;
+  if (!fits(body, { key: KEY })) return reply(400);
+  const limits = [byLogin(me)];
+  const minutes = await countTry(context, limits);
+  if (minutes) return reply(429, { minutes });
+  const salt = await saltOf(env, me.who);
+  const isIt = await env.DB.prepare('SELECT 1 AS yes FROM accounts WHERE who = ? AND verifier = ?').bind(me.who, await verifier(salt, body.key)).first('yes');
+  if (!isIt) return reply(403, { salt });
+  await forgetTries(context, limits).run();
+  return null;
+}
+
 async function password(context) {
   const { env, body, me } = context;
   if (!fits(body, { salt: SALT, newKey: KEY })) return reply(400);

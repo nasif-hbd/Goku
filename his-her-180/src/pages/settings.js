@@ -34,7 +34,8 @@ ${flowerSwitch(isOn)}</section>
 <section class="card"><p class="caps">At your own pace</p>
 <h2>Your 180 days</h2>
 <p>${placeOf(course)}</p>
-<div class="buttons"><a class="button quiet" href="/plan">${icon('days')}Start and pause</a></div></section>
+<div class="buttons"><a class="button quiet" href="/plan">${icon('days')}Start and pause</a>
+<a class="button quiet" href="/reset">Reset</a></div></section>
 <section class="card"><p class="caps">You two</p>
 <h2>Together</h2>
 ${togetherSwitch(who, shares)}

@@ -46,10 +46,10 @@ ${icon('flower')}</section>`;
 export const askCard = ([title, question]) => green(title, question);
 
 /** The way back from the book to the day. */
-export function todayCard({ course: { start, reached, current, paused }, book }) {
+export function todayCard({ course: { reached, current, paused }, book }) {
   const [title, line] = current !== null ? [`Today, Day ${current}`, book.days[current - 1].title]
     : paused ? ['Paused', `Day ${paused.next} waits for you`]
-      : start === null ? ['Before Day 1', 'Start your 180 days'] : reached < 1 ? ['Before Day 1', `${1 - reached} ${days(1 - reached)} to go`]
+      : reached < 1 ? ['Before Day 1', `${1 - reached} ${days(1 - reached)} to go`]
         : [`After Day ${DAYS}`, 'The last page'];
   return green(title, html`<a href="/today">${line}</a>`);
 }

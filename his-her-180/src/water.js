@@ -88,9 +88,8 @@ const another = html`<form data-daily="drink"><label for="ml">Another amount, in
 
 /** What somebody drank today, with every glass by itself. */
 function drunk(context, mine, look) {
-  const { start, reached, paused, dateOf: dated } = context.course;
+  const { reached, paused, dateOf: dated } = context.course;
   if (paused) return html`<p>Your plan is paused, so there’s nothing to write down. <a href="/plan">Start and pause</a></p>`;
-  if (start === null) return html`<p>Once you’ve started your 180 days, you can write down here what you drink. <a href="/today">Start</a></p>`;
   if (reached < 1) return html`<p>From Day 1 on, ${dated(1).long}, you can write down here what you drink.</p>`;
   if (reached > DAYS) return html`<p>The 180 days are over, so there’s nothing to write down here any more. What you drank is in your copy.</p>`;
   return html`${waterPart({ ...mine, large: true }, look)}

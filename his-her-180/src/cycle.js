@@ -26,7 +26,7 @@ async function before(env, who) {
 }
 
 /** What somebody keeps in it: { cycle, locked }. */
-async function cycleOf(env, who) {
+export async function cycleOf(env, who) {
   const [{ rev, value, locked }] = await drawers(env, who, ['cycle']);
   if (rev > 0) return { cycle: { ...EMPTY, ...value }, locked };
   const old = await before(env, who);

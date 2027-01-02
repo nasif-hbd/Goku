@@ -2,7 +2,7 @@
 // browser. The site gets a key worked out from it, slowly on purpose, so that
 // guessing passwords is slow too.
 
-import { post } from './record.js';
+import { forgetDrafts, post } from './record.js';
 
 const ROUNDS = 600_000;
 
@@ -65,6 +65,26 @@ async function enter({ who, password }) {
   return { ...answer, who: pick.value };
 }
 
+/** Starts over, with the password typed once more, and opens today's page. `isGone` says which notes go: a draft of one that is still on this device goes too. */
+async function startOver({ elements, dataset }, wanted, isGone) {
+  const attempt = async () => post('/api/reset', { ...wanted, who: document.body.dataset.who, key: await keyFrom(elements.password.value, dataset.salt) });
+  let answer = await attempt();
+  if (answer.status === 403 && answer.salt !== dataset.salt) {
+    dataset.salt = answer.salt; // the password was changed after this page was opened
+    answer = await attempt();
+  }
+  if (answer.status === 200) {
+    forgetDrafts(isGone);
+    return location.assign('/today');
+  }
+  if (answer.status === 403) return 'That isn’t your password. Nothing has been deleted.';
+  if (answer.status === 400) return 'Day 1 can be up to 179 days ago, or up to 90 days ahead.';
+  if (answer.status === 409) return 'That has changed meanwhile. Load this page again.';
+  if (answer.status === 401) return location.reload();
+  if (answer.status === 0) return 'No answer came back, so it may be done already. Check your connection, then open today’s page.';
+  return whyNot(answer);
+}
+
 /** What each form does. Returns what to say, or nothing when it goes to another page. */
 const FORMS = {
   async login({ elements, dataset }) {
@@ -99,6 +119,16 @@ const FORMS = {
     if (answer.status === 403) return location.replace('/settings#your-password');
     if (answer.status === 401) return location.reload();
     return whyNot(answer);
+  },
+
+  'reset-day'(form) {
+    const day = Number(form.elements.day.value);
+    return startOver(form, { day }, (page) => page.startsWith('day-') && Number(page.slice(4)) >= day);
+  },
+
+  'reset-all'(form) {
+    const { start, rest } = form.elements;
+    return startOver(form, { start: start.value, rest: rest.checked }, (page) => rest.checked || page.startsWith('day-'));
   },
 
   async start({ elements }) {

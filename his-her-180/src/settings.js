@@ -21,7 +21,8 @@ export async function settingsFor({ env, given, me: { who }, course, book }, loo
 ${flowerSwitch(isOn, what)}</section>
 <section><h2>Your 180 days</h2>
 <p>${placeOf(course)}</p>
-<div class="buttons"><a class="button quiet" href="/plan">Start and pause</a></div></section>
+<div class="buttons"><a class="button quiet" href="/plan">Start and pause</a>
+<a class="button quiet" href="/reset">Reset</a></div></section>
 <section><h2>Together</h2>
 ${togetherSwitch(who, shares)}
 <div class="buttons"><a class="button quiet" href="/together">See both</a></div></section>

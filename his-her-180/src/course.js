@@ -7,10 +7,14 @@
 
 import { DAYS, dateOf, today, weekDays } from './calendar.js';
 
+/** The Day 1 of everyone who hasn't chosen another: Friday 15 January 2027. The book's weeks begin on a Friday too. */
+export const FIRST_DAY = 15;
+
 /**
- * Where somebody is at this moment. `mine` is what src/pace.js keeps, { start, pauses }, or null.
+ * Where somebody is at this moment. `mine` is what src/pace.js keeps, { start, pauses }, or null for somebody who hasn't
+ * chosen anything yet.
  *
- *   start     the real day of their Day 1, or null as long as they haven't started
+ *   start     the real day of their Day 1
  *   reached   how many of the days have come: 0 or less before Day 1, above 180 afterwards. In a pause it stands still
  *   current   the day that is today, or null before Day 1, in a pause and after Day 180
  *   paused    { from, to, next } in a pause: from and to are real days, and next is the day that waits
@@ -19,20 +23,19 @@ import { DAYS, dateOf, today, weekDays } from './calendar.js';
  */
 export function courseOf(mine, now) {
   const real = today(now);
-  const { start = null, pauses = [] } = mine ?? {};
-  const first = start ?? real; // until they start, dates are those they would get today
+  const { start = FIRST_DAY, pauses = [] } = mine ?? {};
   // Nobody knows how long a pause without an end will be. It is at least today, or the day on which it begins.
   const known = pauses.map(([from, to]) => [from, to ?? Math.max(from, real) + 1]);
 
-  const realDay = (day) => known.reduce((on, [from, to]) => (on >= from ? on + to - from : on), first + day - 1);
+  const realDay = (day) => known.reduce((on, [from, to]) => (on >= from ? on + to - from : on), start + day - 1);
   const lost = known.reduce((sum, [from, to]) => sum + Math.max(0, Math.min(to, real + 1) - from), 0);
-  const reached = start === null ? 0 : real - start + 1 - lost;
+  const reached = real - start + 1 - lost;
   const last = pauses.at(-1);
   const pause = last && (last[1] === null || last[1] > real) ? { from: last[0], to: last[1], next: reached + 1 } : null;
   const paused = pause && pause.from <= real ? pause : null;
   return {
     real, start, pauses, reached, realDay,
-    current: start !== null && !paused && reached >= 1 && reached <= DAYS ? reached : null,
+    current: !paused && reached >= 1 && reached <= DAYS ? reached : null,
     paused,
     coming: paused ? null : pause,
     dateOf: (day) => dateOf(realDay(day)),
