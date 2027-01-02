@@ -126,7 +126,8 @@ app. Neither keeps anything.
   `private/keys.json` and in the zip beside the passwords. Without that key no device takes a
   newer version over an older one.
 - **Windows** (`apps/windows/`): a small program that opens Chrome, or else Edge, as an app.
-  `apps/windows/build.sh` makes `his-her-180.exe`, and a zip of it.
+  `apps/windows/setup.nsi` is its installer, for one person and without an administrator.
+  `apps/windows/build.sh` makes both, and `his-her-180-pc-setup.zip` with the installer inside.
 
 ## Commands
 
