@@ -131,7 +131,7 @@ as the key is a free one. Your notes and your notebook are never sent.
 Both apps show https://180.ylarena.online in a window of their own, without an address bar.
 Everything stays on the site, so a day coloured in on the phone is there on the PC too.
 
-**Android phone or tablet**, Android 12 or newer. The app is complete by itself: it needs no
+**Android phone or tablet**, Android 11 or newer. The app is complete by itself: it needs no
 Chrome, and reminds you to drink without the clock of step 5. Do step 3 with the newest zip
 first, as the site has to know the app.
 

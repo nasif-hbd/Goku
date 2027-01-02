@@ -7,10 +7,10 @@ android {
   compileSdk = 36
   defaultConfig {
     applicationId = "online.ylarena.holyglowup"
-    minSdk = 31 // Android 12
+    minSdk = 30 // Android 11
     targetSdk = 34 // Android 14
-    versionCode = 1 // one more for every version that is handed out
-    versionName = "2.0"
+    versionCode = 2 // one more for every version that is handed out
+    versionName = "2.1"
     buildConfigField("String", "SITE", "\"https://$site\"")
   }
   buildFeatures { buildConfig = true }

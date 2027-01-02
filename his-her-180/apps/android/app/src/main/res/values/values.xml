@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
   <string name="name" translatable="false">Holy Glow Up</string>
   <string name="offline">There’s no connection</string>
   <string name="offline_more">Your days and notes are safe. The app goes on by itself once you’re online again.</string>
@@ -15,7 +15,8 @@
   <style name="App" parent="@android:style/Theme.DeviceDefault.DayNight">
     <item name="android:windowNoTitle">true</item>
     <item name="android:windowActionBar">false</item>
-    <item name="android:windowSplashScreenBackground">@color/icon_ground</item>
-    <item name="android:windowSplashScreenAnimatedIcon">@drawable/icon</item>
+    <item name="android:enforceNavigationBarContrast">false</item>
+    <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/icon_ground</item>
+    <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="31">@drawable/icon</item>
   </style>
 </resources>

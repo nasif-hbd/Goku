@@ -35,9 +35,11 @@ test('what installs the Android app from a PC looks for the file that is built',
   assert.ok(read('apps/android/build.mjs').includes('public/holy-glow-up.apk'));
 });
 
-test('the Android app is for Android 12 and newer, and needs no other app', () => {
+test('the Android app is for Android 11 and newer, and needs no other app', () => {
   const gradle = read('apps/android/app/build.gradle.kts');
-  assert.match(gradle, /minSdk = 31\b/);
+  assert.match(gradle, /minSdk = 30\b/);
   assert.doesNotMatch(gradle, /implementation\(/, 'nobody else’s code is in it');
   assert.doesNotMatch(read('apps/android/app/src/main/AndroidManifest.xml'), /<queries|trusted/i);
+  // Said in the code alone, Android 11 forgets it, and lays grey over the bar at the bottom.
+  assert.match(read('apps/android/app/src/main/res/values/values.xml'), /enforceNavigationBarContrast">false</);
 });

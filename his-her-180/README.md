@@ -120,7 +120,7 @@ pauses and the fourth look in
 Both show the site itself, so a newer site needs no newer app.
 
 - **Android** (`apps/android/`): one window with Android's own web view in it, and no library.
-  It is for Android 12 and newer. It reminds people to drink by itself, as Web Push doesn't
+  It is for Android 11 and newer. It reminds people to drink by itself, as Web Push doesn't
   reach an app's window: the site tells it when with `/api/reminders/plan`, and
   `public/daily.js` talks to it through `window.HolyGlowUp`. It also saves the files that a page
   makes. It keeps the login, as a browser would, and the times of the reminders.

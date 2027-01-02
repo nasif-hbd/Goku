@@ -25,8 +25,8 @@ A reminder says that it's time to drink, and nothing about the person.
 - **A refused certificate is refused.** The app says that the connection isn't safe and offers no way around it.
 - **The same signing key for good.** Android takes an update only with the same key, and `build.mjs` stops when the key is another one.
 - **The site carries the app.** `/holy-glow-up.apk` is part of the one zip, and the settings link to it. Inside the app that link is hidden.
-- **Older than Android 12 is left out**, as asked.
+- **Android 11 is let in too**, though Android 12 was asked for: phones sold with a "12" in the name of their system can have Android 11 underneath. Older ones are left out.
 
 ## Tried on
 
-Emulated devices, with the file tapped in Files as people do: a phone with Android 12 (and its web view from 2021) and a tablet with Android 14. The makers' own installers (vivo, Xiaomi) can't be tried here.
+Emulated devices. With the file tapped in Files as people do: a phone with Android 12 (and its web view from 2021) and a tablet with Android 14. Installed through adb: a phone with Android 11. The makers' own installers (vivo, Xiaomi) can't be tried here.

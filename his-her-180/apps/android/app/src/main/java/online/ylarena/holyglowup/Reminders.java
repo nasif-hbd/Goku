@@ -9,6 +9,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.os.Build;
 import android.webkit.CookieManager;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -143,7 +144,7 @@ public final class Reminders extends BroadcastReceiver {
       long next = nextAfter(new JSONObject(plan), System.currentTimeMillis());
       if (next == 0) return;
       kept(context).edit().putLong("next", next).apply();
-      if (alarms.canScheduleExactAlarms()) alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, due);
+      if (Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()) alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, due);
       else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, due);
     } catch (JSONException broken) {
       kept(context).edit().remove("plan").apply();

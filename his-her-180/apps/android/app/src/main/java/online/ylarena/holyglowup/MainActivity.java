@@ -96,7 +96,6 @@ public final class MainActivity extends Activity {
     getWindow().setDecorFitsSystemWindows(false);
     getWindow().setStatusBarColor(Color.TRANSPARENT);
     getWindow().setNavigationBarColor(Color.TRANSPARENT);
-    getWindow().setNavigationBarContrastEnforced(false);
 
     window = new Window(this);
     offline = offlinePage();
