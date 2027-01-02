@@ -5,21 +5,23 @@
 Unicode true
 !include MUI2.nsh
 
-!define APP "his & her 180"
+!define APP "Holy Glow Up"
+; What the first version was called. It goes when this one comes; the folder and the entry below stay the same.
+!define EARLIER "his & her 180"
 !define REMOVE "Software\Microsoft\Windows\CurrentVersion\Uninstall\his-her-180"
 
-Name "${APP}" "his && her 180"
-OutFile his-her-180-setup.exe
+Name "${APP}"
+OutFile holy-glow-up-setup.exe
 InstallDir "$LOCALAPPDATA\Programs\his-her-180"
 RequestExecutionLevel user
 ManifestDPIAware true
 SetCompressor zlib
 
-VIProductVersion 1.0.0.0
+VIProductVersion 1.1.0.0
 VIAddVersionKey ProductName "${APP}"
 VIAddVersionKey CompanyName "${APP}"
 VIAddVersionKey FileDescription "${APP}, the installer"
-VIAddVersionKey FileVersion 1.0
+VIAddVersionKey FileVersion 1.1
 VIAddVersionKey LegalCopyright ""
 
 !define MUI_ICON "${ICON}"
@@ -27,7 +29,7 @@ VIAddVersionKey LegalCopyright ""
 !define MUI_WELCOMEFINISHPAGE_BITMAP "${PICTURE}"
 !define MUI_FINISHPAGE_TITLE "The app is on your PC"
 !define MUI_FINISHPAGE_TEXT "Its icon is on the desktop and in the Start menu. Log in once, and it stays logged in."
-!define MUI_FINISHPAGE_RUN "$INSTDIR\his-her-180.exe"
+!define MUI_FINISHPAGE_RUN "$INSTDIR\holy-glow-up.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "Open it now"
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
@@ -37,13 +39,16 @@ VIAddVersionKey LegalCopyright ""
 
 Section
   SetOutPath $INSTDIR
-  File his-her-180.exe
+  File holy-glow-up.exe
+  Delete "$DESKTOP\${EARLIER}.lnk"
+  Delete "$SMPROGRAMS\${EARLIER}.lnk"
+  Delete $INSTDIR\his-her-180.exe
   WriteUninstaller $INSTDIR\remove.exe
-  CreateShortCut "$DESKTOP\${APP}.lnk" $INSTDIR\his-her-180.exe
-  CreateShortCut "$SMPROGRAMS\${APP}.lnk" $INSTDIR\his-her-180.exe
+  CreateShortCut "$DESKTOP\${APP}.lnk" $INSTDIR\holy-glow-up.exe
+  CreateShortCut "$SMPROGRAMS\${APP}.lnk" $INSTDIR\holy-glow-up.exe
   WriteRegStr HKCU "${REMOVE}" DisplayName "${APP}"
-  WriteRegStr HKCU "${REMOVE}" DisplayIcon $INSTDIR\his-her-180.exe
-  WriteRegStr HKCU "${REMOVE}" DisplayVersion 1.0
+  WriteRegStr HKCU "${REMOVE}" DisplayIcon $INSTDIR\holy-glow-up.exe
+  WriteRegStr HKCU "${REMOVE}" DisplayVersion 1.1
   WriteRegStr HKCU "${REMOVE}" Publisher "${APP}"
   WriteRegStr HKCU "${REMOVE}" UninstallString '"$INSTDIR\remove.exe"'
   WriteRegStr HKCU "${REMOVE}" QuietUninstallString '"$INSTDIR\remove.exe" /S'
@@ -55,7 +60,7 @@ SectionEnd
 Section Uninstall
   Delete "$DESKTOP\${APP}.lnk"
   Delete "$SMPROGRAMS\${APP}.lnk"
-  Delete $INSTDIR\his-her-180.exe
+  Delete $INSTDIR\holy-glow-up.exe
   Delete $INSTDIR\remove.exe
   RMDir $INSTDIR
   DeleteRegKey HKCU "${REMOVE}"

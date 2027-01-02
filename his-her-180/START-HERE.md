@@ -1,4 +1,4 @@
-# Put his & her 180 online
+# Put Holy Glow Up online
 
 Everything happens in Cloudflare's dashboard, in a browser. You need two things: the
 Cloudflare login that has ylarena.online, and `his-her-180-site.zip`. The names in the
@@ -134,11 +134,11 @@ too. Do step 3 with the newest zip first: the site has to say that the Android a
 own.
 
 **Android phone or tablet**, Android 7 or newer, with Chrome or another usual browser.
-Send `his-her-180.apk` to the device and open it there. Android asks whether the app that
+Send `holy-glow-up.apk` to the device and open it there. Android asks whether the app that
 you opened it from may install others. Allow that, and choose **Install**. If Play Protect
 says that it doesn't know the app, choose **More details**, then **Install anyway**.
 
-**PC**, Windows 10 or 11. Open `his-her-180-pc-setup.zip` and double-click `his-her-180-setup.exe`
+**PC**, Windows 10 or 11. Open `holy-glow-up-pc-setup.zip` and double-click `holy-glow-up-setup.exe`
 in it. Windows may say that it protected your PC, as it doesn't know who made the program.
 Choose **More info**, then **Run anyway**. The app then has its icon on the desktop and in
 the Start menu. It opens in Chrome, or in Edge on a PC without Chrome. To remove it, use

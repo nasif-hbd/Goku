@@ -120,7 +120,7 @@ h1:has(em), .title:has(em) { text-wrap-style: pretty; }
 .skip:focus { top: calc(1rem + env(safe-area-inset-top)); }
 .brand, .brand a { display: flex; align-items: center; gap: .6rem; }
 .brand { font-size: 1.8125rem; font-weight: 700; line-height: 1; letter-spacing: -.04em; }
-.brand .icon { width: 1.8125rem; height: 1.8125rem; color: var(--accent); }
+.brand img { width: 2.25rem; height: 2.25rem; border-radius: 22.5%; }
 .brand a { color: inherit; font-weight: inherit; text-decoration: none; }
 .brand b { margin-left: .12em; color: var(--link); font-size: .52em; font-weight: 600; letter-spacing: -.02em; vertical-align: .72em; }
 

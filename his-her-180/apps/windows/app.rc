@@ -4,8 +4,8 @@
 1 RT_MANIFEST "app.manifest"
 
 VS_VERSION_INFO VERSIONINFO
-FILEVERSION 1,0,0,0
-PRODUCTVERSION 1,0,0,0
+FILEVERSION 1,1,0,0
+PRODUCTVERSION 1,1,0,0
 FILEOS VOS_NT_WINDOWS32
 FILETYPE VFT_APP
 BEGIN
@@ -13,13 +13,13 @@ BEGIN
   BEGIN
     BLOCK "040904B0"
     BEGIN
-      VALUE "FileDescription", "his & her 180"
-      VALUE "ProductName", "his & her 180"
-      VALUE "FileVersion", "1.0"
-      VALUE "ProductVersion", "1.0"
-      VALUE "OriginalFilename", "his-her-180.exe"
-      VALUE "InternalName", "his-her-180"
-      VALUE "CompanyName", "his & her 180"
+      VALUE "FileDescription", "Holy Glow Up"
+      VALUE "ProductName", "Holy Glow Up"
+      VALUE "FileVersion", "1.1"
+      VALUE "ProductVersion", "1.1"
+      VALUE "OriginalFilename", "holy-glow-up.exe"
+      VALUE "InternalName", "holy-glow-up"
+      VALUE "CompanyName", "Holy Glow Up"
     END
   END
   BLOCK "VarFileInfo"

@@ -1,4 +1,4 @@
-// Makes his-her-180.apk here: node apps/android/build.mjs
+// Makes holy-glow-up.apk here: node apps/android/build.mjs
 // Needs Java, Gradle 8.13 or a later 8, and ANDROID_HOME with platforms;android-36 and build-tools;35.0.0.
 //
 // A device takes a newer version only if it was signed with the same key as the one before. So the key stays in
@@ -30,8 +30,8 @@ try {
   const { sha256_cert_fingerprints: known } = JSON.parse(readFileSync(join(here, '../../public/.well-known/assetlinks.json'), 'utf8'))[0].target;
   if (!known.includes(fingerprint)) throw new Error(`public/.well-known/assetlinks.json has to have the fingerprint ${fingerprint}`);
   run('gradle', ['-q', '--no-daemon', '-p', here, ':app:assembleRelease'], { env: { ...process.env, APP_KEY: keyAt, APP_KEY_PASSWORD: password }, stdio: 'inherit' });
-  copyFileSync(join(here, 'app/build/outputs/apk/release/app-release.apk'), join(here, 'his-her-180.apk'));
-  console.log('apps/android/his-her-180.apk is ready.');
+  copyFileSync(join(here, 'app/build/outputs/apk/release/app-release.apk'), join(here, 'holy-glow-up.apk'));
+  console.log('apps/android/holy-glow-up.apk is ready.');
 } finally {
   rmSync(folder, { recursive: true });
 }

@@ -1,7 +1,7 @@
 // Shows the reminders to drink water, also while the site is closed. The site sends them, see src/reminders.js. This does
 // nothing else: the pages of the site don't go through it.
 
-const ICONS = { icon: '/icons/his-her-192.png', badge: '/icons/his-her-badge-96.png' };
+const ICONS = { icon: '/icons/glow-192.png', badge: '/icons/glow-badge-96.png' };
 const post = (path, body) => fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
 addEventListener('install', () => skipWaiting());

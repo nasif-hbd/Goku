@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- his & her 180 as an app. It shows the site over the whole screen, with the browser that the phone or tablet has
+<!-- Holy Glow Up as an app. It shows the site over the whole screen, with the browser that the phone or tablet has
      (Chrome, Edge, Samsung Internet, …). The site names this app in /.well-known/assetlinks.json; without that, the same
      page opens with the browser's address bar above it. The app itself keeps nothing. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">

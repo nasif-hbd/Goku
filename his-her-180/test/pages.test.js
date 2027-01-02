@@ -119,7 +119,7 @@ test('a flower that is off says so and shows no days', async () => {
 test('the open page says for whoever is logged in which day it is, or when Day 1 is', async () => {
   const says = async (cookie) => {
     const { html } = await open('/', cookie);
-    return textOf(html.slice(0, html.indexOf('<div class="flowers">'))).replace(`his & her 180 ${SWITCH} `, '');
+    return textOf(html.slice(0, html.indexOf('<div class="flowers">'))).replace(`Holy Glow Up ${SWITCH} `, '');
   };
   for (const [moment, own] of [
     ['2026-12-25 12:00', '7 days to go Day 1 is Friday 1 January.'],
@@ -249,22 +249,22 @@ test('each kind of page has its title, its look, its name in the bar and its hea
   };
   const last = 'her closing words, after a half-year. Take a break.';
   for (const [now, path, cookie, ...expected] of [
-    ['2027-01-10', '/', null, 'his & her 180', 'outside both', undefined, '', '', '180 days', 'days'],
-    ['2027-01-10', '/login', null, 'Log in, his & her 180', 'outside door log-in', undefined, '', '', 'Log in', ''],
-    ['2027-01-10', '/start', null, 'Choose a password, his & her 180', 'outside door', undefined, '', '', 'Choose a password', ''],
-    ['2027-01-10', '/nope', his, 'Not found, his & her 180', 'outside message', undefined, '', '', 'There’s no page here', ''],
-    ['2027-01-10', '/cover', his, 'his180', 'his inside cover', 'his', 'his180 The cover', '', 'his cover accent.', 'accent.'],
-    ['2026-12-31', '/today', her, 'her few jobs, her180', 'her inside a-day', 'her', 'her180 Before Day 1', 'Before Day 1', '1 day to go', 'to go'],
-    ['2027-01-10', '/today', her, 'Day 10, her180', 'her inside a-day', 'her', 'her180 Day 10', 'Week 2, 8 to 14 January', 'Day 10 her title 10', 'her title 10'],
-    ['2027-06-30', '/today', her, 'The last page, her180', 'her inside closing', 'her', 'her180 The last page', '', last, last],
-    ['2027-01-10', '/day/30', his, 'Day 30, his180', 'his inside a-day', 'his', 'his180 Day 30', 'Week 5, 29 January to 4 February', 'Day 30 his consideration', 'his consideration'],
-    ['2027-01-10', '/week/3', her, 'Week 3, her180', 'her inside a-week', 'her', 'her180 Week 3', 'Week 3, 15 to 21 January', `<script>alert("week 3")</script> & 'more' week.`, 'week.'],
-    ['2027-01-10', '/flower', her, 'My 180 days, her180', 'her inside all-days', 'her', 'her180 My 180 days', 'Friday 1 January to Tuesday 29 June', 'One day at a time.', ''],
-    ['2027-01-10', '/book', his, 'All pages, his180', 'his inside contents', 'his', 'his180 All pages', 'his contents', 'Find something.', 'something.'],
-    ['2027-01-10', '/book/how', her, 'One a day, her180', 'her inside a-page', 'her', 'her180 One a day.', 'her start', 'One a day.', 'a day.'],
-    ['2027-01-10', '/book/second', her, 'Two of two, her180', 'her inside a-page', 'her', 'her180 her opening', 'her second', 'Two of two.', 'of two.'],
-    ['2027-01-10', '/notes', her, 'My notes, her180', 'her inside all-notes', 'her', 'her180 My notes', 'Only shown to you', 'My notes', ''],
-    ['2027-01-10', '/settings', his, 'Settings, his180', 'his inside settings', 'his', 'his180 Settings', 'Everything about his180', 'Make yourself at home.', ''],
+    ['2027-01-10', '/', null, 'Holy Glow Up', 'outside both', undefined, '', '', '180 days', 'days'],
+    ['2027-01-10', '/login', null, 'Log in, Holy Glow Up', 'outside door log-in', undefined, '', '', 'Log in', ''],
+    ['2027-01-10', '/start', null, 'Choose a password, Holy Glow Up', 'outside door', undefined, '', '', 'Choose a password', ''],
+    ['2027-01-10', '/nope', his, 'Not found, Holy Glow Up', 'outside message', undefined, '', '', 'There’s no page here', ''],
+    ['2027-01-10', '/cover', his, 'his180, Holy Glow Up', 'his inside cover', 'his', 'his180 The cover', '', 'his cover accent.', 'accent.'],
+    ['2026-12-31', '/today', her, 'her few jobs, Holy Glow Up', 'her inside a-day', 'her', 'her180 Before Day 1', 'Before Day 1', '1 day to go', 'to go'],
+    ['2027-01-10', '/today', her, 'Day 10, Holy Glow Up', 'her inside a-day', 'her', 'her180 Day 10', 'Week 2, 8 to 14 January', 'Day 10 her title 10', 'her title 10'],
+    ['2027-06-30', '/today', her, 'The last page, Holy Glow Up', 'her inside closing', 'her', 'her180 The last page', '', last, last],
+    ['2027-01-10', '/day/30', his, 'Day 30, Holy Glow Up', 'his inside a-day', 'his', 'his180 Day 30', 'Week 5, 29 January to 4 February', 'Day 30 his consideration', 'his consideration'],
+    ['2027-01-10', '/week/3', her, 'Week 3, Holy Glow Up', 'her inside a-week', 'her', 'her180 Week 3', 'Week 3, 15 to 21 January', `<script>alert("week 3")</script> & 'more' week.`, 'week.'],
+    ['2027-01-10', '/flower', her, 'My 180 days, Holy Glow Up', 'her inside all-days', 'her', 'her180 My 180 days', 'Friday 1 January to Tuesday 29 June', 'One day at a time.', ''],
+    ['2027-01-10', '/book', his, 'All pages, Holy Glow Up', 'his inside contents', 'his', 'his180 All pages', 'his contents', 'Find something.', 'something.'],
+    ['2027-01-10', '/book/how', her, 'One a day, Holy Glow Up', 'her inside a-page', 'her', 'her180 One a day.', 'her start', 'One a day.', 'a day.'],
+    ['2027-01-10', '/book/second', her, 'Two of two, Holy Glow Up', 'her inside a-page', 'her', 'her180 her opening', 'her second', 'Two of two.', 'of two.'],
+    ['2027-01-10', '/notes', her, 'My notes, Holy Glow Up', 'her inside all-notes', 'her', 'her180 My notes', 'Only shown to you', 'My notes', ''],
+    ['2027-01-10', '/settings', his, 'Settings, Holy Glow Up', 'his inside settings', 'his', 'his180 Settings', 'Everything about his180', 'Make yourself at home.', ''],
   ]) {
     await api.setNow(at(`${now} 12:00`));
     assert.deepEqual(look((await open(path, cookie)).html), expected, path);
@@ -273,8 +273,8 @@ test('each kind of page has its title, its look, its name in the bar and its hea
 
 test('in the browser’s tab, a title loses its full stop but not its question mark', () => {
   const tab = (title) => /<title>([^<]*)</.exec(page({ title, who: 'her', body: '' })('/files/v1'))[1];
-  assert.equal(tab('One a day. Not two.'), 'One a day. Not two, her180');
-  assert.equal(tab('Does it help?'), 'Does it help? her180');
+  assert.equal(tab('One a day. Not two.'), 'One a day. Not two, Holy Glow Up');
+  assert.equal(tab('Does it help?'), 'Does it help? Holy Glow Up');
 });
 
 // Each person's own book
@@ -802,13 +802,13 @@ test('the head of a page has all that nobody sees', async () => {
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Settings, her180</title>
+<title>Settings, Holy Glow Up</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="${{ garden: '#f7f7f3', pine: '#f3f5ff', dahlia: '#fff6fa' }[LOOK]}">
 <link rel="manifest" href="/manifest.json">
-<link rel="icon" href="/icons/his-her.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/icons/his-her-180.png">
+<link rel="icon" href="/icons/glow-96.png" type="image/png">
+<link rel="apple-touch-icon" href="/icons/glow-apple-180.png">
 ${STYLES.map((name) => `<link rel="stylesheet" href="/files/v1/${name}">`).join('\n')}
 <script type="module" src="/files/v1/frame.js"></script>
 <script type="module" src="/files/v1/record.js"></script>
@@ -847,7 +847,7 @@ test('settings carry what a phone needs to work out this person’s own password
 test('no browser translates the names his180 and her180: Bangla has one word for “his” and “her”', async () => {
   const check = async (path, cookie) => {
     const { html } = await open(path, cookie);
-    const names = /\b(his|her) ?180\b|his & her/;
+    const names = /\b(his|her) ?180\b|Holy Glow Up/;
     assert.match(textOf(html), names, path);
     // What is marked like this is left alone.
     assert.doesNotMatch(textOf(html.replace(/<(\w+)[^>]* translate="no"[^>]*>.*?<\/\1>/gs, '')), names, path);
@@ -930,9 +930,9 @@ test('if the records can’t be reached the page says so', async () => {
     const { status, html, headers } = await open('/day/1', her);
     assert.equal(status, 500);
     assertSound(html, '500');
-    assert.ok(textOf(html).startsWith(`his & her 180 ${SWITCH} This page can’t be opened right now `));
+    assert.ok(textOf(html).startsWith(`Holy Glow Up ${SWITCH} This page can’t be opened right now `));
     assert.match(textOf(html), / Try again in a few minutes\./);
-    assert.match(html, /<title>Try again, his &amp; her 180<\/title>[^]*<body class="outside message">/);
+    assert.match(html, /<title>Try again, Holy Glow Up<\/title>[^]*<body class="outside message">/);
     assert.equal(headers.get('Cache-Control'), 'no-store');
     const mark = await api.post('/api/mark', { day: 1, what: 'done', on: true }, { cookie: her });
     assert.deepEqual([mark.status, await mark.json()], [500, {}]);

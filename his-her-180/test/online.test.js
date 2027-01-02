@@ -48,7 +48,7 @@ globalThis.fetch = async (address, { signal }) => {
   if (NO_INTERNET || signal.aborted) throw new TypeError('fetch failed');
   if (ACCESS) return { url: 'https://team.cloudflareaccess.com/cdn-cgi/access/login', text: async () => 'Get a code' };
   const online = existsSync(file('calls')) && readFileSync(file('calls'), 'utf8').includes('"deploy"');
-  return { url: address + '/', text: async () => (online ? '<title>his &amp; her 180</title>' : '<title>Something else</title>') };
+  return { url: address + '/', text: async () => (online ? '<title>Holy Glow Up</title>' : '<title>Something else</title>') };
 };
 timers.setTimeout = async (ms) => appendFileSync(file('pauses'), ms + ' ');
 syncBuiltinESMExports();
@@ -98,7 +98,7 @@ const FIRST = [['Type yes to go on: ', 'yes\n'], ['(y/n)', 'y\n']];
 test('npm run online, from the first question to the links', async (t) => {
   const dir = folder(t);
   const { code, seen, calls, commands, pauses } = await run(dir, 'online', { keys: FIRST });
-  assert.equal(seen.replace(/start#[\w-]{43}$/gm, 'start#…'), `This puts his & her 180 at 180.ylarena.online. The app that is there now goes
+  assert.equal(seen.replace(/start#[\w-]{43}$/gm, 'start#…'), `This puts Holy Glow Up at 180.ylarena.online. The app that is there now goes
 offline. Its records stay in its own database, and nothing is deleted.
 
 Type yes to go on: 
@@ -166,7 +166,7 @@ it is. Days and notes stay.
 test('without internet it waits a minute for the address, and says how to go on', async (t) => {
   const { code, seen, pauses } = await run(folder(t), 'online', { keys: FIRST, env: { NO_INTERNET: '1' } });
   assert.equal(code, 0);
-  assert.match(seen, /\nhttps:\/\/180\.ylarena\.online still shows something else\. The change can take a few minutes\.\nThe links below work once it says his & her 180\.\n/);
+  assert.match(seen, /\nhttps:\/\/180\.ylarena\.online still shows something else\. The change can take a few minutes\.\nThe links below work once it says Holy Glow Up\.\n/);
   assert.equal(pauses, ['100', ...Array(20).fill('3000')].join(' '));
 });
 

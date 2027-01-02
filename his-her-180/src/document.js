@@ -2,8 +2,14 @@
 
 import { html, raw } from './html.js';
 
-/** What the browser's tab says. Titles from the books are sentences: "One a day." becomes "One a day, her180". */
-const tab = (title, site) => (title ? title.replace(/\.$/, '') + (title.endsWith('?') ? ' ' : ', ') + site : site);
+/** What the site and its apps are called. */
+export const NAME = 'Holy Glow Up';
+
+/** The name with its icon, for the top of a page that anyone can open. No browser may translate it. */
+export const brand = html`<a href="/"><img src="/icons/glow-96.png" alt="" width="36" height="36"><bdi>${NAME}</bdi></a>`;
+
+/** What the browser's tab says. Titles from the books are sentences: "One a day." becomes "One a day, Holy Glow Up". */
+const tab = (title) => (title ? title.replace(/\.$/, '') + (title.endsWith('?') ? ' ' : ', ') + NAME : NAME);
 
 /**
  * Makes the pages of a look. `css` are its styles, `font` the one that comes with every page, and `ground` the colour
@@ -17,13 +23,13 @@ export const documentOf = ({ css, font, ground }) => ({ title, who, look, passwo
 <html lang="en"${dark && raw(' class="dark"')}>
 <head>
 <meta charset="utf-8">
-<title>${tab(title, who ? `${who}180` : 'his & her 180')}</title>
+<title>${tab(title || (who && `${who}180`))}</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="${dark ? top.dark : top.light}">
 <link rel="manifest" href="/manifest.json">
-<link rel="icon" href="/icons/his-her.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/icons/his-her-180.png">
+<link rel="icon" href="/icons/glow-96.png" type="image/png">
+<link rel="apple-touch-icon" href="/icons/glow-apple-180.png">
 ${css.map((name) => html`<link rel="stylesheet" href="${files}/${name}">
 `)}<script type="module" src="${files}/frame.js"></script>
 <script type="module" src="${files}/record.js"></script>

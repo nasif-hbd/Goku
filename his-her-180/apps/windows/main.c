@@ -1,4 +1,4 @@
-// his & her 180 as a program for Windows. It opens the site in a window of its own, without tabs or an address bar.
+// Holy Glow Up as a program for Windows. It opens the site in a window of its own, without tabs or an address bar.
 //
 // The window is Chrome's, or else Edge's, which every Windows 10 and 11 has. So the program is small, always shows the
 // site as it is now, and reminders come as they do in the browser. It keeps nothing and changes nothing on the PC.
@@ -68,6 +68,6 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE before, PWSTR arguments, int s
   // Neither is there: whatever opens websites on this PC, with its tabs.
   if ((INT_PTR)ShellExecuteW(NULL, L"open", SITE, NULL, NULL, SW_SHOWNORMAL) > 32) return 0;
   MessageBoxW(NULL, L"This PC has no browser that opens. Install Google Chrome or Microsoft Edge, then start this again.",
-    L"his & her 180", MB_ICONINFORMATION);
+    L"Holy Glow Up", MB_ICONINFORMATION);
   return 1;
 }

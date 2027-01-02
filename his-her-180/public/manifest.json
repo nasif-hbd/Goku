@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "his & her 180",
-  "short_name": "180",
+  "name": "Holy Glow Up",
+  "short_name": "Holy Glow Up",
   "description": "Two people, two books, 180 days.",
   "start_url": "/today",
   "scope": "/",
@@ -9,8 +9,8 @@
   "background_color": "#f7f7f3",
   "theme_color": "#f7f7f3",
   "icons": [
-    { "src": "/icons/his-her-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icons/his-her-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "/icons/his-her-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "/icons/glow-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/glow-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/glow-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

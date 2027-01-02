@@ -1,4 +1,4 @@
-# Put his & her 180 online with commands
+# Put Holy Glow Up online with commands
 
 The usual way is [START-HERE.md](../START-HERE.md), in Cloudflare's dashboard. This is
 the other one: two commands on a computer. They make a Worker of its own, which keeps

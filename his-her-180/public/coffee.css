@@ -104,7 +104,8 @@ em { font-style: normal; }
 .skip:not(:focus) { clip-path: inset(50%); }
 .top { position: absolute; z-index: 5; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; height: calc(var(--head) + env(safe-area-inset-top)); padding: env(safe-area-inset-top) var(--right) 0 var(--left); }
 .mark { font-size: 1.25rem; font-weight: 700; line-height: 1; letter-spacing: -.02em; }
-.mark a { display: block; padding: .8rem 0; text-decoration: none; }
+.mark img { width: 2.25rem; height: 2.25rem; }
+.mark a { display: flex; align-items: center; gap: .6rem; padding: .8rem 0; text-decoration: none; }
 bdi b { font-weight: inherit; }
 
 /* The menu is a bar at the foot of a small screen, in reach of a thumb. */

@@ -114,7 +114,7 @@ export default createUpload(contents);`;
 export function build(contents, entry = ENTRY) {
   const { outputFiles: [{ text }] } = buildSync({
     stdin: { contents: `const contents = ${JSON.stringify(contents)};\n${entry}`, resolveDir: root },
-    banner: { js: '// his & her 180, for a Cloudflare Pages project. The books in it are sealed.' },
+    banner: { js: '// Holy Glow Up, for a Cloudflare Pages project. The books in it are sealed.' },
     bundle: true, write: false, format: 'esm', target: 'es2024',
   });
   return text;
@@ -125,7 +125,7 @@ const WRONG_PLACE = `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>his &amp; her 180</title>
+<title>Holy Glow Up</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 </head>

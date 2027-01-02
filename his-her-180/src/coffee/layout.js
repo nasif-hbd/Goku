@@ -3,7 +3,7 @@
 // and a window with room has the menu at the left, and then the two as cards beside each other.
 
 import { DAYS, weekOf } from '../calendar.js';
-import { documentOf, wordmark } from '../document.js';
+import { NAME, brand, documentOf, wordmark } from '../document.js';
 import { html, together } from '../html.js';
 import { icon } from '../icons.js';
 import { lookSwitch } from '../switch.js';
@@ -16,7 +16,7 @@ export const outside = ({ title, look, passwords, body }) => page({
   title,
   look: `outside ${look}`,
   passwords,
-  body: (dark) => html`<header class="top"><p class="mark" translate="no"><a href="/"><bdi>his &amp; her <b>180</b></bdi></a></p>
+  body: (dark) => html`<header class="top"><p class="mark" translate="no">${brand}</p>
 ${lookSwitch('coffee', dark)}</header>
 <main>
 ${body}
@@ -64,7 +64,7 @@ ${beside}`}
 </main>
 <footer class="end"><nav class="more" aria-label="More"><ul><li><a href="/week/${weekNow(context)}">Week ${weekNow(context)}</a></li> <li><a href="/together">Together</a></li> ${context.book.cycle && html`<li><a href="/cycle">Your cycle</a></li> `}<li><a href="/notebook">Notebook</a></li> <li><a href="/companion">Companion</a></li></ul></nav>
 <p>Only your login opens this book.</p>
-<p><a href="/"><bdi translate="no">his &amp; her 180</bdi></a></p></footer>`,
+<p><a href="/"><bdi translate="no">${NAME}</bdi></a></p></footer>`,
 });
 
 /** The title of a page and a line about it. */

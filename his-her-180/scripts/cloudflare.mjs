@@ -135,10 +135,10 @@ export function configure(databaseId) {
   return path;
 }
 
-/** Whether what `look` saw is this site. */
-export const isOurs = ({ text }) => text.includes('<title>his &amp; her 180</title>');
+/** Whether what `look` saw is this site, also under the name it had until January 2027. */
+export const isOurs = ({ text }) => /<title>(Holy Glow Up|his &amp; her 180)<\/title>/.test(text);
 
-const FIRST = `This puts his & her 180 at 180.ylarena.online. The app that is there now goes
+const FIRST = `This puts Holy Glow Up at 180.ylarena.online. The app that is there now goes
 offline. Its records stay in its own database, and nothing is deleted.
 
 Type yes to go on: `;
@@ -178,7 +178,7 @@ export async function online(tools) {
   } else if (new URL(seen.url || SITE).hostname.endsWith('.cloudflareaccess.com')) {
     print(`\nThe site is there, but Cloudflare Access still asks for a code before anyone\ngets to it. In the Cloudflare dashboard, open Zero Trust, Access, Applications\nand take 180.ylarena.online off the application that has it.`);
   } else {
-    print(`\n${SITE} still shows something else. The change can take a few minutes.\nThe links below work once it says his & her 180.`);
+    print(`\n${SITE} still shows something else. The change can take a few minutes.\nThe links below work once it says Holy Glow Up.`);
   }
 
   const ready = steps.ready();

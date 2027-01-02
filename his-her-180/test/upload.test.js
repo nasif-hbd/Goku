@@ -676,7 +676,7 @@ test('it answers the same as the site that a command puts online', async () => {
       }
     }
     const FILES = ['pine.css', 'app.css', 'dahlia.css', 'coffee.css', 'frame.js', 'solid.js', 'hold.js', 'days.js', 'number.js', 'shapes.js', 'light.js', 'measure.js', 'record.js', 'account.js', 'sw.js', 'manifest.json', '.well-known/assetlinks.json', 'robots.txt', 'licences.txt', 'fonts/dm-sans.woff2', 'fonts/lora-italic.woff2', 'fonts/anek-latin.woff2', 'fonts/albert-sans.woff2',
-      'icons/his-her.svg', 'icons/his-her-180.png', 'icons/his-her-512.png'];
+      'icons/glow-96.png', 'icons/glow-apple-180.png', 'icons/glow-512.png'];
     const print = (path, name) => path.replace('PRINT', name);
     for (const path of ['/', '/login', '/start', '/today', '/day/5', '/day/181', '/week/2', '/flower', '/book', '/book/second', '/cover', '/closing', '/notes', '/settings', '/plan', '/nope',
       ...FILES.map((name) => `/${name}`), '/files/PRINT/pine.css', '/files/PRINT/app.css', '/files/PRINT/dahlia.css', '/files/PRINT/coffee.css', '/files/PRINT/record.js', '/files/old/app.css', '/_headers', '/fonts', '/icons/']) {
@@ -703,7 +703,7 @@ test('it answers the same as the site that a command puts online', async () => {
 
 test('a browser that has a file already isn’t sent it again', async () => {
   const site = await start();
-  for (const path of ['/app.css', '/icons/his-her.svg', '/fonts/albert-sans.woff2']) {
+  for (const path of ['/app.css', '/icons/glow-96.png', '/fonts/albert-sans.woff2']) {
     const first = await site.get(path);
     const tag = first.headers.get('ETag');
     assert.match(tag, /^"\w{32}"$/, path);

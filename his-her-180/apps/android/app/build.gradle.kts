@@ -9,8 +9,8 @@ android {
     applicationId = "online.ylarena.hisher180" // public/.well-known/assetlinks.json names it too
     minSdk = 24 // Android 7
     targetSdk = 36
-    versionCode = 1 // one more for every version that is handed out
-    versionName = "1.0"
+    versionCode = 2 // one more for every version that is handed out
+    versionName = "1.1"
     resValue("string", "site", "https://$site")
     manifestPlaceholders["site"] = site
   }

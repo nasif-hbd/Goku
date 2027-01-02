@@ -1,4 +1,4 @@
-# his & her 180
+# Holy Glow Up
 
 A website for two people who each have a 180-day book, with one page a day. Each of
 them logs in, reads today's page from their own book and colours the day in. The
@@ -142,6 +142,8 @@ Node.js 22.12 or newer.
 | `npm run online` | Puts the site online, or a newer version of it |
 | `npm run link -- his` | Prints a new set-up link, here for `his` |
 
+Every icon, of the site and of both apps, is made from `apps/icon.png` by `python3 apps/icons.py`.
+
 The tests in `test/browser-*.test.js` open the site in a real browser. They need
 Playwright, which is large and so not installed by itself. Without it they are
 skipped. To run them as well:
@@ -167,7 +169,7 @@ The other files choose their looks themselves:
 | `test/browser-switch.test.js` | Changing between the looks, and between light and dark |
 | `test/browser-solid.test.js` | The flowers, tiles and numbers that can be held and turned, in all four looks |
 | `test/browser-coffee.test.js` | What only Coffee has |
-| `test/apps.test.js` | That the apps for Android and Windows fit the site |
+| `test/apps.test.js` | That the apps for Android and Windows fit the site, in name and icon too |
 | `test/reset.test.js` | Starting over, from a day or from the beginning, with the password |
 | `test/browser-windows.test.js` | Every page in all four looks, in windows of every size |
 

@@ -53,8 +53,8 @@ test('the open page says for whoever is logged in which day it is, or when Day 1
     ['2027-06-30 00:00', 'Day 180 The last day was Tuesday 29 June.'],
   ]) {
     await api.setNow(at(moment));
-    assert.equal(textOf(await open('/', her)), `his & her 180 ${SWITCH} his180 Kept private her180 Kept private ${own} Open today’s page`, moment);
-    assert.equal(textOf(await open('/')), `his & her 180 ${SWITCH} his180 Kept private her180 Kept private 180 days Side by side, each at their own pace. Log in`, moment);
+    assert.equal(textOf(await open('/', her)), `Holy Glow Up ${SWITCH} his180 Kept private her180 Kept private ${own} Open today’s page`, moment);
+    assert.equal(textOf(await open('/')), `Holy Glow Up ${SWITCH} his180 Kept private her180 Kept private 180 days Side by side, each at their own pace. Log in`, moment);
   }
 });
 

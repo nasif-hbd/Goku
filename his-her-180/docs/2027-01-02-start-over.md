@@ -20,3 +20,9 @@ progress; and that the days start on 15 January, or earlier for whoever wants th
   written in the book, the notebook, the chats with the companion and the cycle only go if a box is ticked.
 - The password, the list of rituals, the settings and everything of the other person stay.
 - Texts are emptied rather than taken out, so that a page that is still open on another device can't save an old text again.
+
+## The name and the icon
+
+On the same day the owner named the site and its apps **Holy Glow Up** and gave the picture for the icon (`apps/icon.png`).
+The two books in it are still called his180 and her180, and logging in goes by these names. The database, the folder on a PC
+and the Android app's own id keep their earlier names, as records and updates hang on them.

@@ -2,7 +2,7 @@
 // And the parts that several pages share.
 
 import { DAYS, weekOf } from '../calendar.js';
-import { nameOf, wordmark } from '../document.js';
+import { brand, nameOf, wordmark } from '../document.js';
 import { html, together } from '../html.js';
 import { icon } from '../icons.js';
 import { groupOf, sectionsOf } from '../parts.js';
@@ -13,7 +13,7 @@ export const outside = (skin, { title, look, passwords, body }) => skin.page({
   title,
   look: ['outside', look].filter(Boolean).join(' '),
   passwords,
-  body: (dark) => html`<header class="bar"><p class="brand" translate="no"><a href="/">${icon('flower', 1.8)}<bdi>his &amp; her <b>180</b></bdi></a></p>
+  body: (dark) => html`<header class="bar"><p class="brand" translate="no">${brand}</p>
 ${lookSwitch(skin.name, dark)}</header>
 <main>
 ${body}
@@ -31,7 +31,7 @@ function menu({ course: { reached, current }, me, book }, at) {
   };
   const { tag, kicker, foot } = book.cover;
   return html`<nav class="menu" id="menu" aria-label="Menu">
-<p class="brand"><a href="/cover">${icon('flower', 1.8)}${wordmark(me.who)}</a></p>
+<p class="brand"><a href="/cover"><img src="/icons/glow-96.png" alt="" width="36" height="36">${wordmark(me.who)}</a></p>
 <p class="tag">${tag}</p>
 <a class="round shut" href="#main" aria-label="Close the menu">${icon('close')}</a>
 <ul>
