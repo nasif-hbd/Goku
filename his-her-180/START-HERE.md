@@ -134,9 +134,15 @@ Send `his-her-180.apk` to the device and open it there. Android asks whether the
 you opened it from may install others. Allow that, and choose **Install**. If Play Protect
 says that it doesn't know the app, choose **More details**, then **Install anyway**.
 
-**PC**, Windows 10 or 11. Put `his-her-180.exe` on the desktop and open it. It needs no
-installation. The first time, Windows may say that it protected your PC, as it doesn't
-know who made the program. Choose **More info**, then **Run anyway**.
+**PC, without any file.** Open https://180.ylarena.online in Chrome. Choose the three dots
+at the top right, then **Cast, save and share**, then the line that starts with **Install**,
+and **Install** again. Chrome puts the app in the Start menu, and it opens in a window of its
+own.
+
+**PC, with the program.** Unpack `his-her-180-pc.zip`, put `his-her-180.exe` on the desktop
+and open it. It opens the site in Chrome, or in Edge on a PC without Chrome. The first time,
+Windows may say that it protected your PC, as it doesn't know who made the program. Choose
+**More info**, then **Run anyway**.
 
 Then log in there once. Reminders are switched on for each device, on the page **Water**.
 
