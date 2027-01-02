@@ -137,8 +137,8 @@ Node.js 22.12 or newer.
 |---|---|
 | `npm ci` | Installs the tools |
 | `npm test` | Runs all tests |
-| `npm run pack` | Makes `his-her-180-site.zip` for the dashboard. It has both passwords in it, so it stays private |
-| `npm run unpack -- his-her-180-site.zip` | Makes `private/` again out of such a zip |
+| `npm run pack` | Makes `holy-glow-up-site.zip` for the dashboard. It has both passwords in it, so it stays private |
+| `npm run unpack -- holy-glow-up-site.zip` | Makes `private/` again out of such a zip |
 | `npm run online` | Puts the site online, or a newer version of it |
 | `npm run link -- his` | Prints a new set-up link, here for `his` |
 

@@ -15,7 +15,7 @@ must print `0 differences` for both books.
 
 `flower.py` prints the flower's shape; its numbers are in `src/flower.js`.
 
-With `his-her-180-site.zip` at hand none of this is needed: `npm run unpack` takes both
+With `holy-glow-up-site.zip` at hand none of this is needed: `npm run unpack` takes both
 books out of it again.
 
 ## The menu

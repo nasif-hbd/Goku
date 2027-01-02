@@ -16,7 +16,7 @@ import { unzip, zip } from './zip.mjs';
 const root = fileURLToPath(new URL('..', import.meta.url));
 
 /** What the zip is called. */
-const ZIP = 'his-her-180-site.zip';
+const ZIP = 'holy-glow-up-site.zip';
 
 const sha256 = (data) => createHash('sha256').update(data).digest('hex');
 

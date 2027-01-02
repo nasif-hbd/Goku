@@ -436,7 +436,7 @@ test('the file gives nothing away: no word of the books, no password and no key'
 });
 
 /** What npm run pack makes. */
-const ZIP = 'his-her-180-site.zip';
+const ZIP = 'holy-glow-up-site.zip';
 
 /** A folder like private/, with the made-up books in it. */
 function privateFolder() {

@@ -1,7 +1,7 @@
 # Put Holy Glow Up online
 
 Everything happens in Cloudflare's dashboard, in a browser. You need two things: the
-Cloudflare login that has ylarena.online, and `his-her-180-site.zip`. The names in the
+Cloudflare login that has ylarena.online, and `holy-glow-up-site.zip`. The names in the
 dashboard can differ a little from the ones here.
 
 Is the site online already, and is this a newer zip? Then step 3 is all there is to do, and
